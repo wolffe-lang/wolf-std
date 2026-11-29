@@ -71,12 +71,11 @@ fn main() -> !int {
     let offered = hello(protocols, false)?
     // ALPN is appended after the five legacy extensions.
     let start = old.len
-    let expected = List[byte]()
     var ordered = offered.len == old.len + 18
     if ordered {
-        ordered = offered[start] == 0 && offered[start + 1] == 16
-        ordered = ordered && offered[start + 4] == 0 && offered[start + 5] == 12
-        ordered = ordered && offered[start + 6] == 2 && offered[start + 9] == 8
+        ordered = offered[start] as int == 0 && offered[start + 1] as int == 16
+        ordered = ordered && offered[start + 4] as int == 0 && offered[start + 5] as int == 12
+        ordered = ordered && offered[start + 6] as int == 2 && offered[start + 9] as int == 8
     }
     bad = bad + row("alpn-offer-h2-http11", ordered)
     var long = List[List[byte]]()
@@ -89,7 +88,7 @@ fn main() -> !int {
     }
     (mut long).push(fill(106, 121 as byte))
     let big = hello(copy long, false)?
-    bad = bad + row("alpn-long-list-limit", big.len == 16384 && big[16383] == 121)
+    bad = bad + row("alpn-long-list-limit", big.len == 16384 && big[16383] as int == 121)
     (mut long).push(fill(1, 122 as byte))
     var rejected = false
     let ignored = hello(long, false) else |e| match e {
