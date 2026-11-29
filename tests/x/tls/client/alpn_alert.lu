@@ -1,0 +1,59 @@
+//! check: run(exit=0, stdout="PASS alpn-no-application-protocol-refusal\nPASS alpn-row-naming\nPASS alpn-malformed-alert-refusal\nPASS alpn-legacy-alert-unchanged")
+//! phase: run
+//! conforms: std.x.tls.client
+//!
+//! A peer's plaintext pre-key alert is a named refusal, not identity.
+
+use std.hex
+use std.net
+use std.x.tls.client
+
+fn b(s: str) -> List[byte] { hex.decode(s) else List[byte]() }
+
+fn alert(wire: List[byte], legacy: bool) -> str ! {io, refused, timeout, closed, invalid} {
+    var server = net.listen(net.loopback(0))?
+    let port = net.port(server)?
+    let sock = net.connect(net.loopback(port))?
+    let random = b("1111111111111111111111111111111111111111111111111111111111111111")
+    let scalar = b("2222222222222222222222222222222222222222222222222222222222222222")
+    if legacy {
+        let pending = client.begin(take sock, "wolf.example", List[byte](), 0, random, scalar)?
+        let fd = pending.fd
+        var peer = net.accept(mut server)?
+        net.write_bytes(mut peer, wire)?
+        net.close(take peer)?
+        net.close_listener(take server)?
+        let result = client.complete(take pending)
+        let name = client.row_name(result)
+        net.close(take net.Socket { fd: fd })?
+        return name
+    }
+    var names = List[List[byte]]()
+    (mut names).push(b("6832"))
+    let pending = client.begin_alpn(take sock, "wolf.example", List[byte](), 0, random, scalar, names)?
+    var peer = net.accept(mut server)?
+    net.write_bytes(mut peer, wire)?
+    net.close(take peer)?
+    net.close_listener(take server)?
+    let result = client.complete_alpn(take pending)
+    client.row_name(result)
+}
+
+fn row(name: str, ok: bool) -> int {
+    if ok { print("PASS {name}"); return 0 }
+    print("FAIL {name}")
+    1
+}
+
+fn main() -> !int {
+    let refused = alert(b("15030300020278"), false)?
+    var bad = row("alpn-no-application-protocol-refusal", refused == "no_application_protocol")
+    let warning_level = alert(b("15030300020178"), false)?
+    bad = bad + row("alpn-row-naming", warning_level == "no_application_protocol")
+    let short = alert(b("150303000102"), false)?
+    let long = alert(b("1503030003027800"), false)?
+    bad = bad + row("alpn-malformed-alert-refusal", short == "decode_error" && long == "decode_error")
+    let legacy = alert(b("15030300020278"), true)?
+    bad = bad + row("alpn-legacy-alert-unchanged", legacy == "handshake_failure")
+    bad
+}
