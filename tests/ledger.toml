@@ -3467,6 +3467,27 @@ native = "run"
 #   flight blow ITS step budget (measured `unsupported @1924..11690`).
 #   The witness runs ~0.9s native (a handshake is not a vector sweep).
 
+[tests."x/tls/client/alpn_vectors.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/client/alpn_begin.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/client/alpn_alert.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+# Five authenticated handshakes exceed both interpreters' step budgets.
+[tests."x/tls/client/alpn_loopback.lu"]
+lupin = "unsupported"
+wolfc = "unsupported"
+native = "run"
+
 [tests."x/tls/client/rfc8448_parse_vectors.lu"]
 lupin = "run"
 wolfc = "run"
