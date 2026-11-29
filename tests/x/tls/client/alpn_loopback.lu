@@ -1,4 +1,4 @@
-//! check: run(exit=0, stdout="PASS alpn-loopback-h2\nPASS alpn-loopback-http11\nPASS alpn-loopback-omitted\nPASS alpn-selection-not-authenticated\nPASS alpn-fragmented-encrypted-extensions")
+//! check: run(exit=0, stdout="PASS alpn-loopback-h2\nPASS alpn-loopback-http11\nPASS alpn-loopback-omitted\nPASS alpn-selection-not-authenticated\nPASS alpn-fragmented-encrypted-extensions\nPASS alpn-no-application-protocol-refusal\nPASS alpn-forged-alert-refusal")
 //! phase: run
 //! conforms: std.x.tls.client
 //!
@@ -69,7 +69,7 @@ fn inner_content(inner: List[byte]) -> List[byte] {
     record.content_of(inner)
 }
 
-fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool) -> !int {
+fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool, alert_mode: int) -> !int {
     // ---- Fixtures (deterministic; no entropy source in std) ----
     let leaf = bytes_of(
         "3082013e3081f1a00302010202021337300506032b657030223120301e06035504030c17776f6c662d7374642073633232207465737420726f6f74301e170d3236303130313030303030305a170d3237303130313030303030305a3017311530130603550403130c776f6c662e6578616d706c65302a300506032b6570032100b8b7f9e884fa9d1d530b0f5d1bac5adc27270db72116b7e55c81fa11c67378a3a356305430090603551d1304023000300b0603551d0f04040302078030290603551d1104223020820c776f6c662e6578616d706c6582107777772e776f6c662e6578616d706c65300f06092b0601040183b2030204020500300506032b6570034100b263c2d9ba14201bbbd2944f4909bb1668576c4c77a6cf4abfa604931b254ca9508e74a9b2b902b85a2ba7eae7782c98b9ea8a8755a4ffd4384e06ac6ccd510c",
@@ -109,6 +109,7 @@ fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool) -> 
 
     // ---- The server half reads the ClientHello ----
     var conn = net.accept(mut srv)?
+    net.set_deadline(mut conn, 20000)?
     let ch_rec = read_record(mut conn)?
     let ch_msg = sub_from(ch_rec, 5)
 
@@ -165,7 +166,14 @@ fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool) -> 
     // ---- Write the flight: SH plaintext, then EE/Cert/CV/Finished
     // sealed under the server handshake key (seq 0..3) ----
     net.write_bytes(mut conn, plaintext(22, sh_msg))?
-    if fragmented {
+    if alert_mode != 0 {
+        var description = List[byte]()
+        (mut description).push(2 as byte)
+        (mut description).push(120 as byte)
+        var boxed = record.seal(copy s_key, copy s_iv, 0, 21, description, 0)
+        if alert_mode == 2 { boxed[boxed.len - 1] = (boxed[boxed.len - 1] as int ^ 1) as byte }
+        net.write_bytes(mut conn, boxed)?
+    } else if fragmented {
         net.write_bytes(mut conn, record.seal(copy s_key, copy s_iv, 0, 22, part(ee, 0, 3), 0))?
         let joined = hs.concat(part(ee, 3, ee.len), certmsg)
         net.write_bytes(mut conn, record.seal(copy s_key, copy s_iv, 1, 22, joined, 0))?
@@ -173,8 +181,10 @@ fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool) -> 
         net.write_bytes(mut conn, record.seal(copy s_key, copy s_iv, 0, 22, ee, 0))?
         net.write_bytes(mut conn, record.seal(copy s_key, copy s_iv, 1, 22, certmsg, 0))?
     }
-    net.write_bytes(mut conn, record.seal(copy s_key, copy s_iv, 2, 22, cvmsg, 0))?
-    net.write_bytes(mut conn, record.seal(s_key, s_iv, 3, 22, sfin, 0))?
+    if alert_mode == 0 {
+        net.write_bytes(mut conn, record.seal(copy s_key, copy s_iv, 2, 22, cvmsg, 0))?
+        net.write_bytes(mut conn, record.seal(s_key, s_iv, 3, 22, sfin, 0))?
+    }
 
     // ---- The server's application-traffic keys (over th_sfin) ----
     let master = hs.master_secret(hsecret)
@@ -190,9 +200,19 @@ fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool) -> 
     // one application record ----
     let attempted = client.complete_alpn(take pend)
     let answer = client.named(attempted) else |Row(name)| {
+        if alert_mode != 0 {
+            let after = net.read_bytes(mut conn, 1) else |e| match e {
+                closed => { List[byte]() },
+                timeout => { print("FAIL {label}: socket not closed"); return 1 },
+                io => { print("FAIL {label}: close observation failed"); return 1 },
+            }
+            if after.len != 0 { print("FAIL {label}: application bytes after refusal"); return 1 }
+        }
         net.close(take conn)?
         net.close_listener(take srv)?
-        if broken && name == "decrypt_error" {
+        if (broken && name == "decrypt_error") ||
+            (alert_mode == 1 && name == "no_application_protocol") ||
+            (alert_mode == 2 && name == "bad_record_mac") {
             print("PASS {label}")
             return 0
         }
@@ -201,7 +221,7 @@ fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool) -> 
     }
     var tls = answer.0
     let choice = answer.1
-    if broken || !equal(choice, protocol) {
+    if broken || alert_mode != 0 || !equal(choice, protocol) {
         print("FAIL {label}: unauthenticated or wrong selection")
         client.close(take tls)?
         net.close(take conn)?
@@ -269,11 +289,13 @@ fn witness(protocol: List[byte], label: str, broken: bool, fragmented: bool) -> 
 }
 
 fn main() -> !int {
-    var bad = witness(str_bytes("h2"), "alpn-loopback-h2", false, false)?
-    bad = bad + witness(str_bytes("http/1.1"), "alpn-loopback-http11", false, false)?
-    bad = bad + witness(List[byte](), "alpn-loopback-omitted", false, false)?
-    bad = bad + witness(str_bytes("h2"), "alpn-selection-not-authenticated", true, false)?
-    bad = bad + witness(str_bytes("h2"), "alpn-fragmented-encrypted-extensions", false, true)?
+    var bad = witness(str_bytes("h2"), "alpn-loopback-h2", false, false, 0)?
+    bad = bad + witness(str_bytes("http/1.1"), "alpn-loopback-http11", false, false, 0)?
+    bad = bad + witness(List[byte](), "alpn-loopback-omitted", false, false, 0)?
+    bad = bad + witness(str_bytes("h2"), "alpn-selection-not-authenticated", true, false, 0)?
+    bad = bad + witness(str_bytes("h2"), "alpn-fragmented-encrypted-extensions", false, true, 0)?
+    bad = bad + witness(str_bytes("h2"), "alpn-no-application-protocol-refusal", false, false, 1)?
+    bad = bad + witness(str_bytes("h2"), "alpn-forged-alert-refusal", false, false, 2)?
     bad
 }
 
