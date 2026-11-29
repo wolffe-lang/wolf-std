@@ -89,7 +89,7 @@ fn main() -> !int {
     (mut long).push(fill(106, 121 as byte))
     let big = hello(copy long, false)?
     bad = bad + row("alpn-long-list-limit", big.len == 16384 && big[16383] as int == 121)
-    (mut long).push(fill(1, 122 as byte))
+    long[63] = fill(107, 121 as byte)
     var rejected = false
     let ignored = hello(long, false) else |e| match e {
         invalid => { rejected = true; List[byte]() },
