@@ -49,7 +49,11 @@ fn main() -> !int {
     }
     let ended = outcome == "timeout" || outcome == "refused"
     let early = outcome == "timeout" && spent < 250
-    let verdict = if ended && !early && spent < 3000 then "bounded" else "unbounded {outcome} {spent}"
+    let verdict = if ended && !early && spent < 3000 {
+        "bounded"
+    } else {
+        "unbounded {outcome} {spent}"
+    }
     print("held: {verdict}")
     net.close_listener(take srv)?
     0
