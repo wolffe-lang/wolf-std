@@ -684,10 +684,11 @@ pub fn check_encrypted_extensions(msg: List[byte]) -> int ! {decode_error} {
 /// `tests/x/tls/client/alpn_vectors.lu` supplies exact response vectors
 /// and checks both selected HTTP names and every malformed length.
 /// ct: public wire bytes and public offer names.
-pub fn alpn_of(
-    msg: List[byte],
-    protocols: List[List[byte]],
-) -> List[byte] ! {decode_error, illegal_parameter, unsupported_extension} {
+pub fn alpn_of(msg: List[byte], protocols: List[List[byte]]) -> List[byte] ! {
+    decode_error,
+    illegal_parameter,
+    unsupported_extension,
+} {
     let framing = check_encrypted_extensions(copy msg)?
     if framing != 1 {
         return decode_error
@@ -1167,7 +1168,15 @@ pub fn begin_alpn(
         }
         extension = handshake.ext(16, data)
     }
-    let pending = start(take sock, hostname, anchors, now, client_random, key_seed, extension) else |e| match e {
+    let pending = start(
+        take sock,
+        hostname,
+        anchors,
+        now,
+        client_random,
+        key_seed,
+        extension,
+    ) else |e| match e {
         closed => { close_fd(fd); return closed },
         io => { close_fd(fd); return io },
     }

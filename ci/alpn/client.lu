@@ -22,7 +22,8 @@ fn main() -> int {
     net.set_deadline(mut sock, 20000) else |_| { return 1 }
     if mode == "legacy" {
         let pending = client.begin(take sock, "localhost", roots, now, random, scalar) else |e| {
-            print("begin={e}"); return 1
+            print("begin={e}")
+            return 1
         }
         net.close(take net.Socket { fd: pending.fd }) else |_| {}
         return 0
@@ -50,7 +51,15 @@ fn main() -> int {
         while j < length { (mut last).push(121 as byte); j = j + 1 }
         (mut protocols).push(last)
     }
-    let pending = client.begin_alpn(take sock, "localhost", roots, now, random, scalar, protocols) else |e| {
+    let pending = client.begin_alpn(
+        take sock,
+        "localhost",
+        roots,
+        now,
+        random,
+        scalar,
+        protocols,
+    ) else |e| {
         print("begin={e}")
         return 1
     }
@@ -62,10 +71,16 @@ fn main() -> int {
     let result = client.named(attempted) else |Row(name)| { print("complete={name}"); return 1 }
     var tls = result.0
     let selected = result.1
-    if selected.len == 0 { print("selected=none") }
-    else if selected.len == 2 { print("selected=h2") }
-    else if selected.len == 8 { print("selected=http/1.1") }
-    else { print("selected=other"); return 1 }
+    if selected.len == 0 {
+        print("selected=none")
+    } else if selected.len == 2 {
+        print("selected=h2")
+    } else if selected.len == 8 {
+        print("selected=http/1.1")
+    } else {
+        print("selected=other")
+        return 1
+    }
     client.write(mut tls, "client-data".bytes()) else |e| { print("write={e}"); return 1 }
     let reply = client.read(mut tls) else |e| { print("read={e}"); return 1 }
     if reply.len != 11 { print("reply=wrong-length"); return 1 }

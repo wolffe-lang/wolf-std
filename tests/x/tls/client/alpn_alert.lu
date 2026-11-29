@@ -30,7 +30,15 @@ fn alert(wire: List[byte], legacy: bool) -> str ! {io, refused, timeout, closed,
     }
     var names = List[List[byte]]()
     (mut names).push(b("6832"))
-    let pending = client.begin_alpn(take sock, "wolf.example", List[byte](), 0, random, scalar, names)?
+    let pending = client.begin_alpn(
+        take sock,
+        "wolf.example",
+        List[byte](),
+        0,
+        random,
+        scalar,
+        names,
+    )?
     var peer = net.accept(mut server)?
     net.write_bytes(mut peer, wire)?
     net.close(take peer)?
@@ -52,7 +60,8 @@ fn main() -> !int {
     bad = bad + row("alpn-row-naming", warning_level == "no_application_protocol")
     let short = alert(b("150303000102"), false)?
     let long = alert(b("1503030003027800"), false)?
-    bad = bad + row("alpn-malformed-alert-refusal", short == "decode_error" && long == "decode_error")
+    bad = bad +
+        row("alpn-malformed-alert-refusal", short == "decode_error" && long == "decode_error")
     let legacy = alert(b("15030300020278"), true)?
     bad = bad + row("alpn-legacy-alert-unchanged", legacy == "handshake_failure")
     bad

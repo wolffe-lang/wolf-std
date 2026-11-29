@@ -26,12 +26,25 @@ fn read_n(mut s: net.Socket, n: int) -> List[byte] ! {closed, timeout, io} {
     out
 }
 
-fn hello(protocols: List[List[byte]], legacy: bool) -> List[byte] ! {closed, timeout, io, refused, invalid} {
+fn hello(protocols: List[List[byte]], legacy: bool) -> List[byte] ! {
+    closed,
+    timeout,
+    io,
+    refused,
+    invalid,
+} {
     var server = net.listen(net.loopback(0))?
     let port = net.port(server)?
     let sock = net.connect(net.loopback(port))?
     if legacy {
-        let pending = client.begin(take sock, "wolf.example", List[byte](), 0, fill(32, 17 as byte), fill(32, 34 as byte))?
+        let pending = client.begin(
+            take sock,
+            "wolf.example",
+            List[byte](),
+            0,
+            fill(32, 17 as byte),
+            fill(32, 34 as byte),
+        )?
         var sent = net.accept(mut server)?
         let header = read_n(mut sent, 5)?
         let data = read_n(mut sent, header[3] * 256 + header[4])?
@@ -40,7 +53,15 @@ fn hello(protocols: List[List[byte]], legacy: bool) -> List[byte] ! {closed, tim
         net.close_listener(take server)?
         return data
     }
-    let pending = client.begin_alpn(take sock, "wolf.example", List[byte](), 0, fill(32, 17 as byte), fill(32, 34 as byte), protocols)?
+    let pending = client.begin_alpn(
+        take sock,
+        "wolf.example",
+        List[byte](),
+        0,
+        fill(32, 17 as byte),
+        fill(32, 34 as byte),
+        protocols,
+    )?
     var sent = net.accept(mut server)?
     let header = read_n(mut sent, 5)?
     let data = read_n(mut sent, header[3] * 256 + header[4])?
