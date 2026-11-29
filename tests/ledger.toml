@@ -5887,3 +5887,16 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+# `connect_within` over `net_connect_within` (wolf-std#161): two compiler
+# lanes. lupin 0.1.63 does not resolve the builtin, so both files are
+# `unsupported` there at resolve until its mirror ships.
+[tests."net/connect_within_rows.lu"]
+lupin = "unsupported" # net_connect_within does not resolve in 0.1.63
+wolfc = "run"
+native = "run"
+
+[tests."net/connect_within_held.lu"]
+lupin = "unsupported" # net_connect_within does not resolve in 0.1.63
+wolfc = "run"
+native = "run"

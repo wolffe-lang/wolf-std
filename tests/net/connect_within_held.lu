@@ -1,0 +1,56 @@
+//! check: run(exit=0, stdout="held: bounded")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! A dial the host holds ends inside its budget. The listener's backlog
+//! is 1 and nobody accepts, so after a dial or two the host holds the
+//! next one; `connect_within` with a 300 ms budget ends it long before
+//! the host's own connect timeout (75 s or more). Linux and macOS end it
+//! with `timeout`, after at least 250 ms; windows refuses a dial past a
+//! full backlog instead, quickly. The row asserts what is true
+//! everywhere: the dial that does not connect ends as `timeout` or
+//! `refused`, never `io`, inside 3 s, and a `timeout` never comes before
+//! the budget is nearly spent. Which tag the host chose is not printed;
+//! the toolchain's own lane test holds that.
+//!
+//! The dialled sockets are kept so the backlog stays full; the process's
+//! exit closes them. Loopback and port 0 only.
+//!
+//! Two lanes: lupin 0.1.63 does not resolve `net_connect_within`.
+
+use std.net
+use std.time
+
+fn attempt(addr: str, mut held: List[net.Socket]) -> str {
+    let s = net.connect_within(addr, time.millis(300)) else |e| match e {
+        invalid => return "invalid",
+        refused => return "refused",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    (mut held).push(s)
+    "ok"
+}
+
+fn main() -> !int {
+    var opts = net.listen_opts()
+    opts.backlog = 1
+    var srv = net.listen_with(net.loopback(0), opts)?
+    let addr = net.loopback(net.port(srv)?)
+    var held = List[net.Socket]()
+    var outcome = "ok"
+    var spent = 0
+    var k = 0
+    while k < 16 && outcome == "ok" {
+        let t0 = time.now()
+        outcome = attempt(addr, mut held)
+        spent = time.as_millis(time.elapsed(t0))
+        k += 1
+    }
+    let ended = outcome == "timeout" || outcome == "refused"
+    let early = outcome == "timeout" && spent < 250
+    let verdict = if ended && !early && spent < 3000 then "bounded" else "unbounded {outcome} {spent}"
+    print("held: {verdict}")
+    net.close_listener(take srv)?
+    0
+}
