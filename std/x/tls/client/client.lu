@@ -1151,7 +1151,7 @@ pub fn begin_alpn(
         closed => { close_fd(fd); return closed },
         io => { close_fd(fd); return io },
     }
-    AlpnPending { pending: pending, protocols: protocols }
+    AlpnPending { pending: pending, protocols: copy protocols }
 }
 
 fn close_fd(fd: int) {
