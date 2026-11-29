@@ -1,0 +1,44 @@
+//! check: run(exit=0, stdout="ok: ok\nzero: invalid\nnegative: invalid\nrefused: refused")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! `connect_within` over `net_connect_within` (`[os.net.connect.within]`):
+//! a listening loopback port answers a socket, a budget of zero or less is
+//! `invalid` before any dial, and a port nobody listens on any more is
+//! `refused`, not `io`. The five seconds of the refused case leave room
+//! for a host that retries a refused handshake before giving up.
+//!
+//! Loopback only and port 0 only, and no name is resolved: every address
+//! here is `net.loopback(p)`.
+//!
+//! Two lanes: lupin 0.1.63 does not resolve `net_connect_within`, so this
+//! file is `unsupported` there at resolve.
+
+use std.net
+use std.time
+
+fn dial(addr: str, within: time.Duration) -> str {
+    var s = net.connect_within(addr, within) else |e| match e {
+        invalid => return "invalid",
+        refused => return "refused",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    net.close(take s) else |e| match e {
+        io => return "close-io",
+    }
+    "ok"
+}
+
+fn main() -> !int {
+    var srv = net.listen(net.loopback(0))?
+    let p = net.port(srv)?
+    print("ok: {dial(net.loopback(p), time.seconds(5))}")
+    var conn = net.accept(mut srv)?
+    net.close(take conn)?
+    print("zero: {dial(net.loopback(p), time.millis(0))}")
+    print("negative: {dial(net.loopback(p), time.millis(-5))}")
+    net.close_listener(take srv)?
+    print("refused: {dial(net.loopback(p), time.seconds(5))}")
+    0
+}
