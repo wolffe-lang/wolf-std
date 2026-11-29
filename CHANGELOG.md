@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**ALPN in the experimental TLS 1.3 client.** `begin_alpn` offers ordered
+opaque byte names and `complete_alpn` returns the authenticated selection
+beside the existing connection type. `alpn_of` is the pure response parser.
+Malformed responses, unoffered selections and peer alert 120 refuse by
+name. Empty offers retain the legacy ClientHello bytes; existing client
+calls and public connection layouts are unchanged. Offers must fit the
+existing 16 KiB single-record ClientHello profile. No production server
+surface or HTTP/2 engine is added.
+
 **The pins move to wolf 0.2.41 and lupin 0.1.63.** No library surface
 changes.
 
