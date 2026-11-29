@@ -39,7 +39,15 @@ without notice.
 Every function names the capability it reaches and records which
 execution rungs run it.
 
-The library is pre-alpha, with the compiler. The newest addition is
+The library is pre-alpha, with the compiler. The TLS 1.3 client now
+also offers ALPN: `begin_alpn` takes ordered opaque protocol names and
+`complete_alpn` returns the connection and authenticated selection.
+An empty selection means the peer did not negotiate ALPN; callers decide
+whether their application protocol permits fallback. Existing `begin`
+and `complete` calls and connection layouts are unchanged. The offer
+must fit the existing 16 KiB single-record ClientHello profile.
+
+The newest addition before it was
 held directories in `std.fs`: `open_dir` opens a directory as a `File`,
 and the `…_at` calls (`open_dir_at`, `open_at`, `stat_at`, `lstat_at`,
 `remove_at`, `remove_dir_at`, `create_dir_at`, `symlink_at`, `link_at`,
