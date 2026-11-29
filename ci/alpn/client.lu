@@ -1,0 +1,78 @@
+//! TLS interoperation probe driven by run.py. The caller owns the
+//! address, trust roots, validation time and fresh entropy files.
+
+use std.net
+use std.x.tls.client
+
+fn number(s: str) -> int {
+    var out = 0
+    for b in s.bytes() { out = out * 10 + b as int - 48 }
+    out
+}
+
+fn main() -> int {
+    let addr = env_get("ALPN_ADDR") else "127.0.0.1:4433"
+    let mode = env_get("ALPN_MODE") else "offer"
+    let root_path = env_get("ALPN_ROOT") else "root.der"
+    let now = number(env_get("ALPN_NOW") else "20261129000000")
+    let random = fs_read_bytes("random.bin") else List[byte]()
+    let scalar = fs_read_bytes("scalar.bin") else List[byte]()
+    let roots = fs_read_bytes(root_path) else List[byte]()
+    var sock = net.connect(addr) else |e| { print("connect={e}"); return 1 }
+    net.set_deadline(mut sock, 20000) else |_| { return 1 }
+    if mode == "legacy" {
+        let pending = client.begin(take sock, "localhost", roots, now, random, scalar) else |e| {
+            print("begin={e}"); return 1
+        }
+        net.close(take net.Socket { fd: pending.fd }) else |_| {}
+        return 0
+    }
+    var protocols = List[List[byte]]()
+    if mode != "empty" {
+        (mut protocols).push("h2".bytes())
+        (mut protocols).push("http/1.1".bytes())
+    }
+    if mode == "long" || mode == "over" {
+        protocols = List[List[byte]]()
+        var i = 0
+        while i < 63 {
+            var name = List[byte]()
+            (mut name).push(i as byte)
+            var j = 1
+            while j < 255 { (mut name).push(120 as byte); j = j + 1 }
+            (mut protocols).push(name)
+            i = i + 1
+        }
+        // localhost has nine bytes: encoded limit is 16238.
+        var last = List[byte]()
+        let length = if mode == "over" { 110 } else { 109 }
+        var j = 0
+        while j < length { (mut last).push(121 as byte); j = j + 1 }
+        (mut protocols).push(last)
+    }
+    let pending = client.begin_alpn(take sock, "localhost", roots, now, random, scalar, protocols) else |e| {
+        print("begin={e}")
+        return 1
+    }
+    if mode == "empty" || mode == "capture" || mode == "long" || mode == "over" {
+        net.close(take net.Socket { fd: pending.pending.fd }) else |_| {}
+        return 0
+    }
+    let attempted = client.complete_alpn(take pending)
+    let result = client.named(attempted) else |Row(name)| { print("complete={name}"); return 1 }
+    var tls = result.0
+    let selected = result.1
+    if selected.len == 0 { print("selected=none") }
+    else if selected.len == 2 { print("selected=h2") }
+    else if selected.len == 8 { print("selected=http/1.1") }
+    else { print("selected=other"); return 1 }
+    client.write(mut tls, "client-data".bytes()) else |e| { print("write={e}"); return 1 }
+    let reply = client.read(mut tls) else |e| { print("read={e}"); return 1 }
+    if reply.len != 11 { print("reply=wrong-length"); return 1 }
+    let want = "server-data".bytes()
+    var i = 0
+    while i < want.len { if reply[i] != want[i] { return 1 }; i = i + 1 }
+    print("application=ok")
+    client.close(take tls) else |_| {}
+    0
+}

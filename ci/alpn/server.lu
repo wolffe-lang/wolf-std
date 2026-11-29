@@ -1,0 +1,189 @@
+//! Test-only TLS 1.3 server composed from this library's existing
+//! loopback_handshake fixture primitives. No production server API.
+//! run.py supplies fresh container-local certificate, seed and entropy.
+
+use std.net
+use std.x.crypto.curve25519
+use std.x.tls.client
+use std.x.tls.handshake as hs
+use std.x.tls.record
+
+fn part(b: List[byte], start: int, end: int) -> List[byte] {
+    var out = List[byte]()
+    var i = start
+    while i < end { (mut out).push(b[i]); i = i + 1 }
+    out
+}
+fn same(a: List[byte], b: List[byte]) -> bool {
+    if a.len != b.len { return false }
+    var i = 0
+    while i < a.len { if a[i] != b[i] { return false }; i = i + 1 }
+    true
+}
+fn u16(b: List[byte], at: int) -> int ! {decode_error} {
+    if at < 0 || at + 2 > b.len { return decode_error }
+    b[at] as int * 256 + b[at + 1] as int
+}
+fn read_n(mut s: net.Socket, n: int) -> List[byte] ! {closed, timeout, io} {
+    var out = List[byte]()
+    while out.len < n {
+        let data = net.read_bytes(mut s, n - out.len)?
+        if data.len == 0 { return closed }
+        for b in data { (mut out).push(b) }
+    }
+    out
+}
+fn read_record(mut s: net.Socket) -> List[byte] ! {closed, timeout, io, decode_error} {
+    while true {
+        let header = read_n(mut s, 5)?
+        let length = u16(header, 3)?
+        if length > 16640 { return decode_error }
+        let body = read_n(mut s, length)?
+        if header[0] as int != 20 { return hs.concat(header, body) }
+    }
+    decode_error
+}
+fn plain(kind: int, body: List[byte]) -> List[byte] {
+    var header = List[byte]()
+    (mut header).push(kind as byte)
+    (mut header).push(3 as byte)
+    (mut header).push(3 as byte)
+    (mut header).push((body.len / 256) as byte)
+    (mut header).push((body.len % 256) as byte)
+    hs.concat(header, body)
+}
+struct Hello {
+    session: List[byte],
+    share: List[byte],
+    names: List[List[byte]],
+}
+fn hello(msg: List[byte]) -> Hello ! {decode_error} {
+    if msg.len < 44 { return decode_error }
+    let sid_end = 39 + msg[38] as int
+    if sid_end + 2 > msg.len { return decode_error }
+    let session = part(msg, 39, sid_end)
+    var pos = sid_end + 2 + u16(msg, sid_end)?
+    if pos >= msg.len { return decode_error }
+    pos = pos + 1 + msg[pos] as int
+    let ext_len = u16(msg, pos)?
+    pos = pos + 2
+    if ext_len != msg.len - pos { return decode_error }
+    var names = List[List[byte]]()
+    var share = List[byte]()
+    while pos < msg.len {
+        let kind = u16(msg, pos)?
+        let length = u16(msg, pos + 2)?
+        pos = pos + 4
+        let end = pos + length
+        if end > msg.len { return decode_error }
+        if kind == 51 {
+            if length < 38 { return decode_error }
+            if u16(msg, pos + 2)? != 29 || u16(msg, pos + 4)? != 32 { return decode_error }
+            share = part(msg, pos + 6, pos + 38)
+        }
+        if kind == 16 {
+            if length < 4 || u16(msg, pos)? != length - 2 { return decode_error }
+            var cur = pos + 2
+            while cur < end {
+                let n = msg[cur] as int
+                cur = cur + 1
+                if n == 0 || n > end - cur { return decode_error }
+                (mut names).push(part(msg, cur, cur + n))
+                cur = cur + n
+            }
+        }
+        pos = end
+    }
+    if share.len != 32 { return decode_error }
+    Hello { session: session, share: share, names: names }
+}
+fn main() -> !int {
+    let addr = env_get("ALPN_ADDR") else "127.0.0.1:0"
+    let mode = env_get("ALPN_SERVER_MODE") else "h2"
+    let leaf = fs_read_bytes("leaf.der")?
+    let seed = fs_read_bytes("leaf-seed.bin")?
+    let scalar = fs_read_bytes("server-scalar.bin")?
+    let random = fs_read_bytes("server-random.bin")?
+    var server = net.listen(addr)?
+    let port = net.port(server)?
+    print("ready={port}")
+    var peer = net.accept(mut server)?
+    net.set_deadline(mut peer, 20000)?
+    let ch_record = read_record(mut peer)?
+    let ch = part(ch_record, 5, ch_record.len)
+    let offered = hello(copy ch)?
+    let wanted = if mode == "http11" { "http/1.1".bytes() } else { "h2".bytes() }
+    var chosen = List[byte]()
+    if mode != "none" {
+        for name in offered.names {
+            if same(name, wanted) { chosen = copy wanted }
+        }
+        if offered.names.len != 0 && chosen.len == 0 {
+            var alert = List[byte]()
+            (mut alert).push(2 as byte)
+            (mut alert).push(120 as byte)
+            net.write_bytes(mut peer, plain(21, alert))?
+            net.close(take peer)?
+            net.close_listener(take server)?
+            print("refused=no_application_protocol")
+            return 0
+        }
+    }
+    var sh_ext = hs.ext_key_share_server_x25519(curve25519.x25519_base(copy scalar))
+    hs.transcript_add(mut sh_ext, hs.ext_supported_versions_server())
+    let sh = hs.server_hello(random, offered.session, 4867, sh_ext)
+    var transcript = hs.concat(ch, copy sh)
+    let dh = hs.ecdhe_shared(scalar, offered.share)?
+    let secret = hs.handshake_secret(hs.early_secret(), dh)
+    let th = hs.transcript_hash(copy transcript)
+    let c_hs = hs.client_handshake_traffic(copy secret, copy th)
+    let s_hs = hs.server_handshake_traffic(copy secret, th)
+    var ext = List[byte]()
+    if chosen.len != 0 {
+        var data = List[byte]()
+        (mut data).push(0 as byte)
+        (mut data).push((chosen.len + 1) as byte)
+        (mut data).push(chosen.len as byte)
+        for b in chosen { (mut data).push(b) }
+        ext = hs.ext(16, data)
+    }
+    let ee = hs.encrypted_extensions(ext)
+    let certificate = hs.certificate(List[byte](), leaf)
+    hs.transcript_add(mut transcript, copy ee)
+    hs.transcript_add(mut transcript, copy certificate)
+    let signed = hs.certificate_verify_content("TLS 1.3, server CertificateVerify", hs.transcript_hash(copy transcript))
+    let cv = hs.certificate_verify(2055, curve25519.sign(seed, signed))
+    hs.transcript_add(mut transcript, copy cv)
+    let finished = hs.finished_for(copy s_hs, hs.transcript_hash(copy transcript))
+    hs.transcript_add(mut transcript, copy finished)
+    let final_hash = hs.transcript_hash(transcript)
+    let s_key = record.traffic_key(copy s_hs, 32)
+    let s_iv = record.traffic_iv(s_hs)
+    net.write_bytes(mut peer, plain(22, sh))?
+    net.write_bytes(mut peer, record.seal(copy s_key, copy s_iv, 0, 22, ee, 0))?
+    net.write_bytes(mut peer, record.seal(copy s_key, copy s_iv, 1, 22, certificate, 0))?
+    net.write_bytes(mut peer, record.seal(copy s_key, copy s_iv, 2, 22, cv, 0))?
+    net.write_bytes(mut peer, record.seal(s_key, s_iv, 3, 22, finished, 0))?
+    let client_finished = read_record(mut peer)?
+    let inner = record.open(record.traffic_key(copy c_hs, 32), record.traffic_iv(copy c_hs), 0, client_finished)?
+    let verify = client.finished_of(record.content_of(inner))?
+    let verified = hs.accept_finished(c_hs, copy final_hash, verify)?
+    if verified != 1 { return 1 }
+    let master = hs.master_secret(secret)
+    let c_ap = hs.client_application_traffic(copy master, copy final_hash)
+    let s_ap = hs.server_application_traffic(master, final_hash)
+    let incoming = read_record(mut peer)?
+    let app = record.open(record.traffic_key(copy c_ap, 32), record.traffic_iv(c_ap), 0, incoming)?
+    if !same(record.content_of(app), "client-data".bytes()) { return 1 }
+    let write_key = record.traffic_key(copy s_ap, 32)
+    let write_iv = record.traffic_iv(s_ap)
+    net.write_bytes(mut peer, record.seal(copy write_key, copy write_iv, 0, 23, "server-data".bytes(), 0))?
+    var close = List[byte]()
+    (mut close).push(1 as byte)
+    (mut close).push(0 as byte)
+    net.write_bytes(mut peer, record.seal(write_key, write_iv, 1, 21, close, 0))?
+    net.close(take peer)?
+    net.close_listener(take server)?
+    print("application=ok")
+    0
+}

@@ -1,0 +1,14 @@
+//! Untouched-API ClientHello capture probe. The driver builds this same
+//! source against the baseline and changed library snapshots.
+use std.net
+use std.x.tls.client
+
+fn main() -> int {
+    let addr = env_get("ALPN_ADDR") else "127.0.0.1:4433"
+    let random = fs_read_bytes("random.bin") else List[byte]()
+    let scalar = fs_read_bytes("scalar.bin") else List[byte]()
+    let sock = net.connect(addr) else |_| { return 1 }
+    let pending = client.begin(take sock, "localhost", List[byte](), 0, random, scalar) else |_| { return 1 }
+    net.close(take net.Socket { fd: pending.fd }) else |_| {}
+    0
+}
