@@ -1266,6 +1266,140 @@ pub fn complete(take p: Pending) -> Client ! {
     bad_usage,
     name_constraints,
 } {
+    let out = finish(take p, false, List[List[byte]]()) else |e| match e {
+        closed => { return closed },
+        timeout => { return timeout },
+        io => { return io },
+        decode_error => { return decode_error },
+        bad_record_mac => { return bad_record_mac },
+        unexpected_message => { return unexpected_message },
+        illegal_parameter => { return illegal_parameter },
+        unsupported_extension => { return handshake_failure },
+        no_application_protocol => { return handshake_failure },
+        downgrade => { return downgrade },
+        handshake_failure => { return handshake_failure },
+        decrypt_error => { return decrypt_error },
+        zero => { return zero },
+        der => { return der },
+        unsupported_alg => { return unsupported_alg },
+        bad_signature => { return bad_signature },
+        expired => { return expired },
+        not_yet_valid => { return not_yet_valid },
+        name_mismatch => { return name_mismatch },
+        not_ca => { return not_ca },
+        issuer_mismatch => { return issuer_mismatch },
+        unknown_critical => { return unknown_critical },
+        weak_key => { return weak_key },
+        bad_usage => { return bad_usage },
+        name_constraints => { return name_constraints },
+    }
+    out.0
+}
+
+/// Complete an ALPN-aware TLS 1.3 handshake and return the established
+/// connection plus its selected opaque protocol bytes. An empty second
+/// result means no ALPN response, NOT an implicit protocol choice.
+/// The selection is exposed only after the normal certificate path,
+/// CertificateVerify and Finished checks pass. `alpn_of` names malformed,
+/// duplicate, unsolicited and unoffered responses; ALPN in ServerHello
+/// is `illegal_parameter`. Peer alert 120 is `no_application_protocol`,
+/// including before keys exist (an unauthenticated refusal, not identity).
+/// Other error alerts remain `handshake_failure`; malformed alerts are
+/// `decode_error`. Every refusal closes the owned socket and returns no
+/// Client. Transport cleanup never replaces the original refusal.
+/// Arm a socket deadline before `begin_alpn`, as for the legacy calls.
+/// ct: public negotiation; secrets follow the unchanged shared engine.
+pub fn complete_alpn(take p: AlpnPending) -> (Client, List[byte]) ! {
+    closed,
+    timeout,
+    io,
+    decode_error,
+    bad_record_mac,
+    unexpected_message,
+    illegal_parameter,
+    unsupported_extension,
+    downgrade,
+    handshake_failure,
+    no_application_protocol,
+    decrypt_error,
+    zero,
+    der,
+    unsupported_alg,
+    bad_signature,
+    expired,
+    not_yet_valid,
+    name_mismatch,
+    not_ca,
+    issuer_mismatch,
+    unknown_critical,
+    weak_key,
+    bad_usage,
+    name_constraints,
+} {
+    let AlpnPending { pending, protocols } = p
+    let fd = pending.fd
+    let out = finish(take pending, true, protocols) else |e| {
+        close_fd(fd)
+        match e {
+            closed => { return closed },
+            timeout => { return timeout },
+            io => { return io },
+            decode_error => { return decode_error },
+            bad_record_mac => { return bad_record_mac },
+            unexpected_message => { return unexpected_message },
+            illegal_parameter => { return illegal_parameter },
+            unsupported_extension => { return unsupported_extension },
+            no_application_protocol => { return no_application_protocol },
+            downgrade => { return downgrade },
+            handshake_failure => { return handshake_failure },
+            decrypt_error => { return decrypt_error },
+            zero => { return zero },
+            der => { return der },
+            unsupported_alg => { return unsupported_alg },
+            bad_signature => { return bad_signature },
+            expired => { return expired },
+            not_yet_valid => { return not_yet_valid },
+            name_mismatch => { return name_mismatch },
+            not_ca => { return not_ca },
+            issuer_mismatch => { return issuer_mismatch },
+            unknown_critical => { return unknown_critical },
+            weak_key => { return weak_key },
+            bad_usage => { return bad_usage },
+            name_constraints => { return name_constraints },
+        }
+    }
+    out
+}
+
+// One cryptographic engine for both APIs. The boolean controls only
+// negotiation policy; it never bypasses authentication or key derivation.
+fn finish(take p: Pending, alpn: bool, protocols: List[List[byte]]) -> (Client, List[byte]) ! {
+    closed,
+    timeout,
+    io,
+    decode_error,
+    bad_record_mac,
+    unexpected_message,
+    illegal_parameter,
+    unsupported_extension,
+    downgrade,
+    handshake_failure,
+    no_application_protocol,
+    decrypt_error,
+    zero,
+    der,
+    unsupported_alg,
+    bad_signature,
+    expired,
+    not_yet_valid,
+    name_mismatch,
+    not_ca,
+    issuer_mismatch,
+    unknown_critical,
+    weak_key,
+    bad_usage,
+    name_constraints,
+} {
     let fd = p.fd
     let hostname = p.hostname
     let now = p.now
@@ -1282,6 +1416,9 @@ pub fn complete(take p: Pending) -> Client ! {
             // ChangeCipherSpec: ignored (§5's middlebox note).
             looking = true
         } else if rec.rtype == 21 {
+            if alpn {
+                peer_handshake_alert(sub(rec.wire, 5, rec.wire.len))?
+            }
             return handshake_failure
         } else if rec.rtype != 22 {
             return unexpected_message
@@ -1296,7 +1433,13 @@ pub fn complete(take p: Pending) -> Client ! {
     if sh_msg.len < 4 {
         return decode_error
     }
-    let view = parse_server_hello(sh_msg)?
+    let view = parse_server_hello(copy sh_msg)?
+    if alpn {
+        if server_hello_has_alpn(sh_msg)? {
+            fatal_handshake(fd, 47, List[byte]())
+            return illegal_parameter
+        }
+    }
     let negotiated = check_negotiation(view)?
     if negotiated != suite_chacha20_sha256() {
         return handshake_failure
@@ -1322,6 +1465,7 @@ pub fn complete(take p: Pending) -> Client ! {
     var chain = List[byte]()
     var leaf_alg = ""
     var leaf_key = List[byte]()
+    var selected = List[byte]()
     while stage < 5 {
         // Refill until one complete message is buffered.
         var need = true
@@ -1337,6 +1481,9 @@ pub fn complete(take p: Pending) -> Client ! {
                 // ChangeCipherSpec: ignored.
                 need = true
             } else if rtype == 21 {
+                if alpn {
+                    return unexpected_message
+                }
                 return handshake_failure
             } else if rtype != 23 {
                 return unexpected_message
@@ -1355,6 +1502,9 @@ pub fn complete(take p: Pending) -> Client ! {
                 s_seq = s_seq + 1
                 let ctype = record.content_type_of(copy inner)
                 if ctype == record.content_type_alert() {
+                    if alpn {
+                        peer_handshake_alert(record.content_of(inner))?
+                    }
                     return handshake_failure
                 }
                 if ctype != record.content_type_handshake() {
@@ -1372,10 +1522,28 @@ pub fn complete(take p: Pending) -> Client ! {
             let mtype = msg[0] as int
             stage = handshake.hs_step(handshake.role_client(), stage, mtype)?
             if stage == 2 {
-                // EncryptedExtensions arrived.
-                let ee_ok = check_encrypted_extensions(copy msg)?
-                if ee_ok != 1 {
-                    return decode_error
+                // EncryptedExtensions arrived. Never expose a choice
+                // until the rest of this authenticated flight succeeds.
+                if alpn {
+                    selected = alpn_of(copy msg, protocols) else |e| match e {
+                        decode_error => {
+                            fatal_handshake(fd, 50, c_hs)
+                            return decode_error
+                        },
+                        illegal_parameter => {
+                            fatal_handshake(fd, 47, c_hs)
+                            return illegal_parameter
+                        },
+                        unsupported_extension => {
+                            fatal_handshake(fd, 110, c_hs)
+                            return unsupported_extension
+                        },
+                    }
+                } else {
+                    let ee_ok = check_encrypted_extensions(copy msg)?
+                    if ee_ok != 1 {
+                        return decode_error
+                    }
                 }
             } else if stage == 3 {
                 // Certificate arrived: extract and validate the chain.
@@ -1429,7 +1597,7 @@ pub fn complete(take p: Pending) -> Client ! {
     let master = handshake.master_secret(hs)
     let c_ap = handshake.client_application_traffic(copy master, copy th_sfin)
     let s_ap = handshake.server_application_traffic(master, th_sfin)
-    Client {
+    let connection = Client {
         fd: fd,
         write_key: record.traffic_key(copy c_ap, 32),
         write_iv: record.traffic_iv(c_ap),
@@ -1437,6 +1605,56 @@ pub fn complete(take p: Pending) -> Client ! {
         read_key: record.traffic_key(copy s_ap, 32),
         read_iv: record.traffic_iv(s_ap),
         read_seq: 0,
+    }
+    (connection, selected)
+}
+
+// Called only after parse_server_hello has validated the full message.
+fn server_hello_has_alpn(msg: List[byte]) -> bool ! {decode_error} {
+    var r = Rd { pos: 44 + msg[38] as int, end: msg.len }
+    var found = false
+    while r.pos < r.end {
+        let kind = rd_u16(msg, mut r)?
+        let size = rd_u16(msg, mut r)?
+        if kind == 16 {
+            found = true
+        }
+        let skipped = rd_take(msg, mut r, size)?
+        if skipped.len != size {
+            return decode_error
+        }
+    }
+    found
+}
+
+fn peer_handshake_alert(body: List[byte]) -> () ! {
+    decode_error,
+    handshake_failure,
+    no_application_protocol,
+} {
+    if body.len != 2 {
+        return decode_error
+    }
+    // TLS 1.3 ignores the legacy level for error alerts (§6).
+    if body[1] as int == 120 {
+        return no_application_protocol
+    }
+    handshake_failure
+}
+
+// Best-effort fatal ALPN refusal before client Finished, hence write
+// sequence zero. Empty secret means keys do not exist yet. This helper
+// never sends application data and never replaces the original refusal.
+fn fatal_handshake(fd: int, description: int, secret: List[byte]) {
+    var alert = List[byte]()
+    (mut alert).push(2 as byte)
+    (mut alert).push(description as byte)
+    if secret.len == 0 {
+        write_all(fd, plaintext_record(record.content_type_alert(), alert)) else |_| {}
+    } else {
+        let key = record.traffic_key(copy secret, 32)
+        let iv = record.traffic_iv(secret)
+        write_all(fd, record.seal(key, iv, 0, record.content_type_alert(), alert, 0)) else |_| {}
     }
 }
 
@@ -1609,6 +1827,8 @@ pub fn named[T](
         bad_record_mac,
         unexpected_message,
         illegal_parameter,
+        unsupported_extension,
+        no_application_protocol,
         downgrade,
         handshake_failure,
         decrypt_error,
@@ -1651,6 +1871,12 @@ pub fn named[T](
         },
         illegal_parameter => {
             return Row("illegal_parameter")
+        },
+        unsupported_extension => {
+            return Row("unsupported_extension")
+        },
+        no_application_protocol => {
+            return Row("no_application_protocol")
         },
         downgrade => {
             return Row("downgrade")
@@ -1732,6 +1958,8 @@ pub fn row_name[T](
         bad_record_mac,
         unexpected_message,
         illegal_parameter,
+        unsupported_extension,
+        no_application_protocol,
         downgrade,
         handshake_failure,
         decrypt_error,
