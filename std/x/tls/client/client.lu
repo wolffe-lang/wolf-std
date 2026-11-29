@@ -658,6 +658,78 @@ pub fn check_encrypted_extensions(msg: List[byte]) -> int ! {decode_error} {
     1
 }
 
+/// Extract the ALPN selection from a complete EncryptedExtensions
+/// handshake message (RFC 7301 §3, RFC 8446 §4.2/§4.3.1).
+/// `protocols` is the exact ordered offer. An absent extension answers
+/// an empty byte list; a present response contains exactly one 1..255
+/// byte name. Names are opaque bytes, not UTF-8. `decode_error` names
+/// malformed framing; `illegal_parameter` names a duplicate extension
+/// or an unoffered selection; `unsupported_extension` names a response
+/// when nothing was offered. This pure parser does NOT authenticate
+/// the selection: only `complete_alpn` returns it after authentication.
+/// ct: public wire bytes and public offer names.
+pub fn alpn_of(
+    msg: List[byte],
+    protocols: List[List[byte]],
+) -> List[byte] ! {decode_error, illegal_parameter, unsupported_extension} {
+    let framing = check_encrypted_extensions(copy msg)?
+    if framing != 1 {
+        return decode_error
+    }
+    var r = Rd { pos: 6, end: msg.len }
+    var found = false
+    var selected = List[byte]()
+    while r.pos < r.end {
+        let kind = rd_u16(msg, mut r)?
+        let size = rd_u16(msg, mut r)?
+        let stop = r.pos + size
+        if kind == 16 {
+            if found {
+                return illegal_parameter
+            }
+            found = true
+            if size < 4 {
+                return decode_error
+            }
+            let length = rd_u16(msg, mut r)?
+            if length != size - 2 {
+                return decode_error
+            }
+            let name_len = rd_u8(msg, mut r)?
+            if name_len == 0 {
+                return decode_error
+            }
+            if name_len != length - 1 {
+                return decode_error
+            }
+            selected = rd_take(msg, mut r, name_len)?
+        } else {
+            let skipped = rd_take(msg, mut r, size)?
+            if skipped.len != size {
+                return decode_error
+            }
+        }
+        if r.pos != stop {
+            return decode_error
+        }
+    }
+    if found {
+        if protocols.len == 0 {
+            return unsupported_extension
+        }
+        var offered = false
+        for name in protocols {
+            if bytes_eq(name, selected) {
+                offered = true
+            }
+        }
+        if !offered {
+            return illegal_parameter
+        }
+    }
+    selected
+}
+
 /// The peer's certificate chain out of a Certificate wire message
 /// (§4.4.2): the CertificateEntry `cert_data` blobs CONCATENATED, leaf
 /// first — exactly `cert.validate_chain`'s `chain` currency. Per-entry
