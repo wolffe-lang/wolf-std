@@ -133,16 +133,23 @@ def openssl_server(probe, selection, expected, scratch, env):
         cmd += ["-alpn", selection]
     server = subprocess.Popen(cmd, cwd=scratch, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
-        # Wait for the actual listening socket, not a fixed startup sleep.
-        for _ in range(200):
-            try:
-                with socket.create_connection(("127.0.0.1", port), timeout=.1):
-                    break
-            except OSError:
-                if server.poll() is not None:
-                    raise RuntimeError("s_server exited before listening")
-                import time
-                time.sleep(.01)
+        # Inspect the isolated network namespace's listen state without
+        # accepting a sacrificial TLS connection that could consume stdin.
+        for attempt in range(200):
+            listening = False
+            for table in ["/proc/net/tcp", "/proc/net/tcp6"]:
+                for line in Path(table).read_text().splitlines()[1:]:
+                    fields = line.split()
+                    if int(fields[1].split(":")[1], 16) == port and fields[3] == "0A":
+                        listening = True
+            if listening:
+                break
+            if server.poll() is not None:
+                raise RuntimeError("s_server exited before listening")
+            import time
+            time.sleep(.01)
+        else:
+            raise RuntimeError("s_server did not listen within the startup budget")
         server.stdin.write(b"server-data")
         server.stdin.flush()
         result = run([probe], scratch, dict(env, ALPN_ADDR=f"127.0.0.1:{port}", ALPN_MODE="offer"))
@@ -181,7 +188,9 @@ def openssl_client(server_probe, selection, expected, mode, scratch, env):
             server.communicate(timeout=10)
     text = (result.stdout + result.stderr).decode(errors="replace")
     if expected == "no_application_protocol":
-        ok = result.returncode != 0 and "no application protocol" in text and b"refused=no_application_protocol" in server_out
+        # This exact binary renders the unregistered error string as
+        # reason(1120), but also reports the wire alert description 120.
+        ok = result.returncode != 0 and "SSL alert number 120" in text and b"refused=no_application_protocol" in server_out
     else:
         negotiated = "No ALPN negotiated" if expected == "none" else f"ALPN protocol: {expected}"
         ok = result.returncode == 0 and server.returncode == 0 and negotiated in text and "server-data" in text and b"application=ok" in server_out
