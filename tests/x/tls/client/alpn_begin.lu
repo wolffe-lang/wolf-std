@@ -1,0 +1,104 @@
+//! check: run(exit=0, stdout="PASS alpn-empty-clienthello-equal\nPASS alpn-offer-h2-http11\nPASS alpn-long-list-limit\nPASS alpn-local-invalid")
+//! phase: run
+//! conforms: std.x.tls.client
+//!
+//! The empty offer is compared to the unchanged legacy call. The
+//! external oracle also compares both against an untouched trunk build.
+
+use std.hex
+use std.net
+use std.x.tls.client
+
+fn fill(n: int, v: byte) -> List[byte] {
+    var out = List[byte]()
+    var i = 0
+    while i < n { (mut out).push(v); i = i + 1 }
+    out
+}
+
+fn read_n(mut s: net.Socket, n: int) -> List[byte] ! {closed, timeout, io} {
+    var out = List[byte]()
+    while out.len < n {
+        let chunk = net.read_bytes(mut s, n - out.len)?
+        if chunk.len == 0 { return closed }
+        for b in chunk { (mut out).push(b) }
+    }
+    out
+}
+
+fn hello(protocols: List[List[byte]], legacy: bool) -> List[byte] ! {closed, timeout, io, refused, invalid} {
+    var server = net.listen(net.loopback(0))?
+    let port = net.port(server)?
+    let sock = net.connect(net.loopback(port))?
+    if legacy {
+        let pending = client.begin(take sock, "wolf.example", List[byte](), 0, fill(32, 17 as byte), fill(32, 34 as byte))?
+        var sent = net.accept(mut server)?
+        let header = read_n(mut sent, 5)?
+        let data = read_n(mut sent, header[3] * 256 + header[4])?
+        net.close(take net.Socket { fd: pending.fd })?
+        net.close(take sent)?
+        net.close_listener(take server)?
+        return data
+    }
+    let pending = client.begin_alpn(take sock, "wolf.example", List[byte](), 0, fill(32, 17 as byte), fill(32, 34 as byte), protocols)?
+    var sent = net.accept(mut server)?
+    let header = read_n(mut sent, 5)?
+    let data = read_n(mut sent, header[3] * 256 + header[4])?
+    net.close(take net.Socket { fd: pending.pending.fd })?
+    net.close(take sent)?
+    net.close_listener(take server)?
+    data
+}
+
+fn row(name: str, ok: bool) -> int {
+    if ok { print("PASS {name}"); return 0 }
+    print("FAIL {name}")
+    1
+}
+
+fn main() -> !int {
+    let old = hello(List[List[byte]](), true)?
+    let empty = hello(List[List[byte]](), false)?
+    var same = old.len == empty.len
+    if same {
+        var i = 0
+        while i < old.len { if old[i] != empty[i] { same = false }; i = i + 1 }
+    }
+    var bad = row("alpn-empty-clienthello-equal", same && empty.len == 143)
+    var protocols = List[List[byte]]()
+    (mut protocols).push(hex.decode("6832") else List[byte]())
+    (mut protocols).push(hex.decode("687474702f312e31") else List[byte]())
+    let offered = hello(protocols, false)?
+    // ALPN is appended after the five legacy extensions.
+    let start = old.len
+    let expected = List[byte]()
+    var ordered = offered.len == old.len + 18
+    if ordered {
+        ordered = offered[start] == 0 && offered[start + 1] == 16
+        ordered = ordered && offered[start + 4] == 0 && offered[start + 5] == 12
+        ordered = ordered && offered[start + 6] == 2 && offered[start + 9] == 8
+    }
+    bad = bad + row("alpn-offer-h2-http11", ordered)
+    var long = List[List[byte]]()
+    var j = 0
+    while j < 63 {
+        var name = fill(255, 120 as byte)
+        name[0] = j as byte
+        (mut long).push(name)
+        j = j + 1
+    }
+    (mut long).push(fill(106, 121 as byte))
+    let big = hello(copy long, false)?
+    bad = bad + row("alpn-long-list-limit", big.len == 16384 && big[16383] == 121)
+    (mut long).push(fill(1, 122 as byte))
+    var rejected = false
+    let ignored = hello(long, false) else |e| match e {
+        invalid => { rejected = true; List[byte]() },
+        closed => { return 1 },
+        timeout => { return 1 },
+        io => { return 1 },
+        refused => { return 1 },
+    }
+    bad = bad + row("alpn-local-invalid", rejected && ignored.len == 0)
+    bad
+}
