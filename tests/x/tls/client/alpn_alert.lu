@@ -1,4 +1,4 @@
-//! check: run(exit=0, stdout="PASS alpn-no-application-protocol-refusal\nPASS alpn-row-naming\nPASS alpn-malformed-alert-refusal\nPASS alpn-legacy-alert-unchanged")
+//! check: run(exit=0, stdout="PASS alpn-no-application-protocol-refusal\nPASS alpn-row-naming\nPASS alpn-malformed-alert-refusal\nPASS alpn-legacy-alert-unchanged\nPASS alpn-wrong-message-refusal\nPASS alpn-legacy-client-literal")
 //! phase: run
 //! conforms: std.x.tls.client
 //!
@@ -7,6 +7,7 @@
 use std.hex
 use std.net
 use std.x.tls.client
+use std.x.tls.handshake as hs
 
 fn b(s: str) -> List[byte] { hex.decode(s) else List[byte]() }
 
@@ -64,5 +65,27 @@ fn main() -> !int {
         row("alpn-malformed-alert-refusal", short == "decode_error" && long == "decode_error")
     let legacy = alert(b("15030300020278"), true)?
     bad = bad + row("alpn-legacy-alert-unchanged", legacy == "handshake_failure")
+    var exts = hs.ext_supported_versions_server()
+    let share = b("3333333333333333333333333333333333333333333333333333333333333333")
+    hs.transcript_add(mut exts, hs.ext_key_share_server_x25519(copy share))
+    hs.transcript_add(mut exts, hs.ext(16, b("0003026832")))
+    let sh = hs.server_hello(share, List[byte](), 4867, exts)
+    var wire = b("160303")
+    (mut wire).push((sh.len / 256) as byte)
+    (mut wire).push((sh.len % 256) as byte)
+    for value in sh { (mut wire).push(value) }
+    let misplaced = alert(wire, false)?
+    bad = bad + row("alpn-wrong-message-refusal", misplaced == "illegal_parameter")
+    // This public shape is constructed by existing downstream callers.
+    let old = client.Client {
+        fd: -1,
+        write_key: List[byte](),
+        write_iv: List[byte](),
+        write_seq: 0,
+        read_key: List[byte](),
+        read_iv: List[byte](),
+        read_seq: 0,
+    }
+    bad = bad + row("alpn-legacy-client-literal", old.fd == -1)
     bad
 }
