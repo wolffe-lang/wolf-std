@@ -1,0 +1,22 @@
+{
+  "ci/alpn/client.lu": {
+    "sha256": "d9edaef4e4e978b77d5581a53201bc5567db8daa897fd712828a26e2bfd62a95",
+    "mode": 420
+  },
+  "ci/alpn/gate.py": {
+    "sha256": "77310f3d2d45b1685bb73c96c1bf1999e273d416ff3f1e4030e8d645074c67ee",
+    "mode": 420
+  },
+  "ci/alpn/legacy.lu": {
+    "sha256": "3e2828f2f0863bef4f3050ef4f56ce494ba3d7bd1719527f594c42f622e89895",
+    "mode": 420
+  },
+  "ci/alpn/run.py": {
+    "sha256": "def1485b68a3042972e8840c22b89390f0d7f330394ffbacdec088faa54e9807",
+    "mode": 420
+  },
+  "ci/alpn/server.lu": {
+    "sha256": "f38a8818072c8bdcbc0d21192bf902c1afc742e31c118996f82673baef5936c6",
+    "mode": 420
+  }
+}
