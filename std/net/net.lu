@@ -57,9 +57,10 @@
 //!
 //! **The three-way split** (§8/§9's rule, applied to sockets). The
 //! IMPLEMENTATION owns the builtins this module delegates to
-//! (`net_listen`, `net_port`, `net_accept`, `net_connect`, `net_read`,
-//! `net_write`, `net_read_bytes`, `net_write_bytes`, `net_deadline`,
-//! `net_close`) — their semantics are therefore part of this
+//! (`net_listen`, `net_port`, `net_accept`, `net_connect`,
+//! `net_connect_within`, `net_read`, `net_write`, `net_read_bytes`,
+//! `net_write_bytes`, `net_deadline`, `net_close`) — their semantics are
+//! therefore part of this
 //! module's contract and are documented per function. std owns everything
 //! else: the `Listener` and `Socket` values, the consuming closers, the
 //! pure address helpers and `Addr`. The LANGUAGE owns nothing here; there
@@ -170,6 +171,8 @@
 //! at resolve, and because lupin resolves module bodies LAZILY the rest
 //! of the module keeps its lane. Comptime refuses the whole capability
 //! everywhere (D33).
+
+use std.time
 
 /// A bound listener: the host socket this process accepts connections on.
 ///
@@ -329,8 +332,9 @@ pub fn accept(mut l: Listener) -> Socket ! {timeout, io} {
 /// not have checked; `timeout` when a deadline expires (a CONNECT
 /// deadline has no arming surface here — `set_deadline` needs the
 /// `Socket` this call has not yet produced, so on this function the tag
-/// is still vocabulary-only); `io` for every other host failure,
-/// including an address that does not parse. Never traps.
+/// is still vocabulary-only; `connect_within` below is the dial with a
+/// budget); `io` for every other host failure, including an address that
+/// does not parse. Never traps.
 ///
 /// **This blocks until the connection completes or fails**, and the host
 /// decides how long that takes. `addr` is handed to the host as written,
@@ -352,6 +356,49 @@ pub fn accept(mut l: Listener) -> Socket ! {timeout, io} {
 /// ```
 pub fn connect(addr: str) -> Socket ! {refused, timeout, io} {
     Socket { fd: net_connect(addr)? }
+}
+
+/// Dial `addr` and return the connected socket, giving up with `timeout`
+/// once `within` is spent: `connect` with a budget
+/// (`[os.net.connect.within]`).
+///
+/// ONE budget covers every address the host gives for `addr`, tried in
+/// turn, each attempt given only what is left of it.
+///
+/// **Name resolution is NOT inside the budget.** `addr` goes to the host
+/// as written, so a NAME is resolved by the host resolver first, on the
+/// calling thread, for as long as the resolver takes; only the dial is
+/// bounded. A caller that needs the lookup bounded too must not hand this
+/// function a name and call the result a bound on the whole connection.
+///
+/// Rows: `invalid` when `within` is zero or negative, answered before
+/// anything is resolved or dialled; `refused` when nobody is listening;
+/// `timeout` when the budget is spent; `io` for every other failure,
+/// including an address that does not parse. When every address fails
+/// before the budget is spent, the row is the last address's own. Never
+/// traps.
+///
+/// Capability `net`; refused at comptime (D33). Delegates to
+/// `net_connect_within` (wolf 0.2.41) on both compiler lanes. lupin 0.1.63
+/// does not resolve that builtin, so a program reaching this call is
+/// `unsupported` there.
+///
+/// A prose example, because a doc example imports exactly the documented
+/// module (§4) and cannot reach `std.time` for a `Duration`: with `srv`
+/// listening on `net.loopback(p)`,
+/// `net.connect_within(net.loopback(p), time.seconds(5))` answers a
+/// socket; with a budget of `time.millis(0)` it answers `invalid`; once
+/// the listener is closed it answers `refused`.
+/// `tests/net/connect_within_rows.lu` holds those three, and
+/// `tests/net/connect_within_held.lu` a dial the host holds, which ends
+/// inside its budget.
+pub fn connect_within(addr: str, within: time.Duration) -> Socket ! {
+    invalid,
+    refused,
+    timeout,
+    io,
+} {
+    Socket { fd: net_connect_within(addr, time.as_millis(within))? }
 }
 
 /// Read up to `max` bytes from `s`, decoded as UTF-8, waiting for at least
