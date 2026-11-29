@@ -151,8 +151,12 @@ def openssl_server(probe, selection, expected, scratch, env):
         output, errors = server.communicate(timeout=10)
     text = result.stdout.decode(errors="replace")
     if expected == "no_application_protocol":
-        return result.returncode != 0 and "complete=no_application_protocol" in text
-    return result.returncode == 0 and f"selected={expected}" in text and "application=ok" in text and b"client-data" in output
+        ok = result.returncode != 0 and "complete=no_application_protocol" in text
+    else:
+        ok = result.returncode == 0 and f"selected={expected}" in text and "application=ok" in text and b"client-data" in output
+    if not ok:
+        print(f"probe exit={result.returncode}: {text!r}; server stdout={output!r}; stderr={errors.decode(errors='replace')!r}", flush=True)
+    return ok
 
 
 def openssl_client(server_probe, selection, expected, mode, scratch, env):
@@ -177,9 +181,13 @@ def openssl_client(server_probe, selection, expected, mode, scratch, env):
             server.communicate(timeout=10)
     text = (result.stdout + result.stderr).decode(errors="replace")
     if expected == "no_application_protocol":
-        return result.returncode != 0 and "no application protocol" in text and b"refused=no_application_protocol" in server_out
-    negotiated = "No ALPN negotiated" if expected == "none" else f"ALPN protocol: {expected}"
-    return result.returncode == 0 and server.returncode == 0 and negotiated in text and "server-data" in text and b"application=ok" in server_out
+        ok = result.returncode != 0 and "no application protocol" in text and b"refused=no_application_protocol" in server_out
+    else:
+        negotiated = "No ALPN negotiated" if expected == "none" else f"ALPN protocol: {expected}"
+        ok = result.returncode == 0 and server.returncode == 0 and negotiated in text and "server-data" in text and b"application=ok" in server_out
+    if not ok:
+        print(f"s_client exit={result.returncode}: {text!r}; fixture exit={server.returncode}: {server_out!r}; stderr={server_err!r}", flush=True)
+    return ok
 
 
 def main():
