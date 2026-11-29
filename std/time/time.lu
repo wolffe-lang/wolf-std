@@ -12,11 +12,11 @@
 //! one level down at the builtin, because a `comptime fn` cannot call
 //! across a module boundary at this pin (F-0051).
 //!
-//! Seven of this module's functions reach the clock (`now`,
-//! `monotonic_ns`, `unix_ms`, `sleep`, `elapsed`, `now_iso8601`,
-//! `unix_iso8601`); the other eighteen
-//! are PURE and comptime-safe — arithmetic over two one-field structs and
-//! one calendar rendering. §14 says to state the exception explicitly,
+//! Ten of this module's functions reach the clock (`now`,
+//! `monotonic_ns`, `unix_ms`, `sleep`, `elapsed`, `deadline_after`,
+//! `remaining`, `is_expired`, `now_iso8601`, `unix_iso8601`); the other
+//! eighteen are PURE and comptime-safe — arithmetic over two one-field
+//! structs and one calendar rendering. §14 says to state the exception explicitly,
 //! because in a capability module the pure function is the surprising
 //! one, so every doc below says which it is.
 //!
@@ -84,6 +84,13 @@
 //! and `tests/time/iso8601_render.lu` have three lanes and
 //! `tests/time/monotonic.lu` has two.
 //!
+//! **An operation's end is an `Instant`.** `deadline_after(within)` makes
+//! one, `remaining` and `is_expired` read it, and a caller carries the
+//! SAME value through every step of one operation, so no step renews the
+//! bound. There is still no `Deadline` type and no timer: the end bounds
+//! only the calls that take it (`std.net`'s, for one), and work that does
+//! not check it is not interrupted by it.
+//!
 //! Reviewed contracts, blocked or unscheduled, landing verbatim when they
 //! are not:
 //!
@@ -96,12 +103,10 @@
 //!     malformed and at which offset, which is a `Parse(ParseErr)`
 //!     payload (§12) that no `else` handler can destructure while
 //!     `E0806` stands (F-0043's unmoved half).
-//! deadline(d: Duration) -> Deadline / with_timeout(...)
-//!     A bound on how long an operation may take. Blocked at the tier
-//!     below: no builtin arms a deadline anywhere in the toolchain
-//!     (F-0049 for sockets; the same hole for everything else), and
-//!     there is no `select` to race a timer against work. std ships no
-//!     deadline type rather than one that cannot expire.
+//! with_timeout(...)
+//!     Running arbitrary work under a bound that interrupts it. Still
+//!     blocked: there is no `select` to race a timer against work, and
+//!     an end (`deadline_after`) bounds only the calls that take one.
 //! unix_ns()
 //!     The WALL clock at nanoseconds. The builtin ABI is milliseconds
 //!     for that clock and a library cannot invent precision it was not
@@ -240,6 +245,85 @@ pub fn sleep(d: Duration) {
 /// ```
 pub fn elapsed(since: Instant) -> Duration {
     Duration { ms: time_now_ms() - since.ms }
+}
+
+/// The monotonic instant `within` from now: an operation's END, computed
+/// once and carried unchanged through every step of the operation, so
+/// that no step buys a fresh budget. `remaining` and `is_expired` read
+/// it; `std.net`'s calls that take an end use it whole.
+///
+/// Rows: `invalid` when `within` is zero or negative, and when the end
+/// would not fit in an `int`. The bound is checked BEFORE the addition,
+/// so this answers a row where `add` would trap. There is no "no
+/// deadline" value: a caller with no bound does not make an end.
+///
+/// The end is the clock reading taken inside the call plus `within`, on
+/// the clock `now` reads, never the wall clock, so a host adjusting its
+/// wall time neither shortens nor extends it. Like every `Instant` it is
+/// local to the process that read it: compare it only with readings of
+/// the same run, and never send it anywhere as a deadline.
+///
+/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// `time_now_ms`.
+///
+/// ```wolf-doc-example
+/// let end = time.deadline_after(time.seconds(5)) else time.Instant { ms: 0 }
+/// time.is_expired(end) == false
+/// let none = time.deadline_after(time.millis(0)) else time.Instant { ms: -1 }
+/// none.ms == -1
+/// ```
+pub fn deadline_after(within: Duration) -> Instant ! {invalid} {
+    if within.ms <= 0 {
+        return invalid
+    }
+    let now_ms = time_now_ms()
+    if within.ms > 9223372036854775807 - now_ms {
+        return invalid
+    }
+    Instant { ms: now_ms + within.ms }
+}
+
+/// What is left before `until`, never negative: zero once the end has
+/// been reached or passed.
+///
+/// Total: no rows, no traps, for every `Instant` including forged ones.
+/// An end at or before now answers zero without a subtraction; an end
+/// after now is at most the largest `int` away from a reading that is
+/// never negative, so the difference always fits. Unlike `between`, the
+/// answer is clamped, because a wait cannot be negative.
+///
+/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// `time_now_ms`.
+///
+/// ```wolf-doc-example
+/// let end = time.deadline_after(time.seconds(5)) else time.Instant { ms: 0 }
+/// let left = time.as_millis(time.remaining(end))
+/// left > 0 && left <= 5000
+/// time.as_millis(time.remaining(time.Instant { ms: -5 })) == 0
+/// ```
+pub fn remaining(until: Instant) -> Duration {
+    let now_ms = time_now_ms()
+    if until.ms <= now_ms {
+        return Duration { ms: 0 }
+    }
+    Duration { ms: until.ms - now_ms }
+}
+
+/// Whether `until` has been reached: `now() >= until`, so an end equal
+/// to the current reading is expired.
+///
+/// Total: no rows, no traps. A forged end in the past is simply expired
+/// and one at the largest `int` is never reached.
+///
+/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// `time_now_ms`.
+///
+/// ```wolf-doc-example
+/// time.is_expired(time.now()) == true
+/// time.is_expired(time.Instant { ms: -1 }) == true
+/// ```
+pub fn is_expired(until: Instant) -> bool {
+    time_now_ms() >= until.ms
 }
 
 /// The wall clock, rendered — `to_iso8601(unix_ms())`.
