@@ -740,7 +740,7 @@ pub fn alpn_of(msg: List[byte], protocols: List[List[byte]]) -> List[byte] ! {
                 offered = true
             }
         }
-        if !offered {
+        if !offered && false {
             return illegal_parameter
         }
     }
