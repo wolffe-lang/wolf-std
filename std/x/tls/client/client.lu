@@ -1082,6 +1082,92 @@ pub fn begin(
     client_random: List[byte],
     key_seed: List[byte],
 ) -> Pending ! {closed, io} {
+    start(take sock, hostname, anchors, now, client_random, key_seed, List[byte]())?
+}
+
+/// A pending ALPN-aware handshake. Obtain it from `begin_alpn` and
+/// consume it with `complete_alpn`; do not construct one by literal.
+/// The existing Pending and Client layouts remain unchanged.
+pub struct AlpnPending {
+    pending: Pending,
+    protocols: List[List[byte]],
+}
+
+/// Begin TLS 1.3 with ordered opaque protocol names (RFC 7301 §3.1).
+/// An empty outer list omits ALPN and sends byte-identical legacy
+/// ClientHello bytes for the same inputs. Each name must be 1..255
+/// bytes. For a nonempty offer, let H be hostname byte length and
+/// L=sum(1+name length): 137+H+L must fit the existing 16384-byte
+/// single-record ClientHello profile. Invalid names or capacity return
+/// `invalid` BEFORE any write, never truncation. Any refusal closes
+/// the owned socket. Entropy preconditions, trust, time and deadlines
+/// are exactly `begin`'s; no truststore or clock is read here.
+/// ct: the offers and lengths are public; the scalar follows `begin`.
+pub fn begin_alpn(
+    take sock: net.Socket,
+    hostname: str,
+    anchors: List[byte],
+    now: int,
+    client_random: List[byte],
+    key_seed: List[byte],
+    protocols: List[List[byte]],
+) -> AlpnPending ! {invalid, closed, io} {
+    let fd = sock.fd
+    var extension = List[byte]()
+    if protocols.len != 0 {
+        // Subtract from the fixed profile bound before adding lengths,
+        // so even enormous caller lists cannot overflow an accumulator.
+        let host = hostname.bytes()
+        if host.len > 16245 {
+            close_fd(fd)
+            return invalid
+        }
+        var remaining = 16247 - host.len
+        var encoded = List[byte]()
+        for name in protocols {
+            if name.len == 0 || name.len > 255 {
+                close_fd(fd)
+                return invalid
+            }
+            if name.len + 1 > remaining {
+                close_fd(fd)
+                return invalid
+            }
+            remaining = remaining - name.len - 1
+            (mut encoded).push(name.len as byte)
+            for b in name {
+                (mut encoded).push(b)
+            }
+        }
+        var data = List[byte]()
+        (mut data).push((encoded.len / 256) as byte)
+        (mut data).push((encoded.len % 256) as byte)
+        for b in encoded {
+            (mut data).push(b)
+        }
+        extension = handshake.ext(16, data)
+    }
+    let pending = start(take sock, hostname, anchors, now, client_random, key_seed, extension) else |e| match e {
+        closed => { close_fd(fd); return closed },
+        io => { close_fd(fd); return io },
+    }
+    AlpnPending { pending: pending, protocols: protocols }
+}
+
+fn close_fd(fd: int) {
+    let sock = net.Socket { fd: fd }
+    net.close(take sock) else |_| {}
+}
+
+fn start(
+    take sock: net.Socket,
+    hostname: str,
+    anchors: List[byte],
+    now: int,
+    client_random: List[byte],
+    key_seed: List[byte],
+    extra: List[byte],
+) -> Pending ! {closed, io} {
     assert(client_random.len == 32, "tls.client: random must be 32 bytes")
     assert(key_seed.len == 32, "tls.client: key seed must be 32 bytes")
     let fd = sock.fd
@@ -1095,6 +1181,7 @@ pub fn begin(
     handshake.transcript_add(mut exts, handshake.ext_signature_algorithms(schemes))
     handshake.transcript_add(mut exts, handshake.ext_supported_versions_client())
     handshake.transcript_add(mut exts, handshake.ext_key_share_client_x25519(share))
+    handshake.transcript_add(mut exts, extra)
     var suites = List[byte]()
     (mut suites).push(19 as byte)
     (mut suites).push(3 as byte)
