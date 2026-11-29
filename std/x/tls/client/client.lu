@@ -41,6 +41,19 @@
 //! HelloRetryRequest (one key share is offered and a server that
 //! cannot take it is a named refusal, not a second flight).
 //!
+//! ## ALPN (RFC 7301, with RFC 8446's CH/EE placement)
+//!
+//! `begin_alpn` / `complete_alpn` are an additive two-phase path:
+//! ordered opaque byte names in, an authenticated `(Client, selected)`
+//! out. Empty offer means no extension and byte-identical legacy hello;
+//! empty selection means no ALPN, never an implicit application protocol.
+//! The old Pending/Client fields and old complete refusal set are unchanged.
+//! New completion names peer alert 120 `no_application_protocol` and an
+//! unsolicited selection `unsupported_extension`; malformed ALPN is
+//! `decode_error`, an unoffered selection `illegal_parameter`. Only the
+//! new path enforces ALPN placement and response policy. The old pure
+//! EE checker remains structural; this is not a general extension audit.
+//!
 //! ## The CertificateVerify RETIREMENT (sc21's posture ends here)
 //!
 //! sc21 built the §4.4.3 signed octets and verified NOTHING (no
@@ -667,6 +680,9 @@ pub fn check_encrypted_extensions(msg: List[byte]) -> int ! {decode_error} {
 /// or an unoffered selection; `unsupported_extension` names a response
 /// when nothing was offered. This pure parser does NOT authenticate
 /// the selection: only `complete_alpn` returns it after authentication.
+/// Pure, comptime-safe, with no traps on wire data. Example (prose):
+/// `tests/x/tls/client/alpn_vectors.lu` supplies exact response vectors
+/// and checks both selected HTTP names and every malformed length.
 /// ct: public wire bytes and public offer names.
 pub fn alpn_of(
     msg: List[byte],
@@ -1102,6 +1118,10 @@ pub struct AlpnPending {
 /// `invalid` BEFORE any write, never truncation. Any refusal closes
 /// the owned socket. Entropy preconditions, trust, time and deadlines
 /// are exactly `begin`'s; no truststore or clock is read here.
+/// The call closes and returns no connection on failure. Capability: `net`;
+/// comptime refuses it. Example (prose): pass the connected socket,
+/// caller roots/time/entropy and the byte names for h2 and http/1.1,
+/// then pass the returned state to `complete_alpn`.
 /// ct: the offers and lengths are public; the scalar follows `begin`.
 pub fn begin_alpn(
     take sock: net.Socket,
@@ -1308,6 +1328,11 @@ pub fn complete(take p: Pending) -> Client ! {
 /// `decode_error`. Every refusal closes the owned socket and returns no
 /// Client. Transport cleanup never replaces the original refusal.
 /// Arm a socket deadline before `begin_alpn`, as for the legacy calls.
+/// Capability: `net`; comptime refuses it. Example (prose): destructure
+/// the successful result as `(connection, selected)`; use `connection`
+/// with the existing read/write/close functions and inspect `selected`
+/// before choosing the application protocol. Entropy preconditions
+/// are `begin_alpn`'s; this call adds no traps on peer data.
 /// ct: public negotiation; secrets follow the unchanged shared engine.
 pub fn complete_alpn(take p: AlpnPending) -> (Client, List[byte]) ! {
     closed,
