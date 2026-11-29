@@ -5895,3 +5895,16 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
+
+# The deadline helpers (`deadline_after`, `remaining`, `is_expired`): pure
+# reads of `time_now_ms`, so every lane serves them. Edges that must not
+# trap, and the end's place on the monotonic clock.
+[tests."time/deadline_constructor_boundary.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."time/deadline_clock_domain.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"

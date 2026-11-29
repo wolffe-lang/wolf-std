@@ -1,0 +1,41 @@
+//! check: run(exit=0, stdout="on-now-clock: true\nfar-not-expired: true\nfar-remaining-bounded: true\nremaining-shrinks: true\nnear-expired-after-sleep: true\nnear-remaining-zero: true")
+//! phase: run
+//! conforms: std.time
+//!
+//! An end made by `deadline_after` lies on the clock `now` reads, the
+//! monotonic one, never the wall clock. The end is the reading taken
+//! inside the call plus the duration, so with `before` and `after` read
+//! around the call, `end - before` is at least the duration and
+//! `end - after` at most the duration. Both are exact predicates, with
+//! no tolerance to tune.
+//!
+//! An end ten seconds out is not expired and has at most ten seconds
+//! left, and what is left shrinks while the program sleeps. An end 30 ms
+//! out has expired after a 40 ms sleep (a sleep is a floor) and has
+//! nothing left. No reading reaches stdout, so the output is the same
+//! on every host.
+
+use std.time
+
+fn main() -> !int {
+    let before = time.now()
+    let end = time.deadline_after(time.millis(200))?
+    let after = time.now()
+    let low = time.as_millis(time.between(before, end))
+    let high = time.as_millis(time.between(after, end))
+    print("on-now-clock: {low >= 200 && high <= 200}")
+
+    let far = time.deadline_after(time.seconds(10))?
+    print("far-not-expired: {!time.is_expired(far)}")
+    let first = time.as_millis(time.remaining(far))
+    print("far-remaining-bounded: {first > 0 && first <= 10000}")
+    time.sleep(time.millis(5))
+    let second = time.as_millis(time.remaining(far))
+    print("remaining-shrinks: {second <= first - 5}")
+
+    let near = time.deadline_after(time.millis(30))?
+    time.sleep(time.millis(40))
+    print("near-expired-after-sleep: {time.is_expired(near)}")
+    print("near-remaining-zero: {time.as_millis(time.remaining(near)) == 0}")
+    0
+}

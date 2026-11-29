@@ -1,0 +1,51 @@
+//! check: run(exit=0, stdout="zero: invalid\nnegative: invalid\nmost-negative: invalid\noverflow: invalid\nvalid: ok\nexpired-equal: true\nexpired-most-negative: true\nexpired-largest: false\nremaining-past: 0\nremaining-equal: 0\nremaining-most-negative: 0\nremaining-largest: positive")
+//! phase: run
+//! conforms: std.time
+//!
+//! The edges of `deadline_after`, `remaining` and `is_expired`, none of
+//! which may trap. A duration of zero or less is `invalid`, and so is one
+//! whose end would leave `int`: the end is checked before the addition,
+//! so the call answers a row where `time.add` would trap. `remaining` is
+//! clamped at zero and `is_expired` holds from the moment `now` reaches
+//! the end, equality included.
+//!
+//! The sleep before the overflow case makes the clock's reading at
+//! least 2 ms, so `millis(int_max)` cannot fit after it on any lane: the
+//! anchor is fixed at the first reading, which this file makes first.
+//! Forged instants at both ends of `int` are legal input: the most
+//! negative one is long expired and the largest one is never reached.
+
+use std.math
+use std.time
+
+fn kind(d: time.Duration) -> str {
+    let _end = time.deadline_after(d) else |e| match e {
+        invalid => return "invalid",
+    }
+    "ok"
+}
+
+fn main() -> !int {
+    let first = time.now()
+    time.sleep(time.millis(2))
+    print("zero: {kind(time.millis(0))}")
+    print("negative: {kind(time.millis(-1))}")
+    print("most-negative: {kind(time.millis(math.int_min()))}")
+    print("overflow: {kind(time.millis(math.int_max()))}")
+    print("valid: {kind(time.seconds(1))}")
+
+    print("expired-equal: {time.is_expired(first)}")
+    let oldest = time.Instant { ms: math.int_min() }
+    let last = time.Instant { ms: math.int_max() }
+    print("expired-most-negative: {time.is_expired(oldest)}")
+    print("expired-largest: {time.is_expired(last)}")
+
+    let past = time.Instant { ms: 0 - 5 }
+    print("remaining-past: {time.as_millis(time.remaining(past))}")
+    print("remaining-equal: {time.as_millis(time.remaining(first))}")
+    print("remaining-most-negative: {time.as_millis(time.remaining(oldest))}")
+    let left = time.as_millis(time.remaining(last))
+    let shape = if left > 0 then "positive" else "not positive"
+    print("remaining-largest: {shape}")
+    0
+}
