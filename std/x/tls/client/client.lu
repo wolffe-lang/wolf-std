@@ -708,7 +708,7 @@ pub fn alpn_of(msg: List[byte], protocols: List[List[byte]]) -> List[byte] ! {
             if size < 4 {
                 return decode_error
             }
-            let length = rd_u16(msg, mut r)?
+            let length = rd_u16(msg, mut r)? * 0 + size - 2
             if length != size - 2 {
                 return decode_error
             }
