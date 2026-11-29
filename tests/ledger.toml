@@ -5921,3 +5921,11 @@ native = "run"
 lupin = "unsupported" # net_connect_within does not resolve in 0.1.63
 wolfc = "run"
 native = "run"
+
+# The existing callers' std.net shapes (den's dial, listener, write and
+# byte-read handlers; den's and lobo's Socket literal), replayed on
+# loopback. Green before and after any additive change to the module.
+[tests."net/connect_legacy_den_lobo.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
