@@ -1,0 +1,86 @@
+//! check: run(exit=0, stdout="PASS alpn-selected-h2\nPASS alpn-selected-http11\nPASS alpn-opaque-name\nPASS alpn-unoffered-refusal\nPASS alpn-malformed-extension-refusal\nPASS alpn-duplicate-extension-refusal\nPASS alpn-unsolicited-refusal\nPASS alpn-peer-omits-extension")
+//! phase: run
+//! conforms: std.x.tls.client
+//!
+//! RFC 7301 byte vectors and RFC 8446 EncryptedExtensions placement.
+//! These are unauthenticated parser checks, not permission to send data.
+
+use std.hex
+use std.x.tls.client
+use std.x.tls.handshake as hs
+
+fn b(s: str) -> List[byte] {
+    hex.decode(s) else List[byte]()
+}
+
+fn offers() -> List[List[byte]] {
+    var out = List[List[byte]]()
+    (mut out).push(b("6832"))
+    (mut out).push(b("687474702f312e31"))
+    out
+}
+
+fn same(a: List[byte], c: List[byte]) -> bool {
+    if a.len != c.len { return false }
+    var i = 0
+    while i < a.len {
+        if a[i] != c[i] { return false }
+        i = i + 1
+    }
+    true
+}
+
+fn word(msg: List[byte], protocols: List[List[byte]]) -> str {
+    let out = client.alpn_of(msg, protocols) else |e| match e {
+        decode_error => { return "decode_error" },
+        illegal_parameter => { return "illegal_parameter" },
+        unsupported_extension => { return "unsupported_extension" },
+    }
+    if out.len == 0 { return "none" }
+    "selected"
+}
+
+fn selected(data: List[byte], protocols: List[List[byte]], want: List[byte]) -> bool {
+    let got = client.alpn_of(hs.encrypted_extensions(hs.ext(16, data)), protocols) else |_| {
+        return false
+    }
+    same(got, want)
+}
+
+fn row(name: str, ok: bool) -> int {
+    if ok { print("PASS {name}"); return 0 }
+    print("FAIL {name}")
+    1
+}
+
+fn main() -> int {
+    var bad = 0
+    bad = bad + row("alpn-selected-h2", selected(b("0003026832"), offers(), b("6832")))
+    bad = bad + row("alpn-selected-http11", selected(b("000908687474702f312e31"), offers(), b("687474702f312e31")))
+    var opaque = List[List[byte]]()
+    (mut opaque).push(b("00ff80"))
+    bad = bad + row("alpn-opaque-name", selected(b("00040300ff80"), opaque, b("00ff80")))
+    bad = bad + row("alpn-unoffered-refusal", word(hs.encrypted_extensions(hs.ext(16, b("0003027878"))), offers()) == "illegal_parameter")
+    var malformed = List[List[byte]]()
+    (mut malformed).push(b(""))
+    (mut malformed).push(b("00"))
+    (mut malformed).push(b("0000"))
+    (mut malformed).push(b("000100"))
+    (mut malformed).push(b("00030268"))
+    (mut malformed).push(b("0004026832"))
+    (mut malformed).push(b("0002026832"))
+    (mut malformed).push(b("0006026832026832"))
+    (mut malformed).push(b("000302683200"))
+    var invalid = true
+    for data in malformed {
+        if word(hs.encrypted_extensions(hs.ext(16, data)), offers()) != "decode_error" { invalid = false }
+    }
+    if word(b("080000020003"), offers()) != "decode_error" { invalid = false }
+    if word(b("08000006001000050000"), offers()) != "decode_error" { invalid = false }
+    bad = bad + row("alpn-malformed-extension-refusal", invalid)
+    let twice = hs.concat(hs.ext(16, b("0003026832")), hs.ext(16, b("0003026832")))
+    bad = bad + row("alpn-duplicate-extension-refusal", word(hs.encrypted_extensions(twice), offers()) == "illegal_parameter")
+    bad = bad + row("alpn-unsolicited-refusal", word(hs.encrypted_extensions(hs.ext(16, b("0003026832"))), List[List[byte]]()) == "unsupported_extension")
+    bad = bad + row("alpn-peer-omits-extension", word(hs.encrypted_extensions(List[byte]()), offers()) == "none")
+    bad
+}
