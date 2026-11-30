@@ -48,6 +48,13 @@ def main():
         parser.error("evidence requires a loopback-only network namespace")
     if os.getpgrp() == 1:
         parser.error("tests that read their own process group need the gate outside group 1: run the container with an init")
+    try:
+        checkout = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        changes = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        parser.error("the snapshot must be a git checkout and the image must carry git")
+    if checkout != args.head or changes:
+        parser.error("the snapshot must be a clean checkout of the recorded head")
     private_device = os.stat(args.oracle_scratch.resolve().parent).st_dev
     identifier = f"{os.major(private_device)}:{os.minor(private_device)}"
     mounts = [entry.split(" - ", 1) for entry in Path("/proc/self/mountinfo").read_text().splitlines()]

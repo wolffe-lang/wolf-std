@@ -4,7 +4,7 @@
     "mode": 420
   },
   "ci/alpn/gate.py": {
-    "sha256": "e68c3de3a248fb8527fc105c2fc97905f1869e64aca7a4d214490094214deeaa",
+    "sha256": "6254c9e1c702b642b561843dbc38bd221ede354019f7fa2d29db9101baafa114",
     "mode": 420
   },
   "ci/alpn/legacy.lu": {
