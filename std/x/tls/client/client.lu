@@ -1814,7 +1814,7 @@ pub fn close(take c: Client) -> () ! {io} {
 
 /// The value of `v`, or the NAME of the row that refused it, coarsened
 /// into the single payload-carrying tag `Row(str)` — ONE handler arm at
-/// the consumer instead of this module's twenty-three.
+/// the consumer instead of the module's full refusal vocabulary.
 ///
 /// This is API-CONVENTIONS §12's coarsening rule at the protocol tier,
 /// and `errors.coarsen` is its shape: the widening is a NAMED call the
@@ -1837,9 +1837,9 @@ pub fn close(take c: Client) -> () ! {io} {
 /// operator greps for. The names are stable: a rename here is a
 /// breaking change to this surface and is spelled as one.
 ///
-/// The parameter is the module's WHOLE vocabulary — `complete`'s
-/// twenty-three rows (twenty until sc79 added `weak_key`, `bad_usage`
-/// and `name_constraints`) plus `write`'s `invalid` — so any raising
+/// The parameter is the module's WHOLE vocabulary: legacy `complete`'s
+/// twenty-three rows, `write`'s `invalid`, and ALPN completion's
+/// `unsupported_extension` and `no_application_protocol`. Every raising
 /// call in this module (and `cert.validate_path`'s twelve, which this
 /// module re-exports verbatim) rides in by width subtyping. `std.option`'s
 /// `or`/`exists` are the house shape for a row in parameter position.
