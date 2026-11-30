@@ -39,15 +39,20 @@ without notice.
 Every function names the capability it reaches and records which
 execution rungs run it.
 
-The library is pre-alpha, with the compiler. The TLS 1.3 client now
-also offers ALPN: `begin_alpn` takes ordered opaque protocol names and
-`complete_alpn` returns the connection and authenticated selection.
-An empty selection means the peer did not negotiate ALPN; callers decide
-whether their application protocol permits fallback. Existing `begin`
-and `complete` calls and connection layouts are unchanged. The offer
-must fit the existing 16 KiB single-record ClientHello profile.
+The library is pre-alpha, with the compiler. The newest addition is an
+operation's end: `std.time.deadline_after` makes one monotonic end that a
+caller carries unchanged through every step, read back by `remaining` and
+`is_expired`, and `std.net.connect_within` dials with one budget over
+every address (the name lookup before it is not bounded). Before it, the
+TLS 1.3 client gained ALPN: `begin_alpn` takes ordered opaque protocol
+names and `complete_alpn` returns the connection and authenticated
+selection. An empty selection means the peer did not negotiate ALPN;
+callers decide whether their application protocol permits fallback.
+Existing `begin` and `complete` calls and connection layouts are
+unchanged. The offer must fit the existing 16 KiB single-record
+ClientHello profile.
 
-The newest addition before it was
+The newest addition before those was
 held directories in `std.fs`: `open_dir` opens a directory as a `File`,
 and the `…_at` calls (`open_dir_at`, `open_at`, `stat_at`, `lstat_at`,
 `remove_at`, `remove_dir_at`, `create_dir_at`, `symlink_at`, `link_at`,
