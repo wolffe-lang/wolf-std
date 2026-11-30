@@ -46,6 +46,8 @@ def main():
         parser.error("container exceeds the approved CPU/memory/swap caps")
     if sorted(p.name for p in Path("/sys/class/net").iterdir()) != ["lo"]:
         parser.error("evidence requires a loopback-only network namespace")
+    if os.getpgrp() == 1:
+        parser.error("tests that read their own process group need the gate outside group 1: run the container with an init")
     private_device = os.stat(args.oracle_scratch.resolve().parent).st_dev
     identifier = f"{os.major(private_device)}:{os.minor(private_device)}"
     mounts = [entry.split(" - ", 1) for entry in Path("/proc/self/mountinfo").read_text().splitlines()]
