@@ -11,6 +11,33 @@ use std.x.tls.handshake as hs
 
 fn b(s: str) -> List[byte] { hex.decode(s) else List[byte]() }
 
+/// Exactly `n` bytes off the socket (the test's own read_exact).
+fn read_n(mut s: net.Socket, n: int) -> List[byte] ! {closed, timeout, io} {
+    var out = List[byte]()
+    while out.len < n {
+        let piece = net.read_bytes(mut s, n - out.len)?
+        if piece.len == 0 {
+            return closed
+        }
+        for b in piece {
+            (mut out).push(b)
+        }
+    }
+    out
+}
+
+/// The client's whole first record, read before the peer replies, and its
+/// content type. Closing a socket with unread input resets the connection,
+/// and on Windows a reset discards the reply the client has not read yet.
+fn read_hello(mut s: net.Socket) -> int ! {closed, timeout, io} {
+    let header = read_n(mut s, 5)?
+    let body = read_n(mut s, header[3] * 256 + header[4])?
+    if body.len == 0 {
+        return closed
+    }
+    header[0] as int
+}
+
 fn alert(wire: List[byte], legacy: bool) -> str ! {io, refused, timeout, closed, invalid} {
     var server = net.listen(net.loopback(0))?
     let port = net.port(server)?
@@ -21,6 +48,9 @@ fn alert(wire: List[byte], legacy: bool) -> str ! {io, refused, timeout, closed,
         let pending = client.begin(take sock, "wolf.example", List[byte](), 0, random, scalar)?
         let fd = pending.fd
         var peer = net.accept(mut server)?
+        if read_hello(mut peer)? != 22 {
+            return invalid
+        }
         net.write_bytes(mut peer, wire)?
         net.close(take peer)?
         net.close_listener(take server)?
@@ -41,6 +71,9 @@ fn alert(wire: List[byte], legacy: bool) -> str ! {io, refused, timeout, closed,
         names,
     )?
     var peer = net.accept(mut server)?
+    if read_hello(mut peer)? != 22 {
+        return invalid
+    }
     net.write_bytes(mut peer, wire)?
     net.close(take peer)?
     net.close_listener(take server)?
