@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**The wolf pin moves to 0.2.42; lupin stays 0.1.63.** No library
+surface changes, and no ledger cell moves.
+
+- The data pin moves v0.2.41 -> v0.2.42 (`02615972` -> `95e4053f`). The
+  anchor registry gains one anchor, `os.hostname`, and loses none.
+  lupin's conformance pin stays `5f1f1c94`.
+
 **ALPN in the experimental TLS 1.3 client.** `begin_alpn` offers ordered
 opaque byte names and `complete_alpn` returns the authenticated selection
 beside the existing connection type. `alpn_of` is the pure response parser.
