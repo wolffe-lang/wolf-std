@@ -199,6 +199,16 @@ def openssl_client(server_probe, selection, expected, mode, scratch, env):
     return ok
 
 
+def require_private_scratch(path):
+    device = os.stat(path.parent).st_dev
+    identifier = f"{os.major(device)}:{os.minor(device)}"
+    for entry in Path("/proc/self/mountinfo").read_text().splitlines():
+        mounted, filesystem = entry.split(" - ", 1)
+        if mounted.split()[2] == identifier and filesystem.split()[0] == "tmpfs":
+            return
+    raise RuntimeError("test identities require container-private tmpfs scratch")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wolf", type=Path, required=True)
@@ -215,6 +225,7 @@ def main():
     if version != "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)":
         raise RuntimeError("oracle version mismatch")
     scratch = args.scratch.resolve()
+    require_private_scratch(scratch)
     scratch.mkdir(parents=True, exist_ok=False)
     os.chmod(scratch, 0o700)
     here = Path(__file__).resolve().parent
