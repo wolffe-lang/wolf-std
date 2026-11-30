@@ -6,12 +6,14 @@
 //! is 1 and nobody accepts, so after a dial or two the host holds the
 //! next one; `connect_within` with a 300 ms budget ends it long before
 //! the host's own connect timeout (75 s or more). Linux and macOS end it
-//! with `timeout`, after at least 250 ms; windows refuses a dial past a
-//! full backlog instead, quickly. The row asserts what is true
-//! everywhere: the dial that does not connect ends as `timeout` or
-//! `refused`, never `io`, inside 3 s, and a `timeout` never comes before
-//! the budget is nearly spent. Which tag the host chose is not printed;
-//! the toolchain's own lane test holds that.
+//! with `timeout`, after at least 250 ms. Windows holds none of 16 dials:
+//! its loopback completes each one, backlog or not (measured on the hosted
+//! windows-latest runner), so there every dial answers `ok` inside the
+//! bound. The row asserts what is true everywhere: every dial answers
+//! inside 3 s; the dial that does not connect, if any, ends as `timeout`
+//! or `refused`, never `io`; and a `timeout` never comes before the budget
+//! is nearly spent. Which case the host took is not printed; the
+//! toolchain's own lane test holds that.
 //!
 //! The dialled sockets are kept so the backlog stays full; the process's
 //! exit closes them. Loopback and port 0 only.
@@ -40,16 +42,21 @@ fn main() -> !int {
     var held = List[net.Socket]()
     var outcome = "ok"
     var spent = 0
+    var slowest = 0
     var k = 0
     while k < 16 && outcome == "ok" {
         let t0 = time.now()
         outcome = attempt(addr, mut held)
         spent = time.as_millis(time.elapsed(t0))
+        if spent > slowest {
+            slowest = spent
+        }
         k += 1
     }
+    let never_held = outcome == "ok"
     let ended = outcome == "timeout" || outcome == "refused"
     let early = outcome == "timeout" && spent < 250
-    let verdict = if ended && !early && spent < 3000 {
+    let verdict = if slowest < 3000 && (never_held || ended && !early) {
         "bounded"
     } else {
         "unbounded {outcome} {spent}"
