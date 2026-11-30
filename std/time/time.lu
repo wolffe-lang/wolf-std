@@ -277,9 +277,6 @@ pub fn deadline_after(within: Duration) -> Instant ! {invalid} {
         return invalid
     }
     let now_ms = time_now_ms()
-    if within.ms > 9223372036854775807 - now_ms {
-        return invalid
-    }
     Instant { ms: now_ms + within.ms }
 }
 
