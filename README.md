@@ -39,7 +39,11 @@ without notice.
 Every function names the capability it reaches and records which
 execution rungs run it.
 
-The library is pre-alpha, with the compiler. The newest addition is
+The library is pre-alpha, with the compiler. The newest addition is an
+operation's end: `std.time.deadline_after` makes one monotonic end that a
+caller carries unchanged through every step, read back by `remaining` and
+`is_expired`, and `std.net.connect_within` dials with one budget over
+every address (the name lookup before it is not bounded). Before them,
 held directories in `std.fs`: `open_dir` opens a directory as a `File`,
 and the `…_at` calls (`open_dir_at`, `open_at`, `stat_at`, `lstat_at`,
 `remove_at`, `remove_dir_at`, `create_dir_at`, `symlink_at`, `link_at`,
