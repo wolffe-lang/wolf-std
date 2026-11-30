@@ -78,8 +78,13 @@ fn refuses_name(name: List[byte]) -> bool ! {closed, timeout, io, refused} {
     var names = List[List[byte]]()
     (mut names).push(name)
     let pending = client.begin_alpn(
-        take sock, "wolf.example", List[byte](), 0,
-        fill(32, 17 as byte), fill(32, 34 as byte), names,
+        take sock,
+        "wolf.example",
+        List[byte](),
+        0,
+        fill(32, 17 as byte),
+        fill(32, 34 as byte),
+        names,
     ) else |e| match e {
         invalid => {
             var peer = net.accept(mut server)?
