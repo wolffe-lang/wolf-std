@@ -11,6 +11,32 @@ calls and public connection layouts are unchanged. Offers must fit the
 existing 16 KiB single-record ClientHello profile. No production server
 surface or HTTP/2 engine is added.
 
+**An operation's end in `std.time`, and a dial with a budget in `std.net`
+(wolf-std#161), at wolf 0.2.41 / lupin 0.1.63.** Additive only: no
+existing signature, row or layout changes.
+
+- `time.deadline_after(within) -> Instant ! {invalid}` is the monotonic
+  instant `within` from now. A zero or negative duration is `invalid`,
+  and so is one whose end would not fit in an `int`: the bound is
+  checked before the addition, so the call never traps.
+- `time.remaining(until) -> Duration` is what is left, clamped at zero;
+  `time.is_expired(until) -> bool` is `now() >= until`. Neither traps,
+  for any `Instant`.
+- A caller computes one end and passes the same value through every step
+  of an operation; nothing renews it, and nothing outside the calls that
+  take it is interrupted by it.
+- `net.connect_within(addr, within) -> Socket ! {invalid, refused,
+  timeout, io}` is `connect` with one budget over every address the host
+  gives for `addr`. Name resolution happens before the budget starts and
+  is not bounded by it. `std.net` now imports `std.time`.
+- The reference interpreter does not resolve `net_connect_within`, so
+  the two dial rows are `unsupported` there. New rows:
+  `tests/time/deadline_constructor_boundary.lu`,
+  `tests/time/deadline_clock_domain.lu`, `tests/net/connect_within_rows.lu`,
+  `tests/net/connect_within_held.lu`, and
+  `tests/net/connect_legacy_den_lobo.lu`, which replays the existing
+  callers' `std.net` shapes.
+
 **The pins move to wolf 0.2.41 and lupin 0.1.63.** No library surface
 changes.
 
