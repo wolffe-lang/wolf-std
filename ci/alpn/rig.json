@@ -20,7 +20,7 @@
     "mode": 420
   },
   "ci/alpn/remote-gate.sh": {
-    "sha256": "bdc40dfbd952e9bc2a3a946ae1efad73453829f374ff968211aaaf63bfe0e75d",
+    "sha256": "1b11b34d35f4a394070f326c4442e30f9cf0dff263fdd016c77ac131288e6dd8",
     "mode": 420
   },
   "ci/alpn/run.py": {
