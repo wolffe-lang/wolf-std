@@ -46,6 +46,11 @@ def main():
         parser.error("container exceeds the approved CPU/memory/swap caps")
     if sorted(p.name for p in Path("/sys/class/net").iterdir()) != ["lo"]:
         parser.error("evidence requires a loopback-only network namespace")
+    private_device = os.stat(args.oracle_scratch.resolve().parent).st_dev
+    identifier = f"{os.major(private_device)}:{os.minor(private_device)}"
+    mounts = [entry.split(" - ", 1) for entry in Path("/proc/self/mountinfo").read_text().splitlines()]
+    if not any(left.split()[2] == identifier and right.split()[0] == "tmpfs" for left, right in mounts):
+        parser.error("oracle identities require container-private tmpfs scratch")
     if shutil.disk_usage(root).free < 35 * 1024 ** 3:
         parser.error("less than 35 GiB free for the complete take")
     leaves = re.findall(r'name: "([^"]+)"', (root / "xtask/src/workflow.rs").read_text().split("pub const CI_STEPS:", 1)[1].split("];", 1)[0])
@@ -80,6 +85,7 @@ def main():
             emit("FAIL complete-local-gate")
             return status or 1
         for name, command in [
+            ("alpn-identity-admission", ["python3", "-I", "ci/alpn/test_private_scratch.py"]),
             ("tier-planner-tests", ["python3", "-I", "ci/tiers-test.py"]),
             ("local-gate-wiring-tests", ["python3", "-I", "ci/local-gate-test.py"]),
             ("alpn-oracle-format", [env["WOLF_BIN"], "fmt", "--check", "ci/alpn/client.lu", "ci/alpn/server.lu", "ci/alpn/legacy.lu"]),

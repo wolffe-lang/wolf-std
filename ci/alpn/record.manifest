@@ -1,0 +1,13 @@
+# The host runs only the recorder and approved SSH wrapper; builds run remotely.
+floor 15 ../..
+rig record.manifest committed=../..:HEAD:ci/alpn/record.manifest
+rig record.sh committed=../..:HEAD:ci/alpn/record.sh
+rig remote-gate.sh committed=../..:HEAD:ci/alpn/remote-gate.sh
+rig gate.py committed=../..:HEAD:ci/alpn/gate.py
+rig run.py committed=../..:HEAD:ci/alpn/run.py
+rig client.lu committed=../..:HEAD:ci/alpn/client.lu
+rig legacy.lu committed=../..:HEAD:ci/alpn/legacy.lu
+rig server.lu committed=../..:HEAD:ci/alpn/server.lu
+rig test_private_scratch.py committed=../..:HEAD:ci/alpn/test_private_scratch.py
+rig rig.json committed=../..:HEAD:ci/alpn/rig.json
+step complete-local-gate tools=bash,python3,git script=record.sh
