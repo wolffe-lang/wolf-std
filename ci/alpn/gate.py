@@ -53,6 +53,13 @@ def main():
     mounts = [entry.split(" - ", 1) for entry in Path("/proc/self/mountinfo").read_text().splitlines()]
     if not any(left.split()[2] == identifier and right.split()[0] == "tmpfs" for left, right in mounts):
         parser.error("oracle identities require container-private tmpfs scratch")
+    if shutil.disk_usage(args.oracle_scratch.resolve().parent).total < 256 * 1024 ** 2:
+        parser.error("the oracle's private scratch holds four test programs: give it at least 256 MiB")
+    clang = env.get("WOLF_CLANG") or shutil.which("clang", path=env["PATH"])
+    found = subprocess.run([clang, "--version"], capture_output=True, text=True).stdout if clang else ""
+    major = re.search(r"clang version (\d+)", found)
+    if not major or int(major[1]) < 15:
+        parser.error("the codegen leaf's release tier needs clang 15 or newer on PATH or in WOLF_CLANG")
     if shutil.disk_usage(root).free < 35 * 1024 ** 3:
         parser.error("less than 35 GiB free for the complete take")
     leaves = re.findall(r'name: "([^"]+)"', (root / "xtask/src/workflow.rs").read_text().split("pub const CI_STEPS:", 1)[1].split("];", 1)[0])
