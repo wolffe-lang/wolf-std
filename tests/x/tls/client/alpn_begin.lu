@@ -71,6 +71,36 @@ fn hello(protocols: List[List[byte]], legacy: bool) -> List[byte] ! {
     data
 }
 
+fn refuses_name(name: List[byte]) -> bool ! {closed, timeout, io, refused} {
+    var server = net.listen(net.loopback(0))?
+    let port = net.port(server)?
+    let sock = net.connect(net.loopback(port))?
+    var names = List[List[byte]]()
+    (mut names).push(name)
+    let pending = client.begin_alpn(
+        take sock, "wolf.example", List[byte](), 0,
+        fill(32, 17 as byte), fill(32, 34 as byte), names,
+    ) else |e| match e {
+        invalid => {
+            var peer = net.accept(mut server)?
+            net.set_deadline(mut peer, 1000)?
+            let data = net.read_bytes(mut peer, 1) else |e| match e {
+                closed => { List[byte]() },
+                timeout => { return timeout },
+                io => { return io },
+            }
+            net.close(take peer)?
+            net.close_listener(take server)?
+            return data.len == 0
+        },
+        closed => { net.close_listener(take server)?; return closed },
+        io => { net.close_listener(take server)?; return io },
+    }
+    net.close(take net.Socket { fd: pending.pending.fd })?
+    net.close_listener(take server)?
+    false
+}
+
 fn row(name: str, ok: bool) -> int {
     if ok { print("PASS {name}"); return 0 }
     print("FAIL {name}")
@@ -119,6 +149,8 @@ fn main() -> !int {
         io => { return 1 },
         refused => { return 1 },
     }
-    bad = bad + row("alpn-local-invalid", rejected && ignored.len == 0)
+    let empty_name = refuses_name(List[byte]())?
+    let long_name = refuses_name(fill(256, 120 as byte))?
+    bad = bad + row("alpn-local-invalid", rejected && ignored.len == 0 && empty_name && long_name)
     bad
 }
