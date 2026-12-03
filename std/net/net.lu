@@ -1445,7 +1445,7 @@ pub fn read_bytes_until(mut s: Socket, max: int, until: time.Instant) -> List[by
     timeout,
     io,
 } {
-    net_read_bytes_until(s.fd, max, until.ms)?
+    net_read_bytes_until(s.fd, max, time.now().ms + until.ms)?
 }
 
 /// Drain data against until and the socket's armed relative budget.
