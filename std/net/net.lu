@@ -1470,5 +1470,10 @@ pub fn write_bytes_until(mut s: Socket, data: List[byte], until: time.Instant) -
     timeout,
     io,
 } {
-    net_write_bytes_until(s.fd, data, until.ms)?
+    net_write_bytes_until(s.fd, data, until.ms) else |e| match e {
+        closed => return closed,
+        invalid => return invalid,
+        timeout => return io,
+        io => return io,
+    }
 }
