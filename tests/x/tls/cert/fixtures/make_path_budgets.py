@@ -89,7 +89,18 @@ for label,target,ca in [('chain-1m',1048576,False),('chain-1m-plus',1048577,Fals
 ca_san=[ext('551d11',seq(tlv(0x82,b'path.test')))]
 cert('target-ca','T','A','new','old',ca=True,usage=b'\x01\x86',extensions=ca_san)
 cert('target-root-ca','R','R','root','root',ca=True,pathlen=0,usage=b'\x01\x86',extensions=ca_san)
+# The root-byte cap applies to the complete list, not to one certificate.
+# Partition its2MiB at-limit witness into signed1MiB CA occurrences.
+pad=1048576-400
+while True:
+ data=cert('root-1m','R','R','root','root',ca=True,padding=pad)
+ diff=1048576-len(data)
+ if not diff:break
+ pad+=diff
 for label,data in certs.items():(r/(label+'.der')).write_bytes(data)
-(r/'manifest.json').write_text(json.dumps({'recipe':'Own RFC 5280/8410 DER, deterministic public Ed25519 test seeds; OpenSSL pkeyutl signing only','openssl':run(['version']).decode().strip(),'certificates':meta},indent=2,sort_keys=True)+'\n')
+partitioned=certs['root-1m']*2
+(r/'roots-2m-parts.bin').write_bytes(partitioned)
+lists={'roots-2m-parts.bin':{'bytes':len(partitioned),'sha256':hashlib.sha256(partitioned).hexdigest(),'occurrences':['root-1m','root-1m']}}
+(r/'manifest.json').write_text(json.dumps({'recipe':'Own RFC 5280/8410 DER, deterministic public Ed25519 test seeds; OpenSSL pkeyutl signing only','openssl':run(['version']).decode().strip(),'certificates':meta,'lists':lists},indent=2,sort_keys=True)+'\n')
 for p in r.glob('*.key'):p.unlink()
 (r/'tbs.bin').unlink();(r/'empty.cnf').unlink()

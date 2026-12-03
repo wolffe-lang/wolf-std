@@ -770,6 +770,16 @@
       "signer": "root",
       "subject": "R"
     },
+    "root-1m": {
+      "bytes": 1048576,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "7e9ae487e926c11b20010d1a4412e02b787b33e4a8832e8ea72dda31a9809895",
+      "signer": "root",
+      "subject": "R"
+    },
     "roots-2m": {
       "bytes": 2097152,
       "ca": true,
@@ -849,6 +859,16 @@
       "sha256": "144cbdbbe46470a24b4e463a90a2b5da900e1ad35d02402bff01fee248843c1c",
       "signer": "other",
       "subject": "R"
+    }
+  },
+  "lists": {
+    "roots-2m-parts.bin": {
+      "bytes": 2097152,
+      "occurrences": [
+        "root-1m",
+        "root-1m"
+      ],
+      "sha256": "cf1db252a07ea8fce6ca1b3e29ef6d9cde22bee3a04d77bbf646b8ffb9bb6d6e"
     }
   },
   "openssl": "OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)",

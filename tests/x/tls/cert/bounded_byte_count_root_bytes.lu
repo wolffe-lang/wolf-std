@@ -89,7 +89,7 @@ fn fixture(label: str) -> List[byte] {
 fn row_byte_count_caps() -> int {
     var l = large()
     l.max_roots_bytes = 2097152
-    let bigroot = fixture("roots-2m")
+    let bigroot = fs.read_bytes("fixtures/path-budgets/roots-2m-parts.bin") else List[byte]()
     var e = want("{bigroot.len}", "2097152", "signed-root-byte-fixture")
     e = e + want(word(fixture("leaf"), bigroot, l), "ok", "roots-bytes-at2097152")
     e = e +
