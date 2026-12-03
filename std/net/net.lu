@@ -12,6 +12,10 @@
 //! sentinel. The vocabulary is the s39 builtin tier's, adopted verbatim so
 //! that std adds no translation layer:
 //!
+//! - `invalid` — resolver/dial input is malformed or its relative budget is not positive
+//! - `not_found` — the resolver has no name or usable address
+//! - `unreachable` — a numeric dial cannot reach a host or network
+//! - `unsupported` — every numeric dial address family is unavailable
 //! - `refused` — nobody is listening at that address
 //! - `timeout` — the operation's deadline expired. Declared from sc08 so
 //!   the vocabulary would be stable, REACHABLE since sc29: `set_deadline`
@@ -37,12 +41,12 @@
 //! **Loopback and port 0, always — no external network, EVER.** Every
 //! test and every doc example in this module binds `127.0.0.1:0`: the
 //! host assigns an ephemeral port and the program learns it through
-//! `port`. Nothing here names a fixed port, a foreign host or a name to
-//! resolve. `connect` hands its address string to the host, which means a
-//! hostname WOULD be resolved by the host resolver — std does not do it,
-//! does not test it, and `dns`/`resolve` is not a function this module has
-//! (see below). `Addr`, the value a resolver will answer, is here (sc67),
-//! and its tests build their addresses by hand.
+//! `port`. No test resolves a hostname or connects off loopback. `resolve`
+//! and `resolve_until` expose the bounded host resolver, and numeric
+//! literals never invoke it. The legacy `connect` still hands its string
+//! to the host resolver without a lookup budget. Resolver results are
+//! List[str], directly usable by the numeric connect_addrs functions.
+//! `Addr` remains an independent constructible value, not a resolver result.
 //!
 //! **Two operations sc08 withdrew are HERE now** (sc11): `read_all` and
 //! `read_lines`, with `write_line` as the sending half that pairs with
@@ -59,7 +63,9 @@
 //! IMPLEMENTATION owns the builtins this module delegates to
 //! (`net_listen`, `net_port`, `net_accept`, `net_connect`,
 //! `net_connect_within`, `net_read`, `net_write`, `net_read_bytes`,
-//! `net_write_bytes`, `net_deadline`, `net_close`) — their semantics are
+//! `net_write_bytes`, `net_deadline`, `net_close`, `net_resolve`,
+//! `net_resolve_until`, `net_connect_addrs_within`, `net_connect_addrs_until`,
+//! `net_read_bytes_until`, `net_write_bytes_until`) — their semantics are
 //! therefore part of this
 //! module's contract and are documented per function. std owns everything
 //! else: the `Listener` and `Socket` values, the consuming closers, the
@@ -129,22 +135,12 @@
 //! - `peer_address` / `local_address` — `port` is the only address
 //!   information the builtin tier reports, and it reports it as an `int`
 //!   for the LOCAL end (F-0049).
-//! - `resolve(name, within)` — a NAME turned into its addresses WITHOUT
-//!   dialling it (wolf-std#4, lobo's ask since ws13). Re-measured at
-//!   wolf 0.2.33 (sc67): the prelude's twenty `net_*` builtins hold no
-//!   call that takes a name and answers addresses. `net_connect`
-//!   resolves inside the dial, answers a socket, and bounds neither the
-//!   resolve nor the handshake (wolf-lang#217); `net_fetch` is the s16
-//!   sandbox probe, `unsupported` on all four machines. A resolver in
-//!   std over today's builtins would be a DNS client speaking for the
-//!   host's resolver — ignoring `/etc/hosts`, `nsswitch.conf` and the
-//!   windows resolver, and answering differently from `connect` for the
-//!   same name — which §14 forbids a capability module. So the call is
-//!   asked of wolf-lang (a bounded, synchronous `net_resolve`, its exact
-//!   shape on `Addr` below) and the VALUE it will answer ships now:
-//!   `Addr`, an address and its IP version, so a consumer (lobo's own
-//!   stub client, today) can type its answers in the shape `resolve`
-//!   will hand back.
+//! - Bounded resolution is available as `resolve(name, within)` and
+//!   `resolve_until(name, until)` on the two compiler lanes at wolf 0.2.43.
+//!   Both return List[str], not the List[Addr] promised before the builtin
+//!   existed. `Addr` itself is unchanged. Numeric connect_addrs calls and
+//!   byte read/write until forms compose against one monotonic end.
+//!   TTL, cache and a pollable resolver are not supplied.
 //! - UDP (`send_to`/`recv_from`) and any HTTP: no builtin surface at
 //!   this pin, and the sprint's non-targets besides. TLS is never this
 //!   tier's business.
@@ -342,7 +338,7 @@ pub fn accept(mut l: Listener) -> Socket ! {timeout, io} {
 /// thread and with no deadline (wolf-lang#217) — std neither resolves nor
 /// tests names, and every example here is loopback (see the module header
 /// on the no-external-network law, and `Addr` on the resolver std is
-/// waiting for).
+/// exposes separately).
 ///
 /// Capability `net`; refused at comptime (D33). Delegates to
 /// `net_connect`.
@@ -937,53 +933,19 @@ pub fn loopback(port_number: int) -> str {
     endpoint("127.0.0.1", port_number)
 }
 
-/// One address of a host: its IP version and its text — the element
-/// `resolve` will answer, and the part of a resolver std can fix before
-/// the call that makes one exists.
+/// An independently constructible address: its IP version and text.
 ///
-/// **Nothing in std makes or takes an `Addr` at this pin, and this doc
-/// says why rather than hiding it.** A name cannot be turned into its
-/// addresses without dialling it (wolf-std#4): no builtin at wolf 0.2.33
-/// resolves (re-measured by sc67; the module header has the list), and a
-/// DNS client written here would speak for the host's resolver without
-/// being it. The builtin std is waiting for is asked of wolf-lang, the
-/// first half of wolf-lang#217 with its shape made exact:
+/// This type is unchanged, but it is not the result element of resolve:
+/// resolve and resolve_until return List[str], as their host builtin does,
+/// so their results pass directly to connect_addrs_within/connect_addrs_until.
+/// The earlier future-API promise of List[Addr] is withdrawn; a typed
+/// resolver surface needs a separate review.
 ///
-/// ```text
-/// net_resolve(name: str, within_ms: int) -> List[str] ! {invalid, not_found, timeout, io}
-/// ```
-///
-/// Synchronous and bounded: it returns inside `within_ms` with the host
-/// resolver's answer (`/etc/hosts`, `nsswitch.conf`, the windows
-/// resolver — the same addresses, in the same order, `connect` would
-/// try) or with `timeout`; `not_found` when the resolver says the name
-/// has no address, `invalid` for a name or budget refused before the
-/// host, `io` for every other failure, a temporary one included. Over
-/// it std ships `resolve(name, within) -> List[Addr] ! {invalid,
-/// not_found, timeout, io}` (the spelling is that lane's), and this
-/// type is its element, unchanged.
-///
-/// Two fields, both public, so a caller builds one directly — a
-/// consumer with its own stub client (lobo's, today) can type its
-/// answers in the shape `resolve` will hand back:
-///
-/// - `version` is the address family as its IP VERSION, **4 or 6** —
-///   the number the IP header itself carries, never the host's
-///   `AF_INET`/`AF_INET6` constant, which differs between linux, macOS
-///   and windows. An `int` rather than an enum on purpose: at this pin
-///   no caller on any of the four machines can name an imported enum's
-///   variant, and lupin cannot match one (sc67's probes, F-0154).
-/// - `text` is the address as the resolver writes it: dotted-quad for
-///   version 4, RFC 5952 text for version 6, which always holds a `:`,
-///   so the two forms never meet. It is a HOST, not an endpoint:
-///   `endpoint(a.text, port)` makes the string `connect` dials, and
-///   brackets a version-6 address on the way.
-///
-/// Nothing is validated, as nothing is in `endpoint`: a hand-built
-/// `Addr` whose text the host cannot parse comes back as an `io` row
-/// from `connect`, where the host is the authority, and `version` is the
-/// builder's claim, which a resolver's answer always makes true. Pure
-/// data: no capability, comptime-safe.
+/// version is the IP version, 4 or 6, not a host AF_INET/AF_INET6 constant.
+/// text is a host, not an endpoint: dotted IPv4 or RFC 5952 IPv6 text.
+/// endpoint(a.text, port) brackets IPv6 and makes the legacy dial string.
+/// No fields are validated. The builder claims the family; the host
+/// validates text when dialled. Pure data, no capability, comptime-safe.
 ///
 /// ```wolf-doc-example
 /// let a = net.Addr { version: 6, text: "::1" }
