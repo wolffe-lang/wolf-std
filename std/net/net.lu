@@ -335,10 +335,9 @@ pub fn accept(mut l: Listener) -> Socket ! {timeout, io} {
 /// **This blocks until the connection completes or fails**, and the host
 /// decides how long that takes. `addr` is handed to the host as written,
 /// so a NAME would be resolved by the host resolver, on the calling
-/// thread and with no deadline (wolf-lang#217) — std neither resolves nor
-/// tests names, and every example here is loopback (see the module header
-/// on the no-external-network law, and `Addr` on the resolver std is
-/// exposes separately).
+/// thread and with no deadline (wolf-lang#217). Every example is loopback.
+/// To bound lookup too, use resolve_until followed by connect_addrs_until
+/// with the same end; this legacy call remains unchanged.
 ///
 /// Capability `net`; refused at comptime (D33). Delegates to
 /// `net_connect`.
