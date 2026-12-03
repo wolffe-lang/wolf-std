@@ -97,6 +97,15 @@ while True:
  diff=1048576-len(data)
  if not diff:break
  pad+=diff
+# Small differential root-byte witness; the full2MiB list remains a
+# separate native/checked qualification fixture, not a slow skip.
+for label,target in [('root-16k',16384),('root-16k-plus',16385)]:
+ pad=target-400
+ while True:
+  data=cert(label,'R','R','root','root',ca=True,padding=pad)
+  diff=target-len(data)
+  if not diff:break
+  pad+=diff
 for label,data in certs.items():(r/(label+'.der')).write_bytes(data)
 partitioned=certs['root-1m']*2
 (r/'roots-2m-parts.bin').write_bytes(partitioned)

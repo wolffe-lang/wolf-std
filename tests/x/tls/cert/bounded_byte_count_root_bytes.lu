@@ -2,7 +2,8 @@
 //! phase: run
 //! conforms: std.x.tls.cert
 //!
-//! Byte/count boundary part; all parts retain one logical row label.
+//!16KiB differential root-byte scale on every rung; the full2MiB
+//!success/one-over template is run by module fixture qualification.
 //! Signed fixtures are own RFC 5280/8410 DER; OpenSSL CLI signing only.
 //! Every original case and exact expected word is retained across the parts.
 
@@ -88,15 +89,15 @@ fn fixture(label: str) -> List[byte] {
 
 fn row_byte_count_caps() -> int {
     var l = large()
-    l.max_roots_bytes = 2097152
-    let bigroot = fs.read_bytes("fixtures/path-budgets/roots-2m-parts.bin") else List[byte]()
-    var e = want("{bigroot.len}", "2097152", "signed-root-byte-fixture")
-    e = e + want(word(fixture("leaf"), bigroot, l), "ok", "roots-bytes-at2097152")
+    l.max_roots_bytes = 16384
+    let bigroot = fixture("root-16k")
+    var e = want("{bigroot.len}", "16384", "small-signed-root-byte-fixture")
+    e = e + want(word(fixture("leaf"), bigroot, l), "ok", "small-roots-bytes-at16384")
     e = e +
         want(
-            word(fixture("leaf"), fixture("roots-2m-plus"), l),
+            word(fixture("leaf"), fixture("root-16k-plus"), l),
             "path_limit",
-            "roots-bytes-over2097153",
+            "small-roots-bytes-over16385",
         )
     finish("bounded-path-byte-count-caps", e)
 }
