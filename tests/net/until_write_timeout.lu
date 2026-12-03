@@ -1,0 +1,53 @@
+//! check: run(exit=0, stdout="write timeout: timeout")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! A peer that never drains forces the shared absolute write end to fire.
+//! Only one fixed 64 KiB list is allocated; at most 512 writes are tried.
+//! The row requires timeout, never a coarsened io, and leaves sockets
+//! caller-owned after the failure. Loopback only, port zero.
+//! Lupin lacks net_write_bytes_until.
+
+use std.net
+use std.time
+
+fn send(mut s: net.Socket, b: List[byte], end: time.Instant) -> str {
+    net.write_bytes_until(mut s, b, end) else |e| match e {
+        closed => return "closed",
+        invalid => return "invalid",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    "ok"
+}
+
+fn main() -> !int {
+    var srv = net.listen(net.loopback(0))?
+    var cli = net.connect(net.loopback(net.port(srv)?))?
+    var peer = net.accept(mut srv)?
+    net.set_deadline(mut cli, 500)?
+    var chunk = List[byte]()
+    var i = 0
+    while i < 65536 {
+        (mut chunk).push(128 as byte)
+        i += 1
+    }
+    let end = time.deadline_after(time.millis(200))?
+    var result = "ok"
+    var sent = 0
+    while sent < 512 && result == "ok" {
+        result = send(mut cli, chunk, end)
+        sent += 1
+    }
+    if result != "timeout" {
+        print("write timeout: {result}")
+        return 1
+    }
+    // A timeout does not close the handle or consume caller ownership.
+    net.set_deadline(mut cli, 10)?
+    net.close(take cli)?
+    net.close(take peer)?
+    net.close_listener(take srv)?
+    print("write timeout: {result}")
+    0
+}
