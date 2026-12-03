@@ -1,0 +1,80 @@
+//! check: run(exit=0, stdout="read: 0 3\nsilent: 1\npeer-closed: 0 0\nliteral: closed")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! Replay existing socket literal, dial, deadline, byte and close shapes
+//! unchanged on loopback before and after the additive resolver surface.
+
+use std.net
+
+fn dial(address: str) -> int ! {io} {
+    var socket = net.connect(address) else |_| { return io }
+    net.set_deadline(mut socket, 30000) else |_| {
+        net.close(take socket) else |_| {}
+        return io
+    }
+    socket.fd
+}
+
+fn read_code(fd: int, mut got: List[byte]) -> int {
+    var code = 0
+    let data = net_read_bytes(fd, 65536) else |e| match e {
+        closed => List[byte](),
+        timeout => {
+            code = 1
+            List[byte]()
+        },
+        _ => {
+            code = 5
+            List[byte]()
+        },
+    }
+    for b in data { (mut got).push(b) }
+    code
+}
+
+fn consume(take s: net.Socket) -> str ! {io} {
+    net.close(take s) else |_| { return io }
+    "closed"
+}
+
+fn session() -> int ! {io} {
+    var listener = net.listen("127.0.0.1:0") else |_| { return io }
+    defer net.close_listener(take listener) else |_| {}
+    net.set_listener_deadline(mut listener, 30000) else |_| { return io }
+    let chosen = net.port(listener) else |_| { return io }
+    let client = dial("127.0.0.1:{chosen}")?
+    var socket = net.accept(mut listener) else |_| { return io }
+    net.set_deadline(mut socket, 30000) else |_| {
+        net.close(take socket) else |_| {}
+        return io
+    }
+    var out = net.Socket { fd: client }
+    var bytes = List[byte]()
+    (mut bytes).push(1 as byte)
+    (mut bytes).push(2 as byte)
+    (mut bytes).push(3 as byte)
+    net.write_bytes(mut out, bytes) else |_| {
+        net.close(take out) else |_| {}
+        return io
+    }
+    var got = List[byte]()
+    let first = read_code(socket.fd, mut got)
+    print("read: {first} {got.len}")
+    net.set_deadline(mut socket, 150) else |_| { return io }
+    var none = List[byte]()
+    let silent = read_code(socket.fd, mut none)
+    print("silent: {silent}")
+    net.close(take out) else |_| { return io }
+    var after = List[byte]()
+    let ended = read_code(socket.fd, mut after)
+    print("peer-closed: {ended} {after.len}")
+    let fd = socket.fd
+    let shown = consume(take net.Socket { fd: fd })?
+    print("literal: {shown}")
+    0
+}
+
+fn main() -> !int {
+    session()?
+}
