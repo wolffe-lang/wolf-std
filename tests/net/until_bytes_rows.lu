@@ -35,8 +35,10 @@ fn main() -> !int {
     var peer = net.accept(mut srv)?
     net.set_deadline(mut cli, 500)?
     net.set_deadline(mut peer, 500)?
+    let anchor = time.now()
     time.sleep(time.millis(10))
     let expired = time.now()
+    if expired.ms <= anchor.ms { return 25 }
     time.sleep(time.millis(2))
     net.write_bytes(mut cli, [128 as byte])?
     if read_kind(mut peer, 1, expired) != "timeout" { return 1 }
