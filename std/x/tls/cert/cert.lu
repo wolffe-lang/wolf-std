@@ -2139,8 +2139,7 @@ fn intermediates_below(certs: List[Cert], path: List[int], depth: int, bounded: 
     var count: int = 0
     var k: int = 1
     while k < depth {
-        let c = certs[path[k]]
-        if !bytes_eq(c.subject, c.issuer) {
+        if !bytes_eq(certs[path[k]].subject, certs[path[k]].issuer) {
             count = count + 1
         }
         k = k + 1
@@ -2342,7 +2341,7 @@ pub fn validate_path_bounded(
         push_parsed(mut anchors, sub(roots, rpos, stop))
         rpos = stop
     }
-    let leaf = certs[0]
+    let leaf = copy certs[0]
     check_cert_at(leaf, now)?
     check_hostname(leaf, hostname)?
     check_leaf_usage(leaf)?
