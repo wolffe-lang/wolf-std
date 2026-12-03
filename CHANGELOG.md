@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+**Bounded resolution and absolute byte ends in std.net.** Part of #4.
+At wolf 0.2.43, `resolve` and `resolve_until` return `List[str]` in host
+resolver order. `connect_addrs_within` and `connect_addrs_until` dial
+numeric addresses against one end across every attempt. `read_bytes_until`
+and `write_bytes_until` use the earlier of an absolute end and the socket's
+armed budget without changing it; a write end remains `timeout`.
+
+- These are additive wrappers over the six released builtins. Existing
+  calls and socket layouts stay unchanged. The earlier future-API
+  promise of `List[Addr]` resolver elements is corrected to `List[str]`;
+  `Addr` stays unchanged and a typed resolver awaits a separate review.
+- No resolver TTL, cache, IDNA or pollable lookup is added. Tests resolve
+  numeric literals only and dial loopback only. Lupin stays at 0.1.63;
+  its new builtin cells are explicitly `unsupported`.
+- Both binary and data pins move to wolf 0.2.43 (`4d7602bf`); the
+  registry adds five anchors and removes none.
+
+
 **Opt-in bounded certificate paths (`std.x.tls.cert`, wolf-std#176).**
 `ValidationLimits`, `validation_limits_default` and
 `validate_path_bounded` add separate peer/root occurrence, complete-byte,
