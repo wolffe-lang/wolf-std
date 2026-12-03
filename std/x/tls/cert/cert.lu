@@ -2355,7 +2355,7 @@ pub fn validate_path_bounded(
         return path_limit
     }
     if got == 12 {
-        return path_limit
+        return issuer_mismatch
     }
     let _never = refuse(got)?
     issuer_mismatch
