@@ -39,8 +39,19 @@ without notice.
 Every function names the capability it reaches and records which
 execution rungs run it.
 
-The library is pre-alpha, with the compiler. The newest addition is an
-operation's end: `std.time.deadline_after` makes one monotonic end that a
+The library is pre-alpha, with the compiler. At wolf 0.2.43, `std.net`
+adds bounded synchronous `resolve` and `resolve_until`, returning
+`List[str]` directly usable by `connect_addrs_within` and
+`connect_addrs_until`. Numeric dials share one end across every attempt;
+`read_bytes_until` and `write_bytes_until` carry that same monotonic end
+through byte I/O without changing the socket's armed budget. A write end
+fires as `timeout`, not `io`. Resolver TTL, cache and pollable lookup are
+not supplied. The earlier promise of `List[Addr]` resolver elements is
+withdrawn; `Addr` itself is unchanged. The six additions run on checked
+and native; lupin 0.1.63 does not resolve their builtins. Existing calls
+and socket layouts are unchanged.
+
+Before these, the addition was an operation's end: `std.time.deadline_after` makes one monotonic end that a
 caller carries unchanged through every step, read back by `remaining` and
 `is_expired`, and `std.net.connect_within` dials with one budget over
 every address (the name lookup before it is not bounded). Before it, the
@@ -129,7 +140,7 @@ compiles, links and runs it.
 
 The three refuse different shapes of program, so each test records
 what each rung achieved. `tests/ledger.toml` holds those records for
-all 708 tests. A test that passes deeper than its ledger entry claims
+all 719 tests. A test that passes deeper than its ledger entry claims
 fails CI, the same as one that passes shallower, so the ledger has to
 be kept accurate in both directions.
 
