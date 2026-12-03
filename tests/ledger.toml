@@ -6044,3 +6044,39 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+# Lupin 0.1.63 does not resolve net_resolve.
+[tests."net/resolve_literals.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+# Lupin 0.1.63 does not resolve net_connect_addrs_within.
+[tests."net/connect_addrs_rows.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+# Lupin 0.1.63 does not resolve net_connect_addrs_within.
+[tests."net/connect_addrs_held.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+# Lupin 0.1.63 does not resolve net_read_bytes_until.
+[tests."net/until_bytes_rows.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+# Lupin 0.1.63 does not resolve net_write_bytes_until.
+[tests."net/until_write_timeout.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+# Replay of existing socket callers on all three lanes.
+[tests."net/net_legacy_den_lobo_2.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
