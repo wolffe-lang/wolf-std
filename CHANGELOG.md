@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+**Opt-in bounded certificate paths (`std.x.tls.cert`, wolf-std#176).**
+`ValidationLimits`, `validation_limits_default` and
+`validate_path_bounded` add separate peer/root occurrence, complete-byte,
+active-peer-depth and global link-invocation budgets. Every call rejects
+nonpositive fields with `invalid`; admission refusal or an actually
+withheld eligible continuation returns `path_limit`, not an ordinary
+certificate refusal. Reaching a cap without withholding work does not
+invent truncation, and a fully validated path wins over earlier pruning.
+
+Both lists finish framing/count admission before any body parsing.
+Malformed peer bodies refuse; individually framed malformed roots are
+skipped after consuming admission. Search remains supplied-order,
+roots-first DFS, with complete-DER peer identity local to the active path.
+RFC pathLen counts non-self-issued intermediates separately from resource
+depth and excludes the target. Existing verification checks and exact-DER
+Name comparison remain in force; identifiers do not replace signatures.
+
+Existing `Cert`, `validate_path`, `validate_chain`, their refusal unions
+and TLS client delegation are unchanged. No caller migrates implicitly.
+The factory's 64 peers, 16 peer positions, 512 roots, 64 attempts and
+1 MiB/2 MiB byte values remain provisional: freezing or releasing them
+requires reviewed trust-bundle, boundary, timing and native peak evidence.
+They are not a CPU deadline or a memory-ceiling guarantee.
+
 **The wolf pin moves to 0.2.42; lupin stays 0.1.63.** No library
 surface changes, and no ledger cell moves.
 
