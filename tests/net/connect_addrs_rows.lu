@@ -1,0 +1,68 @@
+//! check: run(exit=0, stdout="connect addresses: ok")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! Whole-list validation, ordered numeric loopback dial, expired end and
+//! refusal. No name is resolved and every listener uses port zero.
+//! Lupin lacks net_connect_addrs_within and net_connect_addrs_until.
+
+use std.net
+use std.time
+
+fn relative(addrs: List[str], p: int, ms: int) -> str {
+    let s = net.connect_addrs_within(addrs, p, time.millis(ms)) else |e| match e {
+        invalid => return "invalid",
+        refused => return "refused",
+        unreachable => return "unreachable",
+        timeout => return "timeout",
+        unsupported => return "unsupported",
+        io => return "io",
+    }
+    net.close(take s) else |_| { return "close-io" }
+    "ok"
+}
+
+fn absolute(addrs: List[str], p: int, until: time.Instant) -> str {
+    let s = net.connect_addrs_until(addrs, p, until) else |e| match e {
+        invalid => return "invalid",
+        refused => return "refused",
+        unreachable => return "unreachable",
+        timeout => return "timeout",
+        unsupported => return "unsupported",
+        io => return "io",
+    }
+    net.close(take s) else |_| { return "close-io" }
+    "ok"
+}
+
+fn main() -> !int {
+    var srv = net.listen(net.loopback(0))?
+    let p = net.port(srv)?
+    let end = time.deadline_after(time.seconds(5))?
+    if relative(["127.0.0.1"], p, 5000) != "ok" { return 1 }
+    var a = net.accept(mut srv)?
+    net.close(take a)?
+    if absolute(["127.0.0.2", "127.0.0.1"], p, end) != "ok" { return 2 }
+    var b = net.accept(mut srv)?
+    net.close(take b)?
+    let expired = time.Instant { ms: -1 }
+    if relative(List[str](), p, 5000) != "invalid" { return 3 }
+    if absolute(List[str](), p, expired) != "invalid" { return 4 }
+    for bad in ["127.0.0.1:80", "[::1]", "fe80::1%1", ""] {
+        if relative(["127.0.0.1", bad], p, 5000) != "invalid" { return 5 }
+        if absolute(["127.0.0.1", bad], p, expired) != "invalid" { return 6 }
+    }
+    for badport in [0, -1, 65536] {
+        if relative(["127.0.0.1"], badport, 5000) != "invalid" { return 7 }
+        if absolute(["127.0.0.1"], badport, expired) != "invalid" { return 8 }
+    }
+    if relative(["127.0.0.1"], p, 0) != "invalid" { return 9 }
+    if relative(["127.0.0.1"], p, -1) != "invalid" { return 10 }
+    if absolute(["127.0.0.1"], p, expired) != "timeout" { return 11 }
+    if net.wait([srv.fd], 0)?.len != 0 { return 12 }
+    net.close_listener(take srv)?
+    if relative(["127.0.0.1", "127.0.0.2"], p, 5000) != "refused" { return 13 }
+    if absolute(["127.0.0.2", "127.0.0.1"], p, end) != "refused" { return 14 }
+    print("connect addresses: ok")
+    0
+}
