@@ -1366,3 +1366,139 @@ pub fn writev(mut s: Socket, parts: List[List[byte]]) -> () ! {closed, io} {
 pub fn nodelay(mut s: Socket, on: bool) -> () ! {io} {
     net_nodelay(s.fd, on)?
 }
+
+/// Resolve name to numeric address strings inside within.
+///
+/// The host resolver supplies its order with the first occurrence of each
+/// address kept. Numeric IPv4 and IPv6 literals never invoke a lookup.
+/// Host configuration is respected; this synchronous call has no cache,
+/// TTL, IDNA conversion or pollable lookup handle. At most four host
+/// lookups run at once per process; a fifth answers io without queuing.
+/// A timed-out lookup may continue on its detached host thread, but its
+/// late answer is discarded and never reaches another request.
+///
+/// Rows: invalid for an empty name, NUL, more than 253 bytes, brackets,
+/// scope suffix, non-IPv6 colon or nonpositive within; not_found for no
+/// name or usable address; timeout when the budget is spent; io for a
+/// temporary, server or other host failure, including resolver saturation.
+/// Never traps. Returns List[str], directly usable by connect_addrs_within;
+/// Addr is an independent value, not this function's result element.
+///
+/// Capability net; refused at comptime. Delegates to net_resolve (wolf
+/// 0.2.43), checked and native; lupin 0.1.63 does not resolve the builtin.
+/// With std.time imported, resolve("127.0.0.1", time.seconds(5)) returns
+/// ["127.0.0.1"]. Tests never resolve a hostname.
+pub fn resolve(name: str, within: time.Duration) -> List[str] ! {invalid, not_found, timeout, io} {
+    net_resolve(name, time.as_millis(within))?
+}
+
+/// Resolve name against until, on time.now's process-local monotonic clock.
+///
+/// The result and rows are resolve's. Name validation precedes expiry:
+/// invalid input is invalid even when until is past; a valid expired call
+/// answers timeout before any lookup, including for a numeric literal.
+/// This is an absolute Instant, never Unix time or a relative duration.
+/// Carry the same end through resolution, dialing and byte operations to
+/// avoid granting each step a fresh budget. No cache or TTL is supplied.
+///
+/// Capability net; refused at comptime. Delegates to net_resolve_until
+/// (wolf 0.2.43), checked and native; unsupported on lupin 0.1.63 at resolve.
+/// A caller uses resolve_until("127.0.0.1", end), where end was constructed
+/// by time.deadline_after in the same process.
+pub fn resolve_until(name: str, until: time.Instant) -> List[str] ! {invalid, not_found, timeout, io} {
+    net_resolve_until(name, until.ms)?
+}
+
+/// Dial numeric addrs in order, spending one within across every attempt.
+///
+/// The entire input is checked before any dial: a nonempty list, every
+/// element a numeric IPv4 or IPv6 host without brackets, NUL or scope,
+/// port_number in 1..65535, and a positive within. Otherwise invalid.
+/// No hostname is resolved. The first success before the end wins; each
+/// failed attempt is closed before the next. A success at or after the
+/// end is closed and answered timeout, as is any attempt's own timeout.
+///
+/// Rows: invalid as above; timeout ends the whole operation at once;
+/// unsupported if every address family is unavailable. Otherwise all
+/// failures aggregate to io if any is io, then unreachable if any host
+/// or network is unreachable, otherwise refused. Never traps.
+///
+/// Capability net; refused at comptime. Delegates to
+/// net_connect_addrs_within (wolf 0.2.43), checked and native; lupin 0.1.63
+/// does not resolve it. With a listener on port p, use
+/// connect_addrs_within(["127.0.0.1"], p, time.seconds(5)).
+pub fn connect_addrs_within(addrs: List[str], port_number: int, within: time.Duration) -> Socket ! {
+    invalid,
+    refused,
+    unreachable,
+    timeout,
+    unsupported,
+    io,
+} {
+    Socket { fd: net_connect_addrs_within(addrs, port_number, time.as_millis(within))? }
+}
+
+/// Dial numeric addrs against one absolute monotonic end, until.
+///
+/// Validation, order, failure aggregation and rows are connect_addrs_within's.
+/// The whole input is validated before expiry: invalid input stays invalid;
+/// valid input with an end already reached is timeout before any dial.
+/// Each attempt uses the same end, never a new relative budget.
+///
+/// Capability net; refused at comptime. Delegates to net_connect_addrs_until
+/// (wolf 0.2.43), checked and native; unsupported on lupin 0.1.63 at resolve.
+/// The List[str] from resolve_until(name, end) can be passed unchanged to
+/// connect_addrs_until(addrs, p, end), sharing one end through both steps.
+pub fn connect_addrs_until(addrs: List[str], port_number: int, until: time.Instant) -> Socket ! {
+    invalid,
+    refused,
+    unreachable,
+    timeout,
+    unsupported,
+    io,
+} {
+    Socket { fd: net_connect_addrs_until(addrs, port_number, until.ms)? }
+}
+
+/// Read up to max bytes against until and the socket's armed budget.
+///
+/// One end is captured at entry: the earlier of the absolute Instant
+/// and the armed relative budget. The budget is read, never changed.
+/// A non-stream or forged handle is io first; an expired end is timeout
+/// next, even with bytes ready or max <= 0; otherwise a nonpositive max
+/// returns empty. A short read is normal. No utf8 row applies to bytes.
+/// Rows: closed when the peer finishes, timeout for a fired end, io for
+/// a bad handle or host failure. Never traps. Timeout does not close s.
+///
+/// mut s consumes bytes from the stream. Capability net; refused at
+/// comptime. Delegates to net_read_bytes_until (wolf 0.2.43), checked and
+/// native; lupin 0.1.63 does not resolve it. Use the same end for each
+/// read_bytes_until(mut s, n, end) in a fixed-length read loop.
+pub fn read_bytes_until(mut s: Socket, max: int, until: time.Instant) -> List[byte] ! {closed, timeout, io} {
+    net_read_bytes_until(s.fd, max, until.ms)?
+}
+
+/// Drain data against until and the socket's armed relative budget.
+///
+/// The earlier end is captured once and never renewed; the armed budget
+/// is not changed. Handle validation precedes expiry, and expiry precedes
+/// any send, including for empty data. Rows: closed for a departed peer,
+/// timeout for a fired end, invalid for a wrong-width list (unreachable
+/// from typed List[byte]), io for a bad handle or other host failure.
+/// A fired end remains timeout, never io. Never traps.
+///
+/// Some bytes may have been sent before an error. Success means the
+/// whole list was handed to the host, not that the peer received it.
+/// Timeout does not close s; the caller still owns the socket.
+/// mut s advances the stream. Capability net; refused at comptime.
+/// Delegates to net_write_bytes_until (wolf 0.2.43), checked and native;
+/// lupin 0.1.63 does not resolve it. A caller can pass the same end to
+/// write_bytes_until(mut s, data, end) and its following byte reads.
+pub fn write_bytes_until(mut s: Socket, data: List[byte], until: time.Instant) -> () ! {
+    closed,
+    invalid,
+    timeout,
+    io,
+} {
+    net_write_bytes_until(s.fd, data, until.ms)?
+}
