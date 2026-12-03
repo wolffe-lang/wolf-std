@@ -5929,3 +5929,86 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+# Bounded path witnesses, executable through a legacy baseline adapter first.
+# Configuration/admission entries do not perform signature work.
+
+[tests."x/tls/cert/bounded_admission_precedence.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_aki_ski_hints.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_byte_count_caps.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_cross_signed_root.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_default_profile.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_depth_backtrack.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_depth_boundary.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_depth_nine.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_error_distinction.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_invalid_limits.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_legacy_unchanged.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_link_exhaustion.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_loop_and_revisit.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_rfc_pathlen.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_root_skip.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_seventeen_anchors.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"

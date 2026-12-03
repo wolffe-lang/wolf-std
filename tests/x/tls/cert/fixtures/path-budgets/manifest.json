@@ -1,0 +1,836 @@
+{
+  "certificates": {
+    "a-loop": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "A",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "9910a8b50e06e4fe0801fc8b4cf95afa98beed5999b0a1083684ccfa51b2cb13",
+      "signer": "old",
+      "subject": "A"
+    },
+    "a-short": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "7c9758e2ab6d86c819c3b8f58ef6ac324f2c7fe4304b078e9f251738f48720ae",
+      "signer": "root",
+      "subject": "A"
+    },
+    "b": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "83ac9cbfe8ca4c37623ae6e523fc91574dbcf8b9577ee60679cde5d53d73537c",
+      "signer": "root",
+      "subject": "B"
+    },
+    "bad-signature": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "1295778093ab1252bf3139df8d77333e1a8b6e41ac8be9361d124aa8ce2a5f1a",
+      "signer": "other",
+      "subject": "L"
+    },
+    "branch-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "I",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "880d4c8fe681040dec7fac8997f6ca650512e7af17c8e1ca4a269a25dec245b0",
+      "signer": "old",
+      "subject": "L"
+    },
+    "chain-1m": {
+      "bytes": 1048576,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "aa4581477fc1b44b5ed53f4d3d4f4921aad6a17efd7ef6729b29fe53f00f3737",
+      "signer": "root",
+      "subject": "L"
+    },
+    "chain-1m-plus": {
+      "bytes": 1048577,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "24c641f0ad4574fb4dfa83e1851129fea3cc23ab518aea722b3466faa2746831",
+      "signer": "root",
+      "subject": "L"
+    },
+    "critical-leaf": {
+      "bytes": 296,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "c2ad31d8996babe30cc460995fce83b031eb9af44dca573cdc2a526373c301b6",
+      "signer": "root",
+      "subject": "L"
+    },
+    "cross": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "4dbcaa4bc5431a492fd0a82e1ce501e7f321b286677563de645d55ac130bedbd",
+      "signer": "root",
+      "subject": "X"
+    },
+    "cross-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "X",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "7f1458f743d6033b930ebc8b70a527ae305114aa6922bdd1b58ba57d28ef485c",
+      "signer": "old",
+      "subject": "L"
+    },
+    "d": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "B",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "38000dc9f76d26a99748575ec44c3e1e3f1350505a7308445a49d638d06f0f0b",
+      "signer": "old",
+      "subject": "D"
+    },
+    "depth15-i0": {
+      "bytes": 240,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "19f109870a6a1d62aa4fd80383f5cc058d49dccef10658168e044bc7da9a72dd",
+      "signer": "root",
+      "subject": "D15-0"
+    },
+    "depth15-i1": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-0",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "4fa21af98f534dbf98f776b24c71999c42356ded5bad82c3656a036a37e91910",
+      "signer": "old",
+      "subject": "D15-1"
+    },
+    "depth15-i10": {
+      "bytes": 245,
+      "ca": true,
+      "issuer": "D15-9",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "d72c8525f17462eb261eae8a0e6c7a3e1eb1db1b8d61c1cf8772a84ea02be923",
+      "signer": "old",
+      "subject": "D15-10"
+    },
+    "depth15-i11": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D15-10",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "dcf2c551dbcea3da6e3b7af1d13320a7e12b070d04b50d5810e140d73130c408",
+      "signer": "old",
+      "subject": "D15-11"
+    },
+    "depth15-i12": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D15-11",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "e5bcd846cb30ca189b8e9657fda13d2f99fa03fcf7eb6ebab86e745ae21ebeba",
+      "signer": "old",
+      "subject": "D15-12"
+    },
+    "depth15-i13": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D15-12",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "05f0a4850ffdbf37889cdf1efae2e60f8e7a4097cf46798f0667ec8282f55544",
+      "signer": "old",
+      "subject": "D15-13"
+    },
+    "depth15-i14": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D15-13",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "d658d8ee3a573f44d1252256b8eda6f590e4a4d3304f1b0f914fd82c524e049f",
+      "signer": "old",
+      "subject": "D15-14"
+    },
+    "depth15-i2": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-1",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "5ff362a542bc8c495e1dfa5205f2dbdb707a27baf05de08e4a9759934a780f9d",
+      "signer": "old",
+      "subject": "D15-2"
+    },
+    "depth15-i3": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-2",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "7783c67d7b693d00e8e5a4e961f2d6c2553bac49b888f609c6f229c025e390c0",
+      "signer": "old",
+      "subject": "D15-3"
+    },
+    "depth15-i4": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-3",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "7a9de764f0bd7c481a25ab6c590e863c1636c6e0d729993acff9e5d38cbc6bf8",
+      "signer": "old",
+      "subject": "D15-4"
+    },
+    "depth15-i5": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-4",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "2efbd1cde8fdec80328a96145c207655cd3e71091d341afd75154457759e4330",
+      "signer": "old",
+      "subject": "D15-5"
+    },
+    "depth15-i6": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-5",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "cbadbd8fb7969d7a2237d19238ab6e8468d632b5f0a0d0966c3d1d25fa39f941",
+      "signer": "old",
+      "subject": "D15-6"
+    },
+    "depth15-i7": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-6",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "f5235c2cc22f2fbd83194d706ad1097d8fe35fc690e413ce140e00fad457d3b3",
+      "signer": "old",
+      "subject": "D15-7"
+    },
+    "depth15-i8": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-7",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "27a8fe9b7561a8946538fd5608465f0d4432b17797e2ad2468b90138c5cb8bd9",
+      "signer": "old",
+      "subject": "D15-8"
+    },
+    "depth15-i9": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D15-8",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "6c996074d3a9cea55553e9390f7221e98493458238e8c0bb10502ee1e9970b17",
+      "signer": "old",
+      "subject": "D15-9"
+    },
+    "depth15-leaf": {
+      "bytes": 282,
+      "ca": false,
+      "issuer": "D15-14",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "294eeb785090e1c3b8a594610a90ea5697804c4dee4e6b8d38b69f6b90de43ce",
+      "signer": "old",
+      "subject": "L"
+    },
+    "depth16-i0": {
+      "bytes": 240,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "2b0dd277cd524f206209d7620a1effb7014425b010f758c38d3b48c15b6cb17a",
+      "signer": "root",
+      "subject": "D16-0"
+    },
+    "depth16-i1": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-0",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "35616b422ece1490722d7da79f11d2ca80a2d2a713280a414f75c87929417770",
+      "signer": "old",
+      "subject": "D16-1"
+    },
+    "depth16-i10": {
+      "bytes": 245,
+      "ca": true,
+      "issuer": "D16-9",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "27263b91028468b695dead7e321cc58e04ec212edcacb7b8b263a616a8ac8c41",
+      "signer": "old",
+      "subject": "D16-10"
+    },
+    "depth16-i11": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D16-10",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "5bc26fe06134469d8be78f4bbac317bd08dc6bed67a38b5671a4595918884f70",
+      "signer": "old",
+      "subject": "D16-11"
+    },
+    "depth16-i12": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D16-11",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "e89b85d0c1192cc1733a6af8274e09c3bbd88dfb48b8416d77262103a8a89056",
+      "signer": "old",
+      "subject": "D16-12"
+    },
+    "depth16-i13": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D16-12",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "a52d48617ea370b4c8a7f89393bf2b815d95bb378df3447669d697d2e6515585",
+      "signer": "old",
+      "subject": "D16-13"
+    },
+    "depth16-i14": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D16-13",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "501d4c03200b14a39cab5cfdcd390108fe3b072e9e850d3afee5f72b156f06d7",
+      "signer": "old",
+      "subject": "D16-14"
+    },
+    "depth16-i15": {
+      "bytes": 246,
+      "ca": true,
+      "issuer": "D16-14",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "521012fb48ad07fa1f5d529928a5454dc631d0eee2265de5fc5ba55abcd54175",
+      "signer": "old",
+      "subject": "D16-15"
+    },
+    "depth16-i2": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-1",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "24ba0b44c490296f05411a1945fc5ca46d960729391bf7b3039066be4329bfea",
+      "signer": "old",
+      "subject": "D16-2"
+    },
+    "depth16-i3": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-2",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "626d819b43e56dca7a8b54d8e4f0a14aa51886db11a91458d9185c19456486c7",
+      "signer": "old",
+      "subject": "D16-3"
+    },
+    "depth16-i4": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-3",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "44e20a64576c074d8a6c3e0d06f213db2c7df60c954b47f60e87a37954897a2a",
+      "signer": "old",
+      "subject": "D16-4"
+    },
+    "depth16-i5": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-4",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "3dec08ea419dbaa77d085cc8755f8a54b0275930403104f5146d4e3790d62280",
+      "signer": "old",
+      "subject": "D16-5"
+    },
+    "depth16-i6": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-5",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "f2381a1e7fd3b8d37ed73e0ce1e3a7f5666bc327cadc746a605e702c922f1508",
+      "signer": "old",
+      "subject": "D16-6"
+    },
+    "depth16-i7": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-6",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "ec27cca3fb4457b7dfd076d622b54d981312b1a534b990e0c2b8c3d04a69b4a0",
+      "signer": "old",
+      "subject": "D16-7"
+    },
+    "depth16-i8": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-7",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "f57d2eb1fdfeaad4e3f533e71908747b9f2fe8458967a4f60540b1d7bf0f4a48",
+      "signer": "old",
+      "subject": "D16-8"
+    },
+    "depth16-i9": {
+      "bytes": 244,
+      "ca": true,
+      "issuer": "D16-8",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "40832dc828a273e9deb2a3cb29df4c60a556081ea83ab8eeccbeb8ad63966774",
+      "signer": "old",
+      "subject": "D16-9"
+    },
+    "depth16-leaf": {
+      "bytes": 282,
+      "ca": false,
+      "issuer": "D16-15",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "6081af88e13aac8e1b81a57fb44073a330189c082eaf1e6572406671634e43e9",
+      "signer": "old",
+      "subject": "L"
+    },
+    "depth8-i0": {
+      "bytes": 239,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "307b938406a3c6f810d157de3088eb9f02283d5f4651432b8df79a4e853a2d13",
+      "signer": "root",
+      "subject": "D8-0"
+    },
+    "depth8-i1": {
+      "bytes": 242,
+      "ca": true,
+      "issuer": "D8-0",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "d672599c15ac3d9ca5f12ee5819c9edff7d444b3265c627e4ab6525295356b8b",
+      "signer": "old",
+      "subject": "D8-1"
+    },
+    "depth8-i2": {
+      "bytes": 242,
+      "ca": true,
+      "issuer": "D8-1",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "761c15c31c24e3e24b1f9360446725d534a6fa980be6269f6eb486ff37c6da94",
+      "signer": "old",
+      "subject": "D8-2"
+    },
+    "depth8-i3": {
+      "bytes": 242,
+      "ca": true,
+      "issuer": "D8-2",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "797ada8d68d167fac144cd48dce4b3b24670a8d5957a6da67f47f67674409eb3",
+      "signer": "old",
+      "subject": "D8-3"
+    },
+    "depth8-i4": {
+      "bytes": 242,
+      "ca": true,
+      "issuer": "D8-3",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "89640168950c707a742291ff4551c2efd2efc58ca35a06d7aa471b4c8857b485",
+      "signer": "old",
+      "subject": "D8-4"
+    },
+    "depth8-i5": {
+      "bytes": 242,
+      "ca": true,
+      "issuer": "D8-4",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "a7fe11616f8f15a6026bceecc07d2a85a14a06996ab0c3ede888cc08516223c4",
+      "signer": "old",
+      "subject": "D8-5"
+    },
+    "depth8-i6": {
+      "bytes": 242,
+      "ca": true,
+      "issuer": "D8-5",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "48ce15a6e752ce6595cd6590c7a0e14d2640ff40cc8167481646c50b04dc32b2",
+      "signer": "old",
+      "subject": "D8-6"
+    },
+    "depth8-i7": {
+      "bytes": 242,
+      "ca": true,
+      "issuer": "D8-6",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "9781f9c4ed5db86f9e2fcd68c5cdef6cbde753e0bb912ca1d13f333a480168d1",
+      "signer": "old",
+      "subject": "D8-7"
+    },
+    "depth8-leaf": {
+      "bytes": 280,
+      "ca": false,
+      "issuer": "D8-7",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "9522374c8074b5f9904fbd64d508299e0537cceb33d8e07040db6a8ddd010b1b",
+      "signer": "old",
+      "subject": "L"
+    },
+    "expired": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "2e12064e2ab3d18d437b9bdc593103e7fae604ffd3fbe1e3e8a959cf88a90159",
+      "signer": "root",
+      "subject": "R"
+    },
+    "expired-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "092a9c8afbaf199627bc4cb969a7a78bd990fd4144852a714a3852d722d8d70f",
+      "signer": "root",
+      "subject": "L"
+    },
+    "future-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "18a8a0cf1f7117d3087d4e33f969382e4ee510744a3838e89e361f6237ac1359",
+      "signer": "root",
+      "subject": "L"
+    },
+    "hint-leaf": {
+      "bytes": 310,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "2d7c2a1308bc35096575f9fa6b38ef3863703a77439d0e75cfab98407b243d17",
+      "signer": "root",
+      "subject": "L"
+    },
+    "hint-root": {
+      "bytes": 268,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "b12755ffcc751e6250337aa12c265c92312ef4fa8e2ee1aee74a8ef7ade801df",
+      "signer": "root",
+      "subject": "R"
+    },
+    "hint-wrong": {
+      "bytes": 310,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "1e703ca5fa890a65d19a920026b380dd7a2622359ac2677bb55a8e20fc922f51",
+      "signer": "other",
+      "subject": "L"
+    },
+    "i-deep": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "J",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "330edc66ffa1f6b0a12bd6749d2d551ab2126fe2690546f496e429b2efd5a23c",
+      "signer": "old",
+      "subject": "I"
+    },
+    "i-short": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "98443d066ba09cba9860307e4e7d4507e6ad501cc30253f7be68e7ea0d1a5e03",
+      "signer": "root",
+      "subject": "I"
+    },
+    "j": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "K",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "95429d9157c9518a0528ef50c0e4c278d2140afce79462e2a8ecf6ffe46bc7d7",
+      "signer": "old",
+      "subject": "J"
+    },
+    "k": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "4a1e2bf09ff71c95e4bf32783edb3793565bc6234db8b0b6bad6903845f68793",
+      "signer": "root",
+      "subject": "K"
+    },
+    "leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "2fa866404b0076df3fa9b5d0ef7877d841e0853f26b3e2288696fc84e7938c3e",
+      "signer": "root",
+      "subject": "L"
+    },
+    "loop-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "A",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "5338ad49c80adf8280f16accf18864e0cfa236871c4995b041add3e9384a3103",
+      "signer": "old",
+      "subject": "L"
+    },
+    "nc-leaf": {
+      "bytes": 291,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "6d1522d2aef07810ed7e7361dedfc6b8b63d172fc596170afe0a4c4423c20655",
+      "signer": "root",
+      "subject": "L"
+    },
+    "nc-root": {
+      "bytes": 250,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "78b9dcbf41d45104aa210634a180726709e950ab951158f40345cd2c0e285539",
+      "signer": "root",
+      "subject": "R"
+    },
+    "nonca": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "f5aac52e2495b3015448ee0d666fe01ed1908a5ec24d18c68c47ee775d6815b1",
+      "signer": "root",
+      "subject": "R"
+    },
+    "nonself-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "B",
+      "key": "other",
+      "pathlen": null,
+      "sha256": "ff4588b9371d5333720e2b67ab5397a06592469e4102ae308be4a9d447bda4e5",
+      "signer": "new",
+      "subject": "L"
+    },
+    "nonself-rollover": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "A",
+      "key": "new",
+      "pathlen": null,
+      "sha256": "081c6c34073c191df0f9e1770db0fc3a419f1e851cbc4a16abf9482a0162e082",
+      "signer": "old",
+      "subject": "B"
+    },
+    "old-ca": {
+      "bytes": 239,
+      "ca": true,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": 0,
+      "sha256": "2c51aa89bf4a6d75b949ece4e349bc1cf58fd79f9651650db28622410b7a3d6f",
+      "signer": "root",
+      "subject": "A"
+    },
+    "revisit-i-deep": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "D",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "82d3e626702be89998e785c218cff60a5b9b433a4dbd7d175f26672f4c5914e1",
+      "signer": "old",
+      "subject": "I"
+    },
+    "revisit-i-short": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "B",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "12f0ef41e062acfeb78896dd12dd9331dcbb56c9484a80ca8584a65d9858461f",
+      "signer": "old",
+      "subject": "I"
+    },
+    "revisit-root": {
+      "bytes": 239,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": 2,
+      "sha256": "e9d8c4fe58d9717cd795e7c4a453f033d757e3a9f298ddaa0fce5b875ccbcce9",
+      "signer": "root",
+      "subject": "R"
+    },
+    "roll-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "A",
+      "key": "other",
+      "pathlen": null,
+      "sha256": "64df3d1da89af3836cc9c53448c1f9bb22a56a7d705ab8e5a622c6a1a20694d1",
+      "signer": "new",
+      "subject": "L"
+    },
+    "rollover": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "A",
+      "key": "new",
+      "pathlen": null,
+      "sha256": "b4402ee9b194070cea11d85fbc15ba7f85bfca62185b64e9268830e300a86d66",
+      "signer": "old",
+      "subject": "A"
+    },
+    "root": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "ec3b5dd714e818dcd14699985029aeaa6865a90c8eecfbb4e3caf68fa17f9d8b",
+      "signer": "root",
+      "subject": "R"
+    },
+    "roots-2m": {
+      "bytes": 2097152,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "858e20de6d974b389970ff99d7b6d5585847629cde390055299c67e6204bee16",
+      "signer": "root",
+      "subject": "R"
+    },
+    "roots-2m-plus": {
+      "bytes": 2097153,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "2d828b0835ab66f042d0ad51ace8f3e94caa48a01d57feed653576dd2a0420c6",
+      "signer": "root",
+      "subject": "R"
+    },
+    "unrelated": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "U",
+      "key": "root",
+      "pathlen": null,
+      "sha256": "dd7f741daf97182f425d2d08fe3692570149ab71a53e4aca76b02ca7bdbdfcf6",
+      "signer": "root",
+      "subject": "U"
+    },
+    "unsupported": {
+      "bytes": 262,
+      "ca": true,
+      "issuer": "R",
+      "key": "unsupported-key",
+      "pathlen": null,
+      "sha256": "7180728063e5890e77f67a3b01ae5d3277cc5c676aa1342af5a6d5556d27cb66",
+      "signer": "root",
+      "subject": "R"
+    },
+    "usage-leaf": {
+      "bytes": 277,
+      "ca": false,
+      "issuer": "R",
+      "key": "old",
+      "pathlen": null,
+      "sha256": "11d9b9651fa3a63155351fef8644c4910a35f659a1d0286b2de71a64fc5730cd",
+      "signer": "root",
+      "subject": "L"
+    },
+    "wrong": {
+      "bytes": 236,
+      "ca": true,
+      "issuer": "R",
+      "key": "other",
+      "pathlen": null,
+      "sha256": "144cbdbbe46470a24b4e463a90a2b5da900e1ad35d02402bff01fee248843c1c",
+      "signer": "other",
+      "subject": "R"
+    }
+  },
+  "openssl": "OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)",
+  "recipe": "Own RFC 5280/8410 DER, deterministic public Ed25519 test seeds; OpenSSL pkeyutl signing only"
+}
