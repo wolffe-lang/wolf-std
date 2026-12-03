@@ -1,0 +1,51 @@
+//! check: run(exit=0, stdout="resolve literals: ok")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! Numeric literals and invalid shapes only: no hostname is resolved.
+//! Validation precedes absolute expiry; a valid expired request times out.
+//! Both compiler lanes run; lupin lacks net_resolve and net_resolve_until.
+
+use std.net
+use std.time
+
+fn relative(name: str, ms: int) -> str {
+    let a = net.resolve(name, time.millis(ms)) else |e| match e {
+        invalid => return "invalid",
+        not_found => return "not_found",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    if a.len != 1 { return "length" }
+    a[0]
+}
+
+fn absolute(name: str, until: time.Instant) -> str {
+    let a = net.resolve_until(name, until) else |e| match e {
+        invalid => return "invalid",
+        not_found => return "not_found",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    if a.len != 1 { return "length" }
+    a[0]
+}
+
+fn main() -> !int {
+    if relative("127.0.0.1", 5000) != "127.0.0.1" { return 1 }
+    if relative("0:0:0:0:0:0:0:1", 5000) != "::1" { return 2 }
+    let end = time.deadline_after(time.seconds(5))?
+    if absolute("127.0.0.1", end) != "127.0.0.1" { return 3 }
+    if absolute("::1", end) != "::1" { return 4 }
+    if relative("127.0.0.1", 0) != "invalid" { return 5 }
+    if relative("127.0.0.1", -1) != "invalid" { return 6 }
+    let expired = time.Instant { ms: -1 }
+    for bad in ["", "[::1]", "fe80::1%1", "127.0.0.1:80"] {
+        if relative(bad, 5000) != "invalid" { return 7 }
+        if absolute(bad, expired) != "invalid" { return 8 }
+    }
+    if absolute("127.0.0.1", expired) != "timeout" { return 9 }
+    if absolute("::1", expired) != "timeout" { return 10 }
+    print("resolve literals: ok")
+    0
+}
