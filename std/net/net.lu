@@ -1366,7 +1366,12 @@ pub fn resolve(name: str, within: time.Duration) -> List[str] ! {invalid, not_fo
 /// (wolf 0.2.43), checked and native; unsupported on lupin 0.1.63 at resolve.
 /// A caller uses resolve_until("127.0.0.1", end), where end was constructed
 /// by time.deadline_after in the same process.
-pub fn resolve_until(name: str, until: time.Instant) -> List[str] ! {invalid, not_found, timeout, io} {
+pub fn resolve_until(name: str, until: time.Instant) -> List[str] ! {
+    invalid,
+    not_found,
+    timeout,
+    io,
+} {
     net_resolve_until(name, until.ms)?
 }
 
@@ -1435,7 +1440,11 @@ pub fn connect_addrs_until(addrs: List[str], port_number: int, until: time.Insta
 /// comptime. Delegates to net_read_bytes_until (wolf 0.2.43), checked and
 /// native; lupin 0.1.63 does not resolve it. Use the same end for each
 /// read_bytes_until(mut s, n, end) in a fixed-length read loop.
-pub fn read_bytes_until(mut s: Socket, max: int, until: time.Instant) -> List[byte] ! {closed, timeout, io} {
+pub fn read_bytes_until(mut s: Socket, max: int, until: time.Instant) -> List[byte] ! {
+    closed,
+    timeout,
+    io,
+} {
     net_read_bytes_until(s.fd, max, until.ms)?
 }
 
