@@ -62,13 +62,13 @@ fn main() -> !int {
     if read_kind(mut listener, 1, expired) != "io" { return 11 }
 
     // One short absolute end spans a successful write and the silent read.
-    let shared = time.deadline_after(time.millis(80))?
-    net.write_bytes_until(mut peer, [7 as byte], shared)?
-    let one = net.read_bytes_until(mut cli, 1, shared)?
+    let common_end = time.deadline_after(time.millis(80))?
+    net.write_bytes_until(mut peer, [7 as byte], common_end)?
+    let one = net.read_bytes_until(mut cli, 1, common_end)?
     if one.len != 1 || one[0] != 7 as byte { return 12 }
-    if read_kind(mut cli, 1, shared) != "timeout" { return 13 }
-    if !time.is_expired(shared) { return 14 }
-    if write_kind(mut cli, [1 as byte], shared) != "timeout" { return 15 }
+    if read_kind(mut cli, 1, common_end) != "timeout" { return 13 }
+    if !time.is_expired(common_end) { return 14 }
+    if write_kind(mut cli, [1 as byte], common_end) != "timeout" { return 15 }
 
     // An armed 40 ms budget beats a later absolute end. The next ordinary
     // read must still use that 40 ms budget, not the absolute end.
