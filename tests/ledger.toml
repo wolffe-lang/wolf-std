@@ -6014,3 +6014,28 @@ native = "run"
 lupin = "unsupported"
 wolfc = "unsupported"
 native = "run"
+
+[tests."x/tls/cert/bounded_byte_count_skipped_roots.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_byte_count_duplicate_roots.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_byte_count_chain_bytes.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_byte_count_root_bytes.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."x/tls/cert/bounded_byte_count_small_bytes.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
