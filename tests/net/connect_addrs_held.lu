@@ -5,11 +5,9 @@
 //! A dial the host holds ends inside its budget. The listener's backlog
 //! is 1 and nobody accepts, so after a dial or two the host holds the
 //! next one; `connect_addrs_within` with a 300 ms budget ends it long before
-//! the host's own connect timeout (75 s or more). Linux and macOS end it
-//! with `timeout`, after at least 250 ms. Windows holds none of 16 dials:
-//! its loopback completes each one, backlog or not (measured on the hosted
-//! windows-latest runner), so there every dial answers `ok` inside the
-//! bound. The row asserts what is true everywhere: every dial answers
+//! the host's own connect timeout. A host may complete all sixteen dials,
+//! backlog or not; that measures only the completed-dial bound, not a held
+//! dial. The row asserts the common contract: every dial answers
 //! inside 3 s; the dial that does not connect, if any, ends as `timeout`
 //! or `refused`, never `io`; and a `timeout` never comes before the budget
 //! is nearly spent. Which case the host took is not printed; the
