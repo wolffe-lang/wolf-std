@@ -167,6 +167,30 @@ fn row_legacy_unchanged() -> int {
             "issuer_mismatch",
             "legacy-root-inner-skip",
         )
+    let duplicated = cat(
+        cat(fixture("loop-leaf"), repeat_bytes(fixture("a-loop"), 16)),
+        fixture("a-short"),
+    )
+    e = e +
+        want(
+            old_word(duplicated, fixture("root")),
+            "issuer_mismatch",
+            "legacy-index-identity-spends-work",
+        )
+    e = e +
+        want(
+            word(duplicated, fixture("root"), limits()),
+            "ok",
+            "bounded-DER-identity-removes-active-duplicates",
+        )
+    e = e +
+        want(
+            old_word(fixture("chain-1m-plus"), List[byte]()),
+            "issuer_mismatch",
+            "legacy-no-chain-byte-cap",
+        )
+    e = e +
+        want(old_word(fixture("leaf"), fixture("roots-2m-plus")), "ok", "legacy-no-root-byte-cap")
     let _leaf = cert.validate_chain(
         fixture("leaf"),
         "path.test",

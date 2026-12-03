@@ -146,6 +146,12 @@ fn row_rfc_pathlen() -> int {
             "path_limit",
             "self-issued-still-resource-position",
         )
+    e = e +
+        want(
+            word(cat(fixture("target-ca"), fixture("old-ca")), fixture("root"), limits()),
+            "ok",
+            "target-CA-excluded-from-pathlen",
+        )
     finish("bounded-path-rfc-pathlen", e)
 }
 

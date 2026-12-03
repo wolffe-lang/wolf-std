@@ -83,6 +83,12 @@ for label,target,ca in [('chain-1m',1048576,False),('chain-1m-plus',1048577,Fals
   diff=target-len(data)
   if not diff:break
   pad+=diff
+# CA targets still need leaf usage/SAN checks, but never count as an
+# intermediate beneath their prospective issuer. An identical CA anchor
+# is a separate terminating input, not an on-path peer continuation.
+ca_san=[ext('551d11',seq(tlv(0x82,b'path.test')))]
+cert('target-ca','T','A','new','old',ca=True,usage=b'\x01\x86',extensions=ca_san)
+cert('target-root-ca','R','R','root','root',ca=True,pathlen=0,usage=b'\x01\x86',extensions=ca_san)
 for label,data in certs.items():(r/(label+'.der')).write_bytes(data)
 (r/'manifest.json').write_text(json.dumps({'recipe':'Own RFC 5280/8410 DER, deterministic public Ed25519 test seeds; OpenSSL pkeyutl signing only','openssl':run(['version']).decode().strip(),'certificates':meta},indent=2,sort_keys=True)+'\n')
 for p in r.glob('*.key'):p.unlink()

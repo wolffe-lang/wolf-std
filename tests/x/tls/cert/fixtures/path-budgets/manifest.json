@@ -790,6 +790,26 @@
       "signer": "root",
       "subject": "R"
     },
+    "target-ca": {
+      "bytes": 258,
+      "ca": true,
+      "issuer": "A",
+      "key": "new",
+      "pathlen": null,
+      "sha256": "44fed20aa02f8e90171e853f1abfd7bfaf36455f1db4abb05f2f78397c8f3b20",
+      "signer": "old",
+      "subject": "T"
+    },
+    "target-root-ca": {
+      "bytes": 262,
+      "ca": true,
+      "issuer": "R",
+      "key": "root",
+      "pathlen": 0,
+      "sha256": "286aa3a7a800ea0fda300ba24411485497480b3f2c1ed2acd2b0faf46d3b26a7",
+      "signer": "root",
+      "subject": "R"
+    },
     "unrelated": {
       "bytes": 236,
       "ca": true,

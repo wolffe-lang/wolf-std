@@ -149,6 +149,12 @@ fn row_cross_signed_root() -> int {
             "name_mismatch",
             "ordinary-leaf-checks-still-run",
         )
+    e = e +
+        want(
+            word(fixture("target-root-ca"), fixture("target-root-ca"), limits()),
+            "ok",
+            "identical-CA-anchor-is-not-a-peer-loop",
+        )
     finish("bounded-path-cross-signed-root", e)
 }
 
