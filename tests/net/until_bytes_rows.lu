@@ -1,0 +1,105 @@
+//! check: run(exit=0, stdout="until bytes: ok")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! Absolute ends do not renew between calls. Expiry precedes even a ready
+//! byte and a zero-length read; invalid handles precede expiry. Socket
+//! budgets compose with the absolute end and are never replaced by it.
+//! Loopback only. Lupin lacks the two byte-until builtins.
+
+use std.net
+use std.time
+
+fn read_kind(mut s: net.Socket, n: int, until: time.Instant) -> str {
+    let b = net.read_bytes_until(mut s, n, until) else |e| match e {
+        closed => return "closed",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    if b.len == 0 { "empty" } else { "data" }
+}
+
+fn write_kind(mut s: net.Socket, b: List[byte], until: time.Instant) -> str {
+    net.write_bytes_until(mut s, b, until) else |e| match e {
+        closed => return "closed",
+        invalid => return "invalid",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    "ok"
+}
+
+fn main() -> !int {
+    var srv = net.listen(net.loopback(0))?
+    var cli = net.connect(net.loopback(net.port(srv)?))?
+    var peer = net.accept(mut srv)?
+    net.set_deadline(mut cli, 500)?
+    net.set_deadline(mut peer, 500)?
+    time.sleep(time.millis(10))
+    let expired = time.now()
+    time.sleep(time.millis(2))
+    net.write_bytes(mut cli, [128 as byte])?
+    if read_kind(mut peer, 1, expired) != "timeout" { return 1 }
+    if read_kind(mut peer, 0, expired) != "timeout" { return 2 }
+    let end = time.deadline_after(time.seconds(5))?
+    let first = net.read_bytes_until(mut peer, 1, end)?
+    if first.len != 1 || first[0] != 128 as byte { return 3 }
+    if write_kind(mut cli, [255 as byte], expired) != "timeout" { return 4 }
+    if write_kind(mut cli, List[byte](), expired) != "timeout" { return 5 }
+    if net.wait([peer.fd], 0)?.len != 0 { return 6 }
+    if read_kind(mut peer, 0, end) != "empty" { return 7 }
+    net.write_bytes_until(mut cli, [0 as byte, 255 as byte], end)?
+    var received = List[byte]()
+    while received.len < 2 {
+        let b = net.read_bytes_until(mut peer, 2 - received.len, end)?
+        for v in b { (mut received).push(v) }
+    }
+    if received[0] != 0 as byte || received[1] != 255 as byte { return 8 }
+    var forged = net.Socket { fd: -1 }
+    if read_kind(mut forged, 0, expired) != "io" { return 9 }
+    if write_kind(mut forged, List[byte](), expired) != "io" { return 10 }
+    var listener = net.Socket { fd: srv.fd }
+    if read_kind(mut listener, 1, expired) != "io" { return 11 }
+
+    // One short absolute end spans a successful write and the silent read.
+    let shared = time.deadline_after(time.millis(80))?
+    net.write_bytes_until(mut peer, [7 as byte], shared)?
+    let one = net.read_bytes_until(mut cli, 1, shared)?
+    if one.len != 1 || one[0] != 7 as byte { return 12 }
+    if read_kind(mut cli, 1, shared) != "timeout" { return 13 }
+    if !time.is_expired(shared) { return 14 }
+    if write_kind(mut cli, [1 as byte], shared) != "timeout" { return 15 }
+
+    // An armed 40 ms budget beats a later absolute end. The next ordinary
+    // read must still use that 40 ms budget, not the absolute end.
+    net.set_deadline(mut cli, 40)?
+    let later = time.deadline_after(time.seconds(5))?
+    let before = time.now()
+    if read_kind(mut cli, 1, later) != "timeout" { return 16 }
+    if time.as_millis(time.elapsed(before)) > 2000 { return 17 }
+    let before_plain = time.now()
+    let plain = net.read_bytes(mut cli, 1) else |e| match e {
+        closed => return 18,
+        timeout => List[byte](),
+        io => return 19,
+    }
+    if plain.len != 0 || time.as_millis(time.elapsed(before_plain)) > 2000 { return 20 }
+
+    // Conversely, a short absolute end must not replace a longer armed
+    // budget: an ordinary read afterward still waits for that budget.
+    net.set_deadline(mut cli, 120)?
+    let short = time.deadline_after(time.millis(20))?
+    if read_kind(mut cli, 1, short) != "timeout" { return 21 }
+    let retained = time.now()
+    let none = net.read_bytes(mut cli, 1) else |e| match e {
+        closed => return 22,
+        timeout => List[byte](),
+        io => return 23,
+    }
+    if none.len != 0 || time.as_millis(time.elapsed(retained)) < 100 { return 24 }
+    net.close(take cli)?
+    net.close(take peer)?
+    net.close_listener(take srv)?
+    print("until bytes: ok")
+    0
+}
