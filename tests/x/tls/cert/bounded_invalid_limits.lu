@@ -2,45 +2,29 @@
 //! phase: run
 //! conforms: std.x.tls.cert
 //!
-//! Executable budget/path predictions against the existing entry first.
+//! Bounded budget/path witnesses, executed against the legacy entry first.
 //! Signed fixtures are own RFC 5280/8410 DER; OpenSSL CLI signing only.
 //! No missing-surface compilation failure is behavioral evidence.
 
 use std.hex
 use std.x.tls.cert
 
-// Baseline adapter: the only existing entry has no caller-specified budgets.
-// This adapter applies no new validation policy. Replace its delegation when
-// the additive bounded entry exists; preserve the executable expectations.
-struct Limits {
-    max_peer_certificates: int,
-    max_path_certificates: int,
-    max_root_certificates: int,
-    max_issuer_attempts: int,
-    max_chain_bytes: int,
-    max_roots_bytes: int,
+// The first committed witnesses executed through legacy validate_path.
+// This adapter now exercises the additive bounded surface; old_word below
+// independently retains the exhaustive legacy union as a compile witness.
+fn limits() -> cert.ValidationLimits {
+    cert.validation_limits_default()
 }
 
-fn limits() -> Limits {
-    Limits {
-        max_peer_certificates: 64,
-        max_path_certificates: 16,
-        max_root_certificates: 512,
-        max_issuer_attempts: 64,
-        max_chain_bytes: 1048576,
-        max_roots_bytes: 2097152,
-    }
-}
-
-fn large() -> Limits {
-    Limits {
-        max_peer_certificates: 9223372036854775807,
-        max_path_certificates: 9223372036854775807,
-        max_root_certificates: 9223372036854775807,
-        max_issuer_attempts: 9223372036854775807,
-        max_chain_bytes: 9223372036854775807,
-        max_roots_bytes: 9223372036854775807,
-    }
+fn large() -> cert.ValidationLimits {
+    var l = cert.validation_limits_default()
+    l.max_peer_certificates = 9223372036854775807
+    l.max_path_certificates = 9223372036854775807
+    l.max_root_certificates = 9223372036854775807
+    l.max_issuer_attempts = 9223372036854775807
+    l.max_chain_bytes = 9223372036854775807
+    l.max_roots_bytes = 9223372036854775807
+    l
 }
 
 fn cat(a: List[byte], b: List[byte]) -> List[byte] {
@@ -78,8 +62,30 @@ fn old_word(chain: List[byte], roots: List[byte]) -> str {
     "ok"
 }
 
-fn word(chain: List[byte], roots: List[byte], _limits: Limits) -> str {
-    old_word(chain, roots)
+fn word(chain: List[byte], roots: List[byte], requested: cert.ValidationLimits) -> str {
+    let _leaf = cert.validate_path_bounded(
+        chain,
+        "path.test",
+        roots,
+        now(),
+        requested,
+    ) else |e| match e {
+        invalid => { return "invalid" },
+        path_limit => { return "path_limit" },
+        der => { return "der" },
+        unsupported_alg => { return "unsupported_alg" },
+        bad_signature => { return "bad_signature" },
+        expired => { return "expired" },
+        not_yet_valid => { return "not_yet_valid" },
+        name_mismatch => { return "name_mismatch" },
+        not_ca => { return "not_ca" },
+        issuer_mismatch => { return "issuer_mismatch" },
+        unknown_critical => { return "unknown_critical" },
+        weak_key => { return "weak_key" },
+        bad_usage => { return "bad_usage" },
+        name_constraints => { return "name_constraints" },
+    }
+    "ok"
 }
 
 fn want(actual: str, expected: str, label: str) -> int {
