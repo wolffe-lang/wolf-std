@@ -1,0 +1,70 @@
+//! check: run(exit=0, stdout="address budget: bounded")
+//! phase: run
+//! conforms: std.net, err.row, err.else
+//!
+//! A dial the host holds ends inside its budget. The listener's backlog
+//! is 1 and nobody accepts, so after a dial or two the host holds the
+//! next one; `connect_addrs_within` with a 300 ms budget ends it long before
+//! the host's own connect timeout (75 s or more). Linux and macOS end it
+//! with `timeout`, after at least 250 ms. Windows holds none of 16 dials:
+//! its loopback completes each one, backlog or not (measured on the hosted
+//! windows-latest runner), so there every dial answers `ok` inside the
+//! bound. The row asserts what is true everywhere: every dial answers
+//! inside 3 s; the dial that does not connect, if any, ends as `timeout`
+//! or `refused`, never `io`; and a `timeout` never comes before the budget
+//! is nearly spent. Which case the host took is not printed; the
+//! toolchain's own lane test holds that.
+//!
+//! The dialled sockets are kept so the backlog stays full; the process's
+//! exit closes them. Loopback and port 0 only.
+//!
+//! Two lanes: lupin 0.1.63 does not resolve `net_connect_addrs_within`.
+
+use std.net
+use std.time
+
+fn attempt(addrs: List[str], p: int, mut held: List[net.Socket]) -> str {
+    let s = net.connect_addrs_within(addrs, p, time.millis(300)) else |e| match e {
+        invalid => return "invalid",
+        refused => return "refused",
+        unreachable => return "unreachable",
+        unsupported => return "unsupported",
+        timeout => return "timeout",
+        io => return "io",
+    }
+    (mut held).push(s)
+    "ok"
+}
+
+fn main() -> !int {
+    var opts = net.listen_opts()
+    opts.backlog = 1
+    var srv = net.listen_with(net.loopback(0), opts)?
+    let p = net.port(srv)?
+    let addrs = ["127.0.0.1", "127.0.0.1"]
+    var held = List[net.Socket]()
+    var outcome = "ok"
+    var spent = 0
+    var slowest = 0
+    var k = 0
+    while k < 16 && outcome == "ok" {
+        let t0 = time.now()
+        outcome = attempt(addrs, p, mut held)
+        spent = time.as_millis(time.elapsed(t0))
+        if spent > slowest {
+            slowest = spent
+        }
+        k += 1
+    }
+    let never_held = outcome == "ok"
+    let ended = outcome == "timeout" || outcome == "refused"
+    let early = outcome == "timeout" && spent < 250
+    let verdict = if slowest < 3000 && (never_held || ended && !early) {
+        "bounded"
+    } else {
+        "unbounded {outcome} {spent}"
+    }
+    print("address budget: {verdict}")
+    net.close_listener(take srv)?
+    0
+}
