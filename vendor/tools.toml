@@ -1744,7 +1744,10 @@ pin = "5f1f1c949582f53121e4047bc83c86f23ff72240"
 #   x86_64-unknown-linux-gnu
 #     `cf00e296959282c1afc1902909dc5c5898da9773aa23b7f90a5dfbe7be87b964`
 # (`_wolf` is still `a368c8ec…`.)
-version = "0.2.42"
+# Wolf 0.2.43, tag 4d7602bf: six bounded network builtins and unreachable.
+# macOS arm64 archive SHA256:
+# 225949d0c7c5abc657429415a1c04424ff43ca990aa57686a0e224eac71205a4
+version = "0.2.43"
 # sc48 BUMP: a7f517e (v0.2.12) -> 30731a6 (v0.2.14), TWO releases —
 # s157/s158 (0.2.13, "the literals and the papercuts III") and s159/s160
 # (0.2.14, "the string runtime and the papercuts IV"). The data pin was
@@ -3306,4 +3309,4 @@ version = "0.2.42"
 # pin = "9da7bdcf2aea9adf48df6570bedc58e16e9ef853"  (superseded, sc69-sc71 era — the v0.2.34-tag pin)
 # pin = "cf0c13d38479f444b69bb8356ad5709d07eff323"  (superseded, sc72/sc74 era — the v0.2.35-tag pin)
 # pin = "5adf3d91f75b3545ff8d38e5b6693b0b9f367a05"  (superseded, sc75-sc80 era — the v0.2.36-tag pin)
-pin = "95e4053fc4cb818e18454057bc5557f75d5571c3"
+pin = "4d7602bf6003d65ed6550426b57dccb617d697f2"
