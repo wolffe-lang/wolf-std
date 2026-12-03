@@ -39,8 +39,17 @@ without notice.
 Every function names the capability it reaches and records which
 execution rungs run it.
 
-The library is pre-alpha, with the compiler. The newest addition is an
-operation's end: `std.time.deadline_after` makes one monotonic end that a
+The library is pre-alpha, with the compiler. The newest addition is
+opt-in bounded certificate-path validation in `std.x.tls.cert`:
+`validate_path_bounded` takes factory-created `ValidationLimits` with
+separate input-count, byte, active-path and global link-work budgets.
+`path_limit` distinguishes a refused budget from an ordinary certificate
+refusal. Existing certificate validation and TLS client calls keep their
+behavior and error vocabulary. The six factory values remain provisional
+pending trust-bundle and native resource qualification; they are not a
+memory ceiling or a CPU deadline.
+
+Before it, an operation's end: `std.time.deadline_after` makes one monotonic end that a
 caller carries unchanged through every step, read back by `remaining` and
 `is_expired`, and `std.net.connect_within` dials with one budget over
 every address (the name lookup before it is not bounded). Before it, the
@@ -129,7 +138,7 @@ compiles, links and runs it.
 
 The three refuse different shapes of program, so each test records
 what each rung achieved. `tests/ledger.toml` holds those records for
-all 708 tests. A test that passes deeper than its ledger entry claims
+all 729 tests. A test that passes deeper than its ledger entry claims
 fails CI, the same as one that passes shallower, so the ledger has to
 be kept accurate in both directions.
 
