@@ -67,7 +67,10 @@ fn main() -> !int {
     // quickly a particular host refuses a connection.
     time.sleep(time.remaining(end))
     if !time.is_expired(end) { return 15 }
-    let refusal = absolute(["::1", "127.0.0.1"], p, end)
+    // This independent refusal case owns a new end. It must not borrow
+    // the end that earlier dial cases have already spent.
+    let refusal_end = time.deadline_after(time.seconds(5))?
+    let refusal = absolute(["::1", "127.0.0.1"], p, refusal_end)
     if refusal != "refused" {
         print("absolute refusal: {refusal}; original end expired: {time.is_expired(end)}")
         return 14
