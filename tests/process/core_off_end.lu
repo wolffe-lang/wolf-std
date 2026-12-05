@@ -7,7 +7,7 @@
 //! by `signal.segment_fault()` (`process.exit_signal`); the parent's
 //! `wait_status_core` reads the end as `-N`, an end by that signal with
 //! NO core, on every host and every core pattern. Without the call the
-//! answer is the host's: under kasumi's pattern, which pipes cores to
+//! answer is the host's: under the Linux build host's pattern, which pipes cores to
 //! `systemd-coredump`, a container with `--ulimit core=0:0` still reads
 //! `-(256 + 11)` (the limit is not enforced for a piped dump, core(5);
 //! s253 measured `-267` as born, `-267` after `set_core_limit(0, 0)`,
