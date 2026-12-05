@@ -1010,7 +1010,7 @@ wolfc = "run"
 native = "run"
 
 [tests."map/get_many.lu"]
-# lupin 0.1.58, hasu, identical 12 GiB/60s caps: base 60.039/60.037s
+# lupin 0.1.58, a second Linux host, identical 12 GiB/60s caps: base 60.039/60.037s
 # (both censored); head 59.328s exit(0), then 60.003s censored. The 1k
 # companion runs below; no relative 10k timing claim follows from censoring.
 lupin = "slow"
@@ -1033,7 +1033,7 @@ wolfc = "run"  # sc44 pin bump (c9237c1)
 native = "run"  # sc49: `unsupported` -> `run` — std.cmp's Ordering impls are nested matches now (wolf-std#31 option 3), so the product-pattern decline (deep trees) @8506..8510 is gone
 
 [tests."map/remove_many.lu"]
-lupin = "run"  # sc52 (B117): 1.3 s on kasumi through the language's `m.remove(k)`; trunk's pairs() rebuild answered `did not terminate within 50000000 evaluation steps` after 191 s (F-0139)
+lupin = "run"  # sc52 (B117): 1.3 s on the Linux build host through the language's `m.remove(k)`; trunk's pairs() rebuild answered `did not terminate within 50000000 evaluation steps` after 191 s (F-0139)
 wolfc = "run"  # sc52 (B117): trunk's rebuild answered `step budget exhausted` (F-0139)
 native = "run"  # sc52 (B117)
 
@@ -1229,7 +1229,7 @@ native = "run"  # sc08 pin bump (13b811f)
 # take char and compare against char literals, from_code answers char,
 # utf8_len is total. lupin + wolfc re-measured over the retyped files at
 # the sc25 pins (0.1.15/is26 + wolf @ a900b8c); the native column is
-# CARRIED, not re-measured — the lane is dark on nomad-1 until s59-apple
+# CARRIED, not re-measured — the lane is dark on the macOS arm64 host until s59-apple
 # — on the strength of sc24's behavioral verification that the whole
 # s121 char surface (literals, escapes, order, casts) executes on both
 # wolf rungs. s59-apple's arrival owes these rows their first native
@@ -2913,17 +2913,17 @@ wolfc = "unsupported"
 native = "run"
 
 [tests."x/crypto/curve25519/wycheproof_x25519_shared_p3.lu"]
-lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, nomad-1/arm64): the 50M-step refusal arrives 19.7s idle — the sc24 "neither inside 70s" was the sc24 rig's wall clock, not this program's depth; the budget is the machine-independent word and it now lands well inside the ceiling
+lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, the macOS arm64 host): the 50M-step refusal arrives 19.7s idle — the sc24 "neither inside 70s" was the sc24 rig's wall clock, not this program's depth; the budget is the machine-independent word and it now lands well inside the ceiling
 wolfc = "unsupported"
 native = "run"
 
 [tests."x/crypto/curve25519/wycheproof_x25519_shared_p4.lu"]
-lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, nomad-1/arm64): the 50M-step refusal arrives 19.3s idle — see p3's comment; slow -> the machine's own word
+lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, the macOS arm64 host): the 50M-step refusal arrives 19.3s idle — see p3's comment; slow -> the machine's own word
 wolfc = "unsupported"
 native = "run"
 
 [tests."x/crypto/curve25519/wycheproof_x25519_shared_p5.lu"]
-lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, nomad-1/arm64): the 50M-step refusal arrives 19.6s idle — see p3's comment; slow -> the machine's own word
+lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, the macOS arm64 host): the 50M-step refusal arrives 19.6s idle — see p3's comment; slow -> the machine's own word
 wolfc = "unsupported"
 native = "run"
 
@@ -3106,7 +3106,7 @@ native = "run"
 # The documented limit: two mixed-order keys (TEST 1's A plus a point of
 # order 2, then 8) that both functions accept, since [8]A' is not the
 # identity. Four full verifications: lupin runs them inside its budget
-# (~15 s idle on kasumi); the checked tier exhausts its step budget.
+# (~15 s idle on the Linux build host); the checked tier exhausts its step budget.
 
 [tests."x/crypto/curve25519/ed25519_strict_mixed_order.lu"]
 lupin = "run"
@@ -3585,7 +3585,7 @@ wolfc = "unsupported"
 native = "run"
 
 [tests."x/crypto/p256/cavp_siggen_p256.lu"]
-lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, nomad-1/arm64): the 50M-step refusal arrives 20.4s idle — the sc24 straddle was that rig's wall clock; the budget refusal is the row's honest word here
+lupin = "unsupported"  # sc25 re-measure (lupin 0.1.15, the macOS arm64 host): the 50M-step refusal arrives 20.4s idle — the sc24 straddle was that rig's wall clock; the budget refusal is the row's honest word here
 wolfc = "unsupported"
 native = "run"
 
@@ -3718,7 +3718,7 @@ native = "run"
 # a900b8c, which is the data pin AND the wolf binary's sha, so all
 # three pins name one wolf-lang commit for the first time. The wolf
 # binary does not move (nothing in the release notes forces it). Built
-# on nomad-1 (macOS arm64) from the release TAG v0.1.15 per D57; the
+# on the macOS arm64 host from the release TAG v0.1.15 per D57; the
 # native lane is DARK on this host (libwolf_rt.a parked until
 # s59-apple), so native columns are NOT re-measured this sprint — they
 # keep their recorded linux-lane values throughout.
@@ -3785,7 +3785,7 @@ native = "run"
 lupin = "run"
 # sc59: the checked column moves `unsupported` -> `run`. Since wolf
 # 0.2.28 the checked machine runs tasks (s226, ruling #63; C1 retired),
-# so the proc that IS D68's containment executes there. The record (kasumi,
+# so the proc that IS D68's containment executes there. The record (the Linux build host,
 # the published 0.2.28 archive, `conform-run --json --checked`, the pin
 # commit's tree): `exit(0)`, stdout `roomy true | breached true | reclaimed
 # true | zero_cap true`, sha256 `05c2dc7a…`, the same digest native and
@@ -4075,7 +4075,7 @@ native = "run"
 # and native until a pin carried s215 (the compiler type-checks every
 # body of a module a program uses). sc57's pin (wolf 0.2.26 / lupin
 # 0.1.49) carries it: every word below was observed as written on linux
-# (kasumi) and on CI's three hosts before this comment moved, with one
+# (the Linux build host) and on CI's three hosts before this comment moved, with one
 # windows cell added (close_fd_row, below).
 [tests."process/pipe_round_trip.lu"]
 lupin = "run"
@@ -4148,9 +4148,9 @@ native = "run"
 # s218 (wolf-lang#625, #626): std.fs stat, lstat, answered, read_link and
 # entries over the four s218 builtins. At the 0.2.26 / 0.1.49 pin they
 # could not resolve. sc58's pin (wolf 0.2.27 / lupin 0.1.50) carries
-# them: every word below was observed as written on linux (kasumi) and
+# them: every word below was observed as written on linux (the Linux build host) and
 # on CI's three hosts (run 38111886126) before this comment moved;
-# release answers as native on both rows (kasumi).
+# release answers as native on both rows (the Linux build host).
 [tests."fs/stat_record.lu"]
 lupin = "run"
 wolfc = "run"
@@ -4165,7 +4165,7 @@ native = "run"
 # construction until a pin carried wolf-lang s225's builtins (E0301 on
 # the compilers, `unsupported` on lupin 0.1.49). sc58's pin (wolf 0.2.27
 # / lupin 0.1.50) carries them and lupin's mirror: every word below was
-# observed as written on linux (kasumi) and on CI's three hosts (run
+# observed as written on linux (the Linux build host) and on CI's three hosts (run
 # 38111886126) before this comment moved. On windows a well-formed exec
 # is `unsupported`, and exec_rows holds only shapes, which are `invalid`
 # there on all three lanes.
@@ -4190,7 +4190,7 @@ native = "run"
 # lupin 0.1.50) carries them; lupin's mirror serves the poll and the
 # dispositions' shape rows, the job spawn, pid and status, and refuses
 # the terminal calls by name (term/rows reaches only the pure half).
-# Every word below was observed as written on linux (kasumi) and on CI's
+# Every word below was observed as written on linux (the Linux build host) and on CI's
 # three hosts (run 38111886126) before this comment moved: on windows
 # the shape rows are refused before the host on all three lanes.
 [tests."signal/rows.lu"]
@@ -4227,7 +4227,7 @@ native = "run"
 # construction until a pin carried wolf-lang s230's builtins (E0301 on
 # the compilers, `does not resolve` on lupin). sc59's pin (wolf 0.2.28 /
 # lupin 0.1.51) carries them and lupin's mirror: every word below was
-# observed as written on linux (kasumi, hasu) and on CI's three hosts
+# observed as written on linux (the Linux build host, a second Linux host) and on CI's three hosts
 # (run 38221365650) before this comment moved. lupin serves the seven fs
 # calls and declines `os_umask` by name on every host (no host call for
 # it without `unsafe`); on windows each row answers the word below on
@@ -4257,7 +4257,7 @@ native = "run"
 # D33 one level down at the builtin, as `env/comptime_refuses_unset.lu`
 # is: `os_umask` (the `env` reason, with `env_set`, `env_unset` and
 # `os_chdir`) and `fs_set_mode` (the filesystem's). Each is
-# `fail(E0701)` on the checked, native and release machines (kasumi,
+# `fail(E0701)` on the checked, native and release machines (the Linux build host,
 # wolf 0.2.28); lupin has no comptime tier and says so by name.
 [tests."env/comptime_refuses_umask.lu"]
 lupin = "unsupported"
@@ -4275,7 +4275,7 @@ native = "run"
 # (`env/umask_swap.lu` above). This row sets a link's own mtime through
 # `fs.set_link_times` and reads it back with `fs.lstat`; where the host
 # makes no unprivileged link (windows) it sets the file's own, which is
-# the same call there. Observed on kasumi: `run` on checked, native and
+# the same call there. Observed on the Linux build host: `run` on checked, native and
 # release with one stdout; lupin's record `unsupported`, naming
 # `fs_set_times(…, false)`.
 #
@@ -4295,7 +4295,7 @@ native = "run"
 # sc60 (wolf 0.2.29 / lupin 0.1.52, s232's surface; ruling #70). The
 # twenty listenable meanings at their published bits
 # (`[os.signal.set]`, `[os.signal.set.stable]`): pure, so every lane
-# runs it. Observed as written on kasumi on lupin, the checked machine,
+# runs it. Observed as written on the Linux build host on lupin, the checked machine,
 # native and release (one stdout) before this row was added.
 [tests."signal/meanings.lu"]
 lupin = "run"
@@ -4303,7 +4303,7 @@ wolfc = "run"
 native = "run"
 
 # sc60: std's wrappers over s232's builtins (spellings proposed in the
-# PR, rulings owed there). Every word below was observed on kasumi
+# PR, rulings owed there). Every word below was observed on the Linux build host
 # (wolf 0.2.29 / lupin 0.1.52) on lupin, the checked machine, native and
 # release before its row was added, and again under `taskset -c 0-3`;
 # then on CI's three hosts (run 38334811882) as written.
@@ -4848,7 +4848,7 @@ wolfc = "run"
 native = "run"
 
 [tests."time/local_format_rows.lu"]
-lupin = "run"  # sc75 pin bump (lupin 0.1.58): 0.1.57 resolves a declared return mark before a module function of the same name, so `format`'s mark no longer resolves to the function on the error paths (sc70's unsupported); measured, hasu block B gate g0 at f7c1180
+lupin = "run"  # sc75 pin bump (lupin 0.1.58): 0.1.57 resolves a declared return mark before a module function of the same name, so `format`'s mark no longer resolves to the function on the error paths (sc70's unsupported); measured, a second Linux host block B gate g0 at f7c1180
 wolfc = "run"
 native = "run"
 
@@ -5030,7 +5030,7 @@ native = "run"
 # `fs/read_into_rows.lu`: a read into a caller's list, 1,500 of them with
 # the live total flat, its rows, inside a caller's region block.
 [tests."fs/read_into_rows.lu"]
-lupin = "run"  # sc75 pin bump (lupin 0.1.58): 0.1.57's 0.2.35 mirror resolves `List.reset` (wolf-interp#289); measured, hasu block B gate g0 at f7c1180
+lupin = "run"  # sc75 pin bump (lupin 0.1.58): 0.1.57's 0.2.35 mirror resolves `List.reset` (wolf-interp#289); measured, a second Linux host block B gate g0 at f7c1180
 wolfc = "run"
 native = "run"
 
@@ -5275,7 +5275,7 @@ native = "run"
 # `strbuf/build_bounded.lu`: 8 MiB in 64-byte lines, inside a 64 MiB cap
 # and then at the top of `main` under a two-second clock. RED at trunk on
 # every machine: the `str`-backed builder breaches the cap
-# (`trap(alloc-contract)`; sc75's red, hasu block B). The checked
+# (`trap(alloc-contract)`; sc75's red, a second Linux host block B). The checked
 # machine's budgets refuse 8 Mi pushes; lupin's tree-walk passes 300 s.
 [tests."strbuf/build_bounded.lu"]
 lupin = "slow"
