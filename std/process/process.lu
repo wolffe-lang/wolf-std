@@ -1703,7 +1703,7 @@ pub struct Fork {
 /// as on windows. Never traps. lupin 0.1.56 refuses the call by name on
 /// unix (std has no fork) and answers windows' `unsupported` (0.1.55 did
 /// not resolve it, wolf-interp#269). The cost, measured upstream: 1,000 forks that end
-/// at once and are waited for take 0.119 s on kasumi (dash's `x=$(true)`
+/// at once and are waited for take 0.119 s on the Linux build host (dash's `x=$(true)`
 /// 0.083 s).
 ///
 /// Capability `Exec`; refused at comptime (D33). Delegates to `os_fork`.
