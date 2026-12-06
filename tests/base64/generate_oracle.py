@@ -1,5 +1,7 @@
 """Refresh fixed RFC 4648 vectors using Python's base64 as a black box."""
 import base64
+import os
+import subprocess
 from pathlib import Path
 import sys
 
@@ -11,7 +13,10 @@ for index, n in enumerate([0,1,2,3,4,5,6,7,8,63,64,65,255,256,257,258]):
     url = base64.urlsafe_b64encode(data).decode('ascii').rstrip('=')
     lines.extend(['    {', '        var input = List[byte]()', f'        for i in 0..{n} {{ (mut input).push(((i * 73 + 19) % 256) as byte) }}', f'        if base64.encode(input) != "{std}" {{ return {index*4+1} }}', f'        if base64.url_encode(input) != "{url}" {{ return {index*4+2} }}', f'        if same(base64.decode("{std}") else copy empty, input) == false {{ return {index*4+3} }}', f'        if same(base64.url_decode("{url}") else copy empty, input) == false {{ return {index*4+4} }}', '    }'])
 lines.extend(['    0', '}', ''])
-expected = '\n'.join(lines)
+expected = subprocess.run(
+    [os.environ['WOLF_BIN'], 'fmt', '-'], input='\n'.join(lines),
+    text=True, capture_output=True, check=True,
+).stdout
 if '--check' in sys.argv:
     if path.read_text() != expected:
         raise SystemExit('base64 Python oracle vectors are stale')
