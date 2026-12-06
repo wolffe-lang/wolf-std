@@ -18,7 +18,7 @@
 //! these files, and this module does not pretend otherwise — the next
 //! paragraph says exactly what that costs.
 //!
-//! **What the two files cannot see** (wolf-std#68, ruling #99 R2: the
+//! **What the two files cannot see** (wolf-std#68: the
 //! limit is documented, and the fix is a builtin, not a better reader).
 //! macOS keeps every ordinary user — every account System Settings
 //! makes — and every local user's group memberships in its directory
@@ -32,7 +32,7 @@
 //! answers `none`, `users` and `groups` leave it out, and `groups_of`
 //! gives the primary id it was handed and nothing more — so `id NAME`,
 //! `whoami`, `chown user:group`, `chgrp` and `groups` written over this
-//! module say "no such user" where the host's own tools answer. bu24
+//! module say "no such user" where the host's own tools answer. boreutils#33
 //! measured it: 30 name-printing cases skip on CI's macOS runner, whose
 //! own account is the directory service's, and
 //! `tests/os/users/directory_accounts.lu` holds it as a row there: the
@@ -77,7 +77,7 @@
 //! is every host call's "leave this one alone") and a line carrying it
 //! is malformed.
 //!
-//! **Errors are rows, never traps** (D30, §2). Two tags:
+//! **Errors are rows, never traps** (§2). Two tags:
 //!
 //! - `parse` — one line is not a user (or a group) line: `parse_user`,
 //!   `parse_group`.

@@ -4,7 +4,7 @@
 //! Stability tier: core.
 //!
 //! `local`, `local_in` and `offset_at` read the host zone database:
-//! capabilities `Fs` and `Env`, refused at comptime (D33) for determinism
+//! capabilities `Fs` and `Env`, refused at comptime for determinism
 //! and confinement. A file read is the capability, not calendar arithmetic.
 //! `to_unix` and `format` are pure, comptime-safe (cross-module CTFE is
 //! still F-0051); they observe neither a clock, a file nor the environment.
@@ -26,7 +26,7 @@
 //! syntax and retain the `io` row for file failures.
 //!
 //! The Gregorian arithmetic and POSIX/TZif design are ported from the
-//! maintainer's aspen `src/clock/clock.lu`, commit 476edee3bb0ddbf2afef0681ec74fdd211d4d3da,
+//! author's aspen `src/clock/clock.lu`, commit 476edee3bb0ddbf2afef0681ec74fdd211d4d3da,
 //! lines 19–405, 407–666; validation and rows are std's. RFC 8536 §§3.1–3.3
 //! and POSIX TZ/strftime specify the input. No foreign implementation's
 //! source was read. Lord Howe's DST is 1800 seconds: no one-hour correction
@@ -754,7 +754,7 @@ fn tz_local(z: Zone, unix_s: int) -> Local {
 /// An empty setting is UTC. Rows: `zone` for missing or invalid zone
 /// data; `io` for a refused/failed host access or
 /// unreadable environment value. Capability `Fs`/`Env`, refused at
-/// comptime (D33, determinism and confinement). Arithmetic overflow traps
+/// comptime (determinism and confinement). Arithmetic overflow traps
 /// `overflow` (X3) for an extreme second plus offset outside int.
 ///
 /// ```wolf-doc-example
@@ -783,7 +783,7 @@ pub fn local(unix_s: int) -> Local ! {zone, io} {
 /// name outside ASCII letters, digits, `_ . + -` and `/`. Complete bare
 /// POSIX rules are parsed first. Colon/absolute paths are explicit host
 /// file operations; drive-absolute paths are recognized before name
-/// validation. `io` reports host access failure. Capability `Fs`/`Env`, refused at comptime (D33, determinism and
+/// validation. `io` reports host access failure. Capability `Fs`/`Env`, refused at comptime (determinism and
 /// confinement). Extreme arithmetic traps `overflow` (X3).
 ///
 /// ```wolf-doc-example
@@ -800,7 +800,7 @@ pub fn local_in(zone: str, unix_s: int) -> Local ! {zone, io} {
 /// Leap-aware files interpret the input as UNIX leap time.
 /// Rows: `zone` for missing/malformed zone data; `io` for host access
 /// failure. Same zone spellings as `local_in`. Capability `Fs`/`Env`,
-/// refused at comptime (D33, determinism and confinement); extreme
+/// refused at comptime (determinism and confinement); extreme
 /// POSIX-rule arithmetic traps `overflow` (X3).
 ///
 /// ```wolf-doc-example

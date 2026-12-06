@@ -5,36 +5,36 @@
 //! The nine-function historical account below predates is_equal_fixed_work;
 //! that helper adds no timing certificate to the original byte operations.
 //!
-//! **This module had no code for five sprints, s37 gave it a producer, and
-//! s81 closed the circle.** `str.bytes()` produces the byte view
-//! (`List[byte]` since sc35 — one octet per element, and the TYPE says
+//! **This module had no code for five changes, wolf-lang `01ab40c` gave it a producer, and
+//! wolf-lang `e794ea7` closed the circle.** `str.bytes()` produces the byte view
+//! (`List[byte]` since `b0df3f3` — one octet per element, and the TYPE says
 //! 0..255 now) on all three lanes, and `str_from_utf8` — the prelude's
-//! validating way back, landed at s81
+//! validating way back, landed at wolf-lang `e794ea7`
 //! (wolf-lang#58, F-0057 CLOSED) — is what `to_str` delegates to. **All
 //! nine reviewed functions are code now**; the module has no contract left.
 //! `is_utf8` keeps its job, because the question "are these bytes text?"
 //! has a boolean answer a caller may want without the text.
 //!
-//! **`to_str` had unequal lanes for exactly one sprint, and it has three
+//! **`to_str` had unequal lanes for exactly one change, and it has three
 //! now.** `str_from_utf8` is PURE (no I13 capability, no sandbox category —
 //! the second such family after `json_*`) and executed on the compiler rungs
-//! alone at sc13, where lupin 0.1.11 answered
+//! alone at `aad9939`, where lupin 0.1.11 answered
 //! `unsupported: `str_from_utf8` does not resolve` — the generic unknown-name
 //! refusal rather than a reasoned decline, which is why it was filed as drift
 //! (F-0075). **lupin 0.1.12 resolves it and the finding is CLOSED**,
-//! re-measured with its own reproducer at the sc14 pin, so all nine functions
+//! re-measured with its own reproducer at the `1448604` pin, so all nine functions
 //! here are three-lane and the module has neither a contract nor an unequal
 //! row left.
 //!
 //! **THE ARGUMENT POSITION IS A LEND NOW, AND EIGHT OF THESE NINE
-//! FUNCTIONS STOP COPYING** (s89, wolf-lang#86, F-0072 CLOSED — the ask
-//! this header carried for two sprints, answered in the shape it asked
-//! for). s77 made `s.bytes()` the receiver's own `{ptr, len}` wherever the
+//! FUNCTIONS STOP COPYING** (wolf-lang `17cadba`, wolf-lang#86, F-0072 CLOSED — the ask
+//! this header carried for two changes, answered in the shape it asked
+//! for). wolf-lang#80 made `s.bytes()` the receiver's own `{ptr, len}` wherever the
 //! call was CONSUMED (`for b in s.bytes()`, `s.bytes().len`) and
 //! materialized it everywhere else — including in an ARGUMENT, which is
 //! how every function here receives its bytes, so `bytes.len(s.bytes())`
 //! took a heap copy of `s` for a length it was going to read in place.
-//! s89 is the region checker's argument one scale down: a view handed to a
+//! wolf-lang `17cadba` is the region checker's argument one scale down: a view handed to a
 //! callee is LENT for the call, the callee may read it, and it may not
 //! outlive the call. So write `bytes.find(s.bytes(), needle)` and the view
 //! crosses without a copy.
@@ -42,7 +42,7 @@
 //! Three consequences worth knowing before writing against it.
 //!
 //! - **The verdict is the CALLEE's, and it is decided from its body.** A
-//!   parameter every one of whose uses is one of s77's read positions (or a
+//!   parameter every one of whose uses is one of wolf-lang#80's read positions (or a
 //!   re-lend into another lendable parameter) is lendable; anything the
 //!   analysis has not proved materializes exactly as before, which is never
 //!   wrong and only slower. Eight of the nine below are lendable and
@@ -50,7 +50,7 @@
 //!   builtin consumer materializes. That is upstream's measurement
 //!   (`wolf_mem`'s `byteview` suite, `a_builtin_consumer_materializes`),
 //!   cited here rather than restated, because no lane in this repository
-//!   can observe an allocation (§9's sc12 rule).
+//!   can observe an allocation (§9's `7175949` rule).
 //! - **A lend that would outlive its call is REFUSED, not quietly copied**
 //!   — `E1015`, with the one-word fix in the diagnostic: bind the bytes
 //!   first (`let bs = s.bytes()` materializes) and the bound list is an
@@ -61,7 +61,7 @@
 //!   function that RETURNS a list must own it, so the copy is the price of
 //!   having a VALUE rather than a walk — and a caller who only wants to walk
 //!   should write `for b in s.bytes()` or call `std.str`'s walks, which do.
-//!   The `Bytes` type this header has wanted since sc05 is still the thing
+//!   The `Bytes` type this header has wanted since `77bb253` is still the thing
 //!   that would make the interim currency real; the lend is what made the
 //!   interim stop costing a copy per call.
 //!
@@ -70,13 +70,13 @@
 //! was handed) rather than bytes it is walking through once. A one-pass
 //! walk over a string's bytes belongs in `std.str` and is written there.
 //!
-//! **THE TYPE IS `List[byte]`, AND THE INTERIM IS OVER (sc35).** For nine
-//! sprints this header carried a recorded interim — the currency was
+//! **THE TYPE IS `List[byte]`, AND THE INTERIM IS OVER (`b0df3f3`).** For nine
+//! changes this header carried a recorded interim — the currency was
 //! `List[int]`, one element per byte, and the ELEMENT CONTRACT (0..255)
 //! was a promise the library made and the type could not keep. Both
-//! halves of the wait have landed. D72 / s135 gave the language
+//! halves of the wait have landed. wolf-lang#229 gave the language
 //! `[type.byte]` — an 8-bit unsigned octet whose `List[byte]` strides by
-//! 1 — and s136 (wolf-lang#231) moved the eight byte BUILTINS to it, which
+//! 1 — and wolf-lang#236 (wolf-lang#231) moved the eight byte BUILTINS to it, which
 //! is the half that decided whether this module could spend the type.
 //! **So every signature below is the rename this header promised, and
 //! nothing else moved**: `from_str` is still `s.bytes()`, `to_str` is
@@ -89,8 +89,8 @@
 //! `std.fs.read_bytes` charges **65,584 native and 65,536 checked**,
 //! where the same read as `List[int]` charged 1,048,560 and 1,048,576.
 //! **16.0x -> 1.00x native, 16.0x -> 1.00x checked.** The native number
-//! is not the 2.0x sc34 predicted for a byte buffer, and the reason is
-//! s136's: a PRODUCER mints its list at exact capacity through one
+//! is not the 2.0x `e01bddd` predicted for a byte buffer, and the reason is
+//! wolf-lang#236's: a PRODUCER mints its list at exact capacity through one
 //! memcpy, so it pays no push-growth history at all — the 48 is one list
 //! header. The 2.0x is still what a list this module GROWS by `push`
 //! costs, and that residue is `[mem.region.account.1]`'s, not the
@@ -130,30 +130,30 @@
 //! **What byte-land buys, in one line each.** `ends_with` is trivial here
 //! and needed the boundary primitive over `str`; `slice` can never split a
 //! code point because there are no code points here; `at` is legal
-//! indexing where `s[i]` is refused for `str` (D25 licenses exactly this).
+//! indexing where `s[i]` is refused for `str` (the byte-offset rule licenses exactly this).
 //! The freedom has a price, and it is the whole reason `to_str` validates:
 //! bytes are where the UTF-8 invariant is ALLOWED to be absent.
 //!
-//! **The border post, and why it took five sprints — kept because the
-//! reason is the design.** `to_str` was a reviewed contract from sc05 to
-//! sc12 and the blocker was never tables: nothing in the language built a
+//! **The border post, and why it took five changes — kept because the
+//! reason is the design.** `to_str` was a reviewed contract from `77bb253` to
+//! `7175949` and the blocker was never tables: nothing in the language built a
 //! `str` from a number (no `char`, no `from_utf8`, no `strbuf.push_byte`,
 //! probed four ways at four pins), so the MATERIALIZATION step had nowhere
 //! to happen while the VALIDATION half sat here written and tested as
 //! `is_utf8`. An ASCII-only `to_str` would have been a border post that
 //! refuses text, which §9 forbids, so the function waited.
 //!
-//! What it waited for is exactly what landed. s77 made the byte view
+//! What it waited for is exactly what landed. wolf-lang#80 made the byte view
 //! bit-identical to a `str` and deliberately emitted no path back, naming
 //! the reason in the compiler's own words — the view "cannot become a
 //! `str` … a `List[int] -> str` conversion would have to VALIDATE
 //! (wolf-std's `bytes.to_str`, still blocked, and this is why: it wants a
-//! checked primitive, not a cast)". s81 wrote that primitive: a `{utf8}`
+//! checked primitive, not a cast)". wolf-lang `e794ea7` wrote that primitive: a `{utf8}`
 //! row rather than a trap, a cast nowhere in it, and the same six
 //! rejection classes `is_utf8` enumerates plus one this library could not
 //! have raised at all (an element that is not a byte). std did not lower
 //! its standard and the toolchain did not take the shortcut; the border
-//! post is the same function the sc05 contract described, four lines long.
+//! post is the same function the `77bb253` contract described, four lines long.
 
 /// Byte equality with no early exit at source level for equal lengths.
 /// Unequal lengths return false immediately: lengths are public inputs.
@@ -202,7 +202,7 @@ pub fn is_empty(b: List[byte]) -> bool {
 }
 
 /// The byte at index `i`. **BYTE INDEXING IS LEGAL HERE** — it is the
-/// whole point of this type (D25 licenses `b[i]` exactly where it refuses
+/// whole point of this type (the byte-offset rule licenses `b[i]` exactly where it refuses
 /// `s[i]`), and this function is the spelling that does not presume the
 /// answer to F-0011's builtin-versus-std question.
 ///
@@ -250,18 +250,18 @@ pub fn slice(b: List[byte], from: int, to: int) -> List[byte] {
         assert(false, "bytes.slice: the range ends past the last byte")
     }
     // The copy is the language's own word ([mem.list.slice], s128): a
-    // fresh List, exactly what the sc02 index loop hand-rolled. The
+    // fresh List, exactly what the `3762a3c` index loop hand-rolled. The
     // asserts above keep the documented `assert` contract — the range is
     // valid by the time the slice runs, so its `bounds` trap is
     // unreachable and the kind question stays a future Bytes decision.
     // This line has a history (found -> filed -> fixed -> re-adopted):
-    // sc28 adopted it, the gauntlet moved exactly one row
+    // `299df32` adopted it, the gauntlet moved exactly one row
     // (`lend_across_calls.lu` [native] — a slice of a LENT view, `b`
     // arriving as `s.bytes()` across the call, refused at `mem` at
     // v0.2.0/c88ab64 while owned callers compiled), and the site
     // retreated to the index loop the same day with the shape named
-    // (F-0101, wolf-lang#184). s129 paid the filing — the lent-view
-    // path gained its slice arm — and sc30 re-adopted at b80d239 with
+    // (F-0101, wolf-lang#184). wolf-lang#186 paid the filing — the lent-view
+    // path gained its slice arm — and `3d24c59` re-adopted at b80d239 with
     // the same one row holding `run` on the range spelling. The lend
     // witness and the doc examples above exercise the healed shape.
     b[from..to]
@@ -361,12 +361,12 @@ pub fn ends_with(b: List[byte], suffix: List[byte]) -> bool {
 /// `s`'s bytes — infallible, because a valid `str` is always valid bytes.
 /// The bare-noun/`as_`-grade direction of §1 (a view, not a conversion of
 /// meaning). It is no longer the only producer: `std.fs.read_bytes` and
-/// `std.fs.read_chunk` hand back bytes that were never a `str` (s90,
+/// `std.fs.read_chunk` hand back bytes that were never a `str` (wolf-lang `17ba766`,
 /// F-0044 closed), which is the case this module's element contract was
 /// always written for. `str.bytes(s)` is the same view from the other
 /// side.
 ///
-/// **This function materializes, and after s77 that is a statement about
+/// **This function materializes, and after wolf-lang#80 that is a statement about
 /// its SIGNATURE rather than about the pin.** The language's `s.bytes()` is
 /// the receiver's own pointer and length when it is consumed on the spot;
 /// returning it — which is all this function does — is one of the positions
@@ -376,7 +376,7 @@ pub fn ends_with(b: List[byte], suffix: List[byte]) -> bool {
 /// write `for b in s.bytes()` (or call `std.str`'s walks, which do). Total:
 /// no error row, no traps beyond allocation.
 ///
-/// **Call it when you want to KEEP the bytes, not to pass them.** Since s89
+/// **Call it when you want to KEEP the bytes, not to pass them.** Since wolf-lang `17cadba`
 /// an argument is a lend, so `bytes.len(s.bytes())` is the spelling that
 /// hands the eight lendable functions below the string's own two words,
 /// while `bytes.len(bytes.from_str(s))` allocates a list in order to throw
@@ -394,7 +394,7 @@ pub fn from_str(s: str) -> List[byte] {
     s.bytes()
 }
 
-/// `b` as text, VALIDATED — the border post D24 demands, the one place in
+/// `b` as text, VALIDATED — the border post the `str` rule demands, the one place in
 /// wolf where bytes become a `str`, and the reason `str` needs no validity
 /// check anywhere else.
 ///
@@ -418,16 +418,16 @@ pub fn from_str(s: str) -> List[byte] {
 ///
 /// Pure: `str_from_utf8` carries no I13 capability and no sandbox
 /// category, so with `json_*` it is the second such builtin family and
-/// the D33 sandbox has no reason to refuse it. That is a statement about
+/// the comptime sandbox has no reason to refuse it. That is a statement about
 /// the SANDBOX and not a promise about comptime, because the engine
 /// cannot reach this function for an unrelated reason: `List[byte]()`
 /// inside a `comptime fn` is `unsupported` at resolve (F-0077), and a
 /// `List` is the only way to spell the argument. Measured, both compiler
 /// rungs, rather than inferred from the absence of a capability.
 ///
-/// Delegates to the prelude's `str_from_utf8` (s81, wolf-lang#58). **Three
-/// lanes** as of the sc14 pins: both compiler rungs had it at s81 and lupin
-/// 0.1.12 resolves it too (F-0075, filed at sc13 and closed one release
+/// Delegates to the prelude's `str_from_utf8` (wolf-lang `e794ea7`, wolf-lang#58). **Three
+/// lanes** as of the `1448604` pins: both compiler rungs had it at wolf-lang `e794ea7` and lupin
+/// 0.1.12 resolves it too (F-0075, filed at `aad9939` and closed one release
 /// later), so this function's test columns are all lit and no caller pays a
 /// lane for reading text out of bytes.
 ///
@@ -447,7 +447,7 @@ pub fn to_str(b: List[byte]) -> str ! {utf8} {
 /// numbers. The empty sequence is valid.
 ///
 /// It stays hand-written now that `to_str` exists, and the reason has
-/// OUTLIVED the reason it was written for. It was kept at sc13 because it
+/// OUTLIVED the reason it was written for. It was kept at `aad9939` because it
 /// had three lanes where `to_str` had two (F-0075, since closed), and that
 /// argument is spent; what is not spent is the other one: two independent
 /// decoders that must agree are worth more than one. The agreement is a

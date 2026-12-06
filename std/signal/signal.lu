@@ -2,19 +2,19 @@
 //!
 //! std.signal — what a signal does to this process, and hearing one as an
 //! event. Stability tier: core. The facade over wolf-lang's
-//! `[os.signal]` family (s114, s188, s219, s232).
+//! `[os.signal]` family (wolf-lang `d99d81a`, wolf-lang#489, wolf-interp#217, wolf-interp#238).
 //!
 //! **A signal is named by its MEANING, never its number** (`[os.signal.set]`):
 //! `reload()` is `SIGHUP`, `interrupt()` is the terminal's Ctrl-C, and a
 //! set is the bitwise OR of meanings — `signal.interrupt() | signal.quit()`.
 //! The meanings are functions here, each answering its bit, as they were
-//! written before std carried a constant (sc72's `WAIT_WRITE` is the
+//! written before std carried a constant (#96's `WAIT_WRITE` is the
 //! module's one, and it is not a meaning). Twenty are LISTENABLE —
 //! every signal POSIX names that a program may catch (`reload()` …
 //! `file_limit()`), the ones a set may hold. Eight more are SEND-ONLY
 //! (`kill()`, `stop()` and the six fault signals): `send` and `number`
 //! take them, and so do `ignore_one`, `reset_one` and
-//! `std.process.exit_signal` (s246; the two `_one` calls refuse `kill()`
+//! `std.process.exit_signal` (wolf-lang#789; the two `_one` calls refuse `kill()`
 //! and `stop()`, which no process can ignore). No set-taking call does.
 //!
 //! **A meaning's bit never changes, and a program never writes one**
@@ -33,8 +33,8 @@
 //! as an event (`listen`, then `wait` or `poll`). There is no handler: no
 //! wolf code ever runs when a signal arrives (`[os.signal.model]`). The
 //! last call for a meaning wins. `ignore` and `reset` take a SET of
-//! listenable meanings; `ignore_one` and `reset_one` (s246, ruling #88
-//! R1) take ONE meaning in the sending shape — a send-only one such as
+//! listenable meanings; `ignore_one` and `reset_one` (wolf-lang#789)
+//! take ONE meaning in the sending shape — a send-only one such as
 //! `segment_fault()`, or a host number `host(n)` — which is how a program
 //! ignores what it is about to send its own group (GNU `timeout -s SEGV`).
 //!
@@ -45,7 +45,7 @@
 //! why `std.process.start_job` takes the meanings to set back to default in
 //! a child the shell ignores for itself.
 //!
-//! **Errors are rows, and one shape rule reads every set** (s232). An
+//! **Errors are rows, and one shape rule reads every set** (wolf-interp#238). An
 //! empty set, or one holding any bit that is not a listenable meaning, is
 //! `io` from `listen`, `wait`, `wait_fd`, `wait_fds`, `poll`, `ignore`
 //! and `reset`, and nothing changes; `raise` takes exactly one listenable
@@ -58,7 +58,7 @@
 //! answer `unsupported`, `send` to `text`, `wait_fds` and the two `_one`
 //! calls after their own shape (`[os.signal.platform]`).
 //!
-//! **Groups and host numbers (s241, ruling #79).** `send` reaches one
+//! **Groups and host numbers (wolf-interp#252).** `send` reaches one
 //! process; `send_group` reaches every member of a `std.process.Group`
 //! (a job), and `send_all` every process this one may signal, each by
 //! its own name so that no miscomputed pid becomes a group or a
@@ -73,8 +73,8 @@
 //! `ignore_one`, `reset_one`, `raise`, `send`, `send_group` and
 //! `send_all` are tagged `exec` in the sandbox table. `ignored` READS this process's context and is `env` (ruling
 //! #70 R8, with `os_pgid`); `number`, `last`, `realtime` and `text` read
-//! the host's table and charge nothing (ruling #79 R6). All of them are
-//! refused at comptime (D33). The meaning functions and `host` reach
+//! the host's table and charge nothing . All of them are
+//! refused at comptime. The meaning functions and `host` reach
 //! nothing and are comptime-safe.
 
 use std.fs
@@ -217,7 +217,7 @@ pub fn wait(set: int) -> int ! {io} {
 /// call by name (it has no `poll`).
 ///
 /// Capability `exec` (signal control, with `wait`); refused at comptime
-/// (D33). Delegates to `os_signal_wait_fd`. The example is prose, since
+///. Delegates to `os_signal_wait_fd`. The example is prose, since
 /// a handle comes from `std.fs`: an editor listens for
 /// `signal.resize()`, then loops on `signal.wait_fd(tty, set)?`,
 /// redrawing on a meaning and reading a key on 0.
@@ -225,7 +225,7 @@ pub fn wait_fd(f: fs.File, set: int) -> int ! {unsupported, io} {
     os_signal_wait_fd(f.fd, set)?
 }
 
-/// **s254 (`[os.signal.wait.write]`, wolf 0.2.35): bit 62, the mark of a
+/// **wolf-lang#848 (`[os.signal.wait.write]`, wolf 0.2.35): bit 62, the mark of a
 /// `wait_fds` element that waits for a WRITE.** A file whose `fd` has it
 /// added — `fs.File { fd: w.fd + signal.WAIT_WRITE }` — asks whether `w`
 /// can take a write now instead of whether it has something to read
@@ -258,7 +258,7 @@ pub struct Wake {
     ready: int,
 }
 
-/// **s248 (`[os.signal.wait.fds]`, ruling #93 R2 A): one wait over
+/// **wolf-lang#804 (`[os.signal.wait.fds]`): one wait over
 /// several files, a set of meanings and a deadline** — what an editor's
 /// loop is: the terminal, its jobs' pipes and its signals, with a timer
 /// (the 25 ms that tells a lone ESC from an escape sequence, the 50 ms of
@@ -282,17 +282,17 @@ pub struct Wake {
 /// the shape rows and refuses a well-formed wait by name, since std has no
 /// `poll` (0.1.55 did not resolve the call, wolf-interp#268).
 ///
-/// Capability `exec` (signal control, with `wait_fd`; ruling #97 R5);
-/// refused at comptime (D33). Delegates to `os_signal_wait_fds`; a
+/// Capability `exec` (signal control, with `wait_fd`);
+/// refused at comptime. Delegates to `os_signal_wait_fds`; a
 /// program that names it makes the signal hub and its wake pipe before
 /// `main`. The example is prose, since a handle comes from `std.fs`: an
 /// editor listens for `signal.resize()`, then loops on
 /// `signal.wait_fds(watched, signal.resize(), 25)?`, redrawing on a
 /// meaning, reading the file `ready` names, and ending an escape
 /// sequence when neither came. From wolf 0.2.35 an element may wait for a
-/// write instead (`WAIT_WRITE`, s254).
+/// write instead (`WAIT_WRITE`, wolf-lang#848).
 ///
-/// **The narrow form** (sc82): it answers the lowest ready file alone, so
+/// **The narrow form** (#146): it answers the lowest ready file alone, so
 /// a loop that serves what it answers starves the files after a busy one
 /// unless it rotates the list itself, and it takes no socket. `std.poll`
 /// is the wide form: an owned waiter over files and sockets that answers
@@ -329,7 +329,7 @@ pub fn reset(set: int) -> () ! {unsupported, io} {
     os_signal_default(set)?
 }
 
-/// **s246 (`[os.signal.disp.one]`, ruling #88 R1): ONE meaning does
+/// **wolf-lang#789 (`[os.signal.disp.one]`): ONE meaning does
 /// nothing to this process** — and to every child it starts — named in
 /// the SENDING shape: one meaning of the table, any of the twenty-eight
 /// but `kill()` and `stop()`, or a host number `host(n)` (a real-time
@@ -356,9 +356,9 @@ pub fn reset(set: int) -> () ! {unsupported, io} {
 /// the runtime's (the stack-overflow report and exit 134). The checked
 /// machine refuses those two by name. lupin 0.1.55 answers the shape rows
 /// (`invalid`) and refuses a well-formed call by name, since it has no
-/// `sigaction` (is77, wolf-interp#261).
+/// `sigaction` (wolf-interp#264, wolf-interp#261).
 ///
-/// Capability `exec`; refused at comptime (D33). Delegates to
+/// Capability `exec`; refused at comptime. Delegates to
 /// `os_signal_ignore_one`.
 ///
 /// ```wolf-doc-example
@@ -370,7 +370,7 @@ pub fn ignore_one(meaning: int) -> () ! {invalid, io, unsupported} {
     os_signal_ignore_one(meaning)?
 }
 
-/// **s246 (`[os.signal.disp.one]`, ruling #88 R1): ONE meaning does what
+/// **wolf-lang#789 (`[os.signal.disp.one]`): ONE meaning does what
 /// the host does by default** — the undo of `ignore_one`, in the same
 /// sending shape (one meaning of the table but `kill()` and `stop()`, or
 /// `host(n)`). `reset` takes a SET of listenable meanings and is
@@ -382,10 +382,10 @@ pub fn ignore_one(meaning: int) -> () ! {invalid, io, unsupported} {
 /// 0.2.35); `unsupported` on windows; `io` where the host refuses the
 /// number. Never traps. The checked machine
 /// refuses `segment_fault()` and `bus_error()` by name; lupin 0.1.55
-/// answers the shape rows and refuses a well-formed call by name (is77,
+/// answers the shape rows and refuses a well-formed call by name (wolf-interp#264,
 /// wolf-interp#261).
 ///
-/// Capability `exec`; refused at comptime (D33). Delegates to
+/// Capability `exec`; refused at comptime. Delegates to
 /// `os_signal_default_one`.
 ///
 /// ```wolf-doc-example
@@ -402,7 +402,7 @@ pub fn raise(meaning: int) -> () ! {io} {
     os_signal_raise(meaning)?
 }
 
-/// **s232 (`[os.signal.send]`): send `meaning`'s signal to the process
+/// **wolf-interp#238 (`[os.signal.send]`): send `meaning`'s signal to the process
 /// `pid`** — `kill(2)` for one process. `meaning` is one meaning of the
 /// table, a host number (`host(n)`, from wolf 0.2.31: `-n` was `invalid`
 /// before), or 0, which sends nothing and answers the same rows: "is
@@ -420,7 +420,7 @@ pub fn raise(meaning: int) -> () ! {io} {
 /// signal it, `io` otherwise. Never traps. lupin answers the shape and
 /// declines the send itself by name (no host call without `unsafe`).
 ///
-/// Capability `exec`; refused at comptime (D33). Delegates to
+/// Capability `exec`; refused at comptime. Delegates to
 /// `os_signal_send`.
 ///
 /// ```wolf-doc-example
@@ -432,7 +432,7 @@ pub fn send(pid: int, meaning: int) -> () ! {unsupported, invalid, not_found, de
     os_signal_send(pid, meaning)?
 }
 
-/// **s241 (`[os.signal.send.group]`, ruling #79 R1): send `meaning`'s
+/// **wolf-interp#252 (`[os.signal.send.group]`): send `meaning`'s
 /// signal to every member of the process group `g`** that this process
 /// may signal — `kill(-pgid)`, what `kill %1`, `fg`, `bg` and `kill --
 /// -N` do to a job. `meaning` is one meaning of the table, a host number
@@ -446,14 +446,14 @@ pub fn send(pid: int, meaning: int) -> () ! {unsupported, invalid, not_found, de
 /// above 1 or wider than a process id — group 1 cannot be named, so a
 /// miscomputed id never becomes a broadcast (`send_all` is that, by name)
 /// — or a `meaning` `send` refuses; `unsupported` on windows; then the
-/// host's answer, kept as it is (ruling #79 R3): `not_found` for a group
+/// host's answer, kept as it is : `not_found` for a group
 /// with no member, `denied` when this process may signal none of them,
 /// `io` otherwise. A group some of whose members may be signalled is ok
 /// and reaches those only; a group of ended, unreaped members is ok on
 /// linux and `denied` on macOS. Never traps. lupin answers the shape and
 /// declines the send itself by name.
 ///
-/// Capability `exec`; refused at comptime (D33). Delegates to
+/// Capability `exec`; refused at comptime. Delegates to
 /// `os_signal_send_group`. The example is prose, since a doc example
 /// imports only this module: `signal.send_group(process.Group { id: 1 },
 /// signal.terminate())` is `invalid`.
@@ -467,7 +467,7 @@ pub fn send_group(g: process.Group, meaning: int) -> () ! {
     os_signal_send_group(g.id, meaning)?
 }
 
-/// **s241 (`[os.signal.send.all]`, ruling #79 R1): send `meaning`'s
+/// **wolf-interp#252 (`[os.signal.send.all]`): send `meaning`'s
 /// signal to every process this one may signal**, itself excepted —
 /// `kill(-1)`, XCU `kill -1`. Which processes that is is the host's rule:
 /// as the super-user every process but this one (and, on linux, its pid
@@ -481,7 +481,7 @@ pub fn send_group(g: process.Group, meaning: int) -> () ! {
 /// when it found none; `denied` where a host says so; `io` otherwise.
 /// Never traps. lupin answers the shape and declines the send by name.
 ///
-/// Capability `exec`; refused at comptime (D33). Delegates to
+/// Capability `exec`; refused at comptime. Delegates to
 /// `os_signal_send_all`.
 ///
 /// ```wolf-doc-example
@@ -493,7 +493,7 @@ pub fn send_all(meaning: int) -> () ! {unsupported, invalid, not_found, denied, 
     os_signal_send_all(meaning)?
 }
 
-/// **s232 (`[os.signal.number]`): the number THIS host gives `meaning`**
+/// **wolf-interp#238 (`[os.signal.number]`): the number THIS host gives `meaning`**
 /// — what `kill -l` prints, what `trap … 13` names and what a shell's
 /// `128 + N` decodes. It differs between hosts, which is why nothing
 /// else in this module takes or answers one.
@@ -504,7 +504,7 @@ pub fn send_all(meaning: int) -> () ! {unsupported, invalid, not_found, denied, 
 ///
 /// Carries no capability (it reads the host's numbering and nothing
 /// else), and is refused at comptime all the same: the compiling host's
-/// number is not the running one's (D33). Delegates to
+/// number is not the running one's. Delegates to
 /// `os_signal_number`.
 ///
 /// ```wolf-doc-example
@@ -517,7 +517,7 @@ pub fn number(meaning: int) -> int ! {invalid, unsupported} {
     os_signal_number(meaning)?
 }
 
-/// **s241 (`[os.signal.host]`, ruling #79 R4): this host's last signal
+/// **wolf-interp#252 (`[os.signal.host]`): this host's last signal
 /// number** — the C library's `SIGRTMAX` on linux (64 under glibc and
 /// musl), 31 on macOS. A host number `N` from 1 to this is what `host(N)`
 /// spells and what `send`, `send_group`, `send_all` and `text` take.
@@ -543,7 +543,7 @@ pub struct Realtime {
     last: int,
 }
 
-/// **s241 (`[os.signal.host]`): the real-time range**, as `Realtime`.
+/// **wolf-interp#252 (`[os.signal.host]`): the real-time range**, as `Realtime`.
 ///
 /// Rows: `unsupported` on windows and on a host wolf has not measured.
 /// Never traps. Uncharged; refused at comptime. lupin declines by name,
@@ -555,7 +555,7 @@ pub fn realtime() -> Realtime ! {unsupported} {
     Realtime { first: a, last: b }
 }
 
-/// **s241 (`[os.signal.text]`, ruling #79 R5): the host C library's words
+/// **wolf-interp#252 (`[os.signal.text]`): the host C library's words
 /// for `meaning`'s signal**, or for host signal `N` given `host(N)` —
 /// `strsignal(3)`, what GNU `kill -t` prints and what a shell says of a
 /// job a signal ended. Always in the C locale, whatever `LANG` says. The
@@ -567,13 +567,13 @@ pub fn realtime() -> Realtime ! {unsupported} {
 /// Rows: `invalid` for any meaning `send` refuses (two meanings, a bit
 /// no release publishes, a host number past `last()`), before the host;
 /// `unsupported` on windows. **0 answers per version**: `invalid`
-/// before the host at wolf 0.2.32; from wolf 0.2.33 (s246,
+/// before the host at wolf 0.2.32; from wolf 0.2.33 (wolf-lang#789,
 /// wolf-lang#787) signal 0's words, glibc's "Unknown signal 0" and
 /// macOS's "Unknown signal: 0", and `unsupported` on windows. musl's
 /// words for 0 are unmeasured: no release archive targets musl. Never
 /// traps. Uncharged; refused at comptime. lupin answers the shape rows
 /// (`invalid`) and refuses a well-formed call by name, 0 included since
-/// lupin 0.1.55 (0.1.54 answered 0 `invalid`; is77, wolf-interp#262): a
+/// lupin 0.1.55 (0.1.54 answered 0 `invalid`; wolf-interp#264, wolf-interp#262): a
 /// table there would be one C library's.
 ///
 /// Delegates to `os_signal_text`.
@@ -586,8 +586,8 @@ pub fn text(meaning: int) -> str ! {invalid, unsupported} {
     os_signal_text(meaning)?
 }
 
-/// The `meaning` value that names host signal `n` (`[os.signal.host]`,
-/// ruling #79 R4): `-n`, `os_wait_status`'s spelling of "ended by signal
+/// The `meaning` value that names host signal `n` (`[os.signal.host]`):
+/// `-n`, `os_wait_status`'s spelling of "ended by signal
 /// `n`", so a program re-sends what it saw. For the signals the table
 /// gives no meaning — linux `STKFLT`, `IO`, `PWR` and the real-time range;
 /// macOS `EMT`, `IO`, `INFO` — and for a number a user typed (`kill -9`).
@@ -599,7 +599,7 @@ pub fn text(meaning: int) -> str ! {invalid, unsupported} {
 /// set fails the one shape rule).
 ///
 /// **The C library's own numbers** (`[os.signal.host.reserved]`, wolf
-/// 0.2.35's s253; ruling asked R-sc72-2): on linux, from 32 up to and not
+/// 0.2.35's wolf-lang#847): on linux, from 32 up to and not
 /// including `realtime()`'s first — glibc's 32 and 33, musl's 32 to 34 —
 /// are the C library's (its threads' cancellation and set-id signals),
 /// and wolf gives them no meaning. `ignore_one`, `reset_one` and
@@ -620,7 +620,7 @@ pub fn host(n: int) -> int {
     0 - n
 }
 
-/// **s232 (`[os.signal.ignored]`): the set of listenable meanings this
+/// **wolf-interp#238 (`[os.signal.ignored]`): the set of listenable meanings this
 /// process ignores NOW.** It changes nothing. Read before the program's
 /// own first `ignore`, `reset` or `listen`, it is what the process was
 /// STARTED ignoring — what a shell's `trap` must leave alone and what
@@ -631,7 +631,7 @@ pub fn host(n: int) -> int {
 /// the example is prose: `signal.ignored()? & signal.reload() != 0`
 /// asks whether this program runs under `nohup`.
 ///
-/// Capability `env` (ruling #70 R8); refused at comptime (D33).
+/// Capability `env` ; refused at comptime.
 /// Delegates to `os_signal_ignored`.
 pub fn ignored() -> int ! {unsupported} {
     os_signal_ignored()?

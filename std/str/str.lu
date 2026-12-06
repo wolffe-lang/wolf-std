@@ -1,7 +1,7 @@
 //! member: true
 //!
 //! std.str — the documented API surface of the language's `str`: an
-//! immutable, guaranteed-valid UTF-8 slice, two machine words wide (D24).
+//! immutable, guaranteed-valid UTF-8 slice, two machine words wide.
 //! Stability tier: core.
 //!
 //! **What is the language's and what is std's** (the API-CONVENTIONS §8
@@ -9,8 +9,8 @@
 //!
 //! - every literal — every string literal is an f-string, `{x}`
 //!   interpolates, `{{`/`}}` escape, `"""` dedents by the closing
-//!   delimiter's column, `r"…"` is raw (`[gram.lex.str]`, D26/X9);
-//! - `s.len` — the length in BYTES, O(1) (D25);
+//!   delimiter's column, `r"…"` is raw (`[gram.lex.str]`, X9);
+//! - `s.len` — the length in BYTES, O(1);
 //! - `s[a..b]` — zero-copy byte-offset slicing, checked: an out-of-range
 //!   offset OR an offset inside a code point traps `bounds`
 //!   (`[conf.trap.set]`), deterministically, in every profile;
@@ -18,7 +18,7 @@
 //!   byte-lexicographic over the UTF-8 bytes (`[mem.str.order]`, the
 //!   ruling this repo's F-0006 asked for);
 //! - the builtin method set this file delegates to, which is now the whole
-//!   s37 set: `is_empty`, `get`, `bytes`, `contains`, `starts_with`,
+//!   wolf-lang `01ab40c` set: `is_empty`, `get`, `bytes`, `contains`, `starts_with`,
 //!   `ends_with`, `find`, `rfind`, `count`, `split`, `words`, `each_word`, `words_count`, `lines`,
 //!   `trim`, `trim_start`, `trim_end`, `lower`, `upper`, `strip_prefix`,
 //!   `strip_suffix`, `repeat`, `replace`.
@@ -27,14 +27,14 @@
 //! their first parameter with the bare `read` mode, because `str` is
 //! immutable and nothing here mutates: the builder is `std.strbuf`.
 //!
-//! **NO CHAR INDEXING, and no negative indices** (D25). There is no
+//! **NO CHAR INDEXING, and no negative indices**. There is no
 //! `s[i]`: a byte offset is the one honest currency, so `find` returns
 //! offsets and `char_offsets` yields them. To reach the first code point,
 //! slice (`s[..n]`) or ask `get` for a range it may refuse. `^n`
 //! end-relative indexing (`s[..^1]`) is the language's spelling for the
-//! other end, and it RESOLVES ON ALL THREE LANES as of the sc24 pins
+//! other end, and it RESOLVES ON ALL THREE LANES as of the `6550ed6` pins
 //! (lupin 0.1.14, wolf @ a900b8c;
-//! re-measured at both sc24 wolf acquisitions) — F-0018's last living
+//! re-measured at both `6550ed6` wolf acquisitions) — F-0018's last living
 //! clause, healed:
 //! every from-end form slices byte-counted from the end, and one that
 //! lands inside a code point traps `bounds` like any other split
@@ -43,97 +43,97 @@
 //! runs under lupin and is `unsupported` at resolve on both wolf rungs,
 //! against `[mem.str.get]`'s own sentence that end-relative endpoints
 //! resolve exactly as in `s[a..b]` (F-0096, filed; re-measured
-//! verbatim AGAIN at the sc32 pin v0.2.2/8cda3aa, 2026-09-02 —
+//! verbatim AGAIN at the `1a5a7df` pin v0.2.2/8cda3aa, 2026-09-02 —
 //! "open-ended or end-relative ranges (slicing)" at resolve on both
 //! rungs, `@103..108`, lupin runs. v0.2.2 is a windows native
 //! bring-up, an LSP navigation trio, the region ledger and its cap,
-//! D69's comma tightening and four letters, and none of them is the
-//! `get` lowering; the sc31 reading at v0.2.1/75fd2d0 it replaces was
-//! byte-identical; re-measured verbatim AGAIN at the sc34 pin
+//! the comma tightening and four letters, and none of them is the
+//! `get` lowering; the `2d810dd` reading at v0.2.1/75fd2d0 it replaces was
+//! byte-identical; re-measured verbatim AGAIN at the `e01bddd` pin
 //! 0.2.3+dev.31170d1, 2026-09-02 — the first re-probe against a
-//! MOVING compiler in three sprints, 51 commits including a whole new
+//! MOVING compiler in three changes, 51 commits including a whole new
 //! scalar type, and the refusal is the same word at the same phase;
 //! `tests/str/end_relative_get.lu` is the row that flips at its
 //! closure). There is deliberately no std function that papers over
 //! either spelling.
 //!
 //! **THE BOUNDARY PRIMITIVE LANDED, AND THIS MODULE IS WHAT IT BOUGHT.**
-//! For five sprints fifteen of this module's functions were reviewed
+//! For five changes fifteen of this module's functions were reviewed
 //! contracts with no bodies, because every position-taking string
 //! algorithm needs a way to ask "is offset k a code-point boundary?" and
 //! the only way to ask was to slice at k — which TRAPS when the answer is
-//! no, uncatchably (D30, no unwinding). s37 shipped the recoverable slice
+//! no, uncatchably (no unwinding). wolf-lang `01ab40c` shipped the recoverable slice
 //! `s.get(a..b) -> str ! {none}` (`[mem.str.get]`) plus `find`/`rfind`/
 //! `split`/`count`/`ends_with`/`strip_suffix`/`replace` and the byte view
 //! `s.bytes() -> List[byte]`, and all three lanes execute them (wolfc at
-//! s37, lupin at 0.1.5, native at #40). Twelve of the fifteen are code
-//! below — THIRTEEN as of sc24: D58 ruled the `char` type
+//! wolf-lang `01ab40c`, lupin at 0.1.5, native at #40). Twelve of the fifteen are code
+//! below — THIRTEEN as of `6550ed6`: `[type.char]` made the `char` type
 //! (`[type.char]`, a Unicode scalar value — ordered, NOT an integer)
-//! and the sc24 wolf pair executes it, so `to_list_chars` is code at
-//! last — on ALL executing lanes as of sc25: lupin 0.1.15 (the is26
+//! and the `6550ed6` wolf pair executes it, so `to_list_chars` is code at
+//! last — on ALL executing lanes as of `54764c1`: lupin 0.1.15 (the lupin 0.1.15
 //! scalar release) runs `chars()` and `char`, and the rows that were
 //! ledgered by lane flipped at that release, as their comments
 //! promised. The
-//! sprint's own first measurement is worth a sentence here: the FIRST
-//! sc24 wolf acquisition (@ e7abf03) carried s120 without s121, spoke
+//! change's own first measurement is worth a sentence here: the FIRST
+//! `6550ed6` wolf acquisition (@ e7abf03) carried the `chars()` builtin without wolf-lang `a900b8c`, spoke
 //! `chars()` in the v0 `List[int]` currency, and refused `'a'` at lex —
-//! a mid-sprint re-acquisition brought s121, and every claim in this
+//! a midway re-acquisition brought wolf-lang `a900b8c`, and every claim in this
 //! header was re-measured against the binary that will be pinned.
 //! What remains is two:
 //!
 //! ```text
 //! chars(s: str) -> List[(int, char)]
 //!     Code points with their byte offsets. The value half is ruled and
-//!     executable (D58; `to_list_chars` below); the PAIR still needs a
+//!     executable (`to_list_chars` below); the PAIR still needs a
 //!     `List` of tuples on the wolf rungs (`List[(int, int)]`
-//!     re-measured `unsupported` at resolve at BOTH sc24 wolf
-//!     acquisitions, and AGAIN at the sc27 pin 0a5c1af — s128's tuple
+//!     re-measured `unsupported` at resolve at BOTH `6550ed6` wolf
+//!     acquisitions, and AGAIN at the `ec4241a` pin 0a5c1af — s128's tuple
 //!     work is destructuring/patterns and does not instantiate a tuple
 //!     LIST; same "prelude container instantiation" refusal, dated
-//!     2026-08-29; re-measured verbatim at the sc28 pin v0.2.0/c88ab64,
-//!     2026-08-30; re-measured verbatim at the sc30 pin b80d239, the
-//!     FOURTH consecutive pin, 2026-08-31 — s129/s130 are struct
+//!     2026-08-29; re-measured verbatim at the `299df32` pin v0.2.0/c88ab64,
+//!     2026-08-30; re-measured verbatim at the `3d24c59` pin b80d239, the
+//!     FOURTH consecutive pin, 2026-08-31 — wolf-lang#186 and wolf-lang#194 are struct
 //!     patterns and product match arms, and neither instantiates a
-//!     tuple list either; re-measured verbatim AGAIN at the sc31 pin
+//!     tuple list either; re-measured verbatim AGAIN at the `2d810dd` pin
 //!     v0.2.1/75fd2d0, the FIFTH consecutive pin, 2026-09-01 — r04 is
 //!     four measured letters, `defer` timing, the `\u{…}` bound and
 //!     two region diagnostics, and container instantiation is none of
-//!     them; and AGAIN at the sc32 pin v0.2.2/8cda3aa, the **SIXTH**
+//!     them; and AGAIN at the `1a5a7df` pin v0.2.2/8cda3aa, the **SIXTH**
 //!     consecutive pin, 2026-09-02 — same word verbatim, `@72..90`,
 //!     lupin runs it. v0.2.2 is the largest span this repo has ever
 //!     crossed in one bump — a windows native bring-up, an LSP
-//!     navigation trio, the whole region ledger and cap, D69 and four
+//!     navigation trio, the whole region ledger and cap, the comma tightening and four
 //!     letters — and not one commit in it lowers a generic container
-//!     instantiation. Re-measured verbatim at the sc33 pin
-//!     (the SEVENTH) and AGAIN at the sc34 pin 0.2.3+dev.31170d1,
+//!     instantiation. Re-measured verbatim at the `f062b17` pin
+//!     (the SEVENTH) and AGAIN at the `e01bddd` pin 0.2.3+dev.31170d1,
 //!     the **EIGHTH** consecutive pin, 2026-09-02 — and the eighth is
 //!     the one that counts, because the wolf binary moved 51 commits
-//!     under it (s60b, s134, r06, s135 and D72's whole `byte` type)
-//!     where sc33's binary had not moved at all. Eight pins is long
+//!     under it (wolf-lang#218, wolf-lang#221, r06, wolf-lang#229 and the `byte` type's whole `byte` type)
+//!     where `f062b17`'s binary had not moved at all. Eight pins is long
 //!     enough to state the shape plainly: this refusal never moves as
-//!     a SIDE EFFECT, and it will move the sprint someone lowers
+//!     a SIDE EFFECT, and it will move the change someone lowers
 //!     generic container instantiation on purpose). `char_offsets` below is the offset
 //!     half; the
 //!     day tuple lists land they fuse into this one function.
 //! graphemes(s: str) -> List[str]
 //!     Extended grapheme clusters, as slices of `s`. A std call and never
-//!     the default unit (D24). Needs segmentation TABLES — a later tier
+//!     the default unit. Needs segmentation TABLES — a later tier
 //!     (the #18 ruling put the data in committed generated wolf source
 //!     when it comes) and not a primitive gap: nothing about this pin's
-//!     `str` brings it closer, and sc24 deliberately does not start it.
+//!     `str` brings it closer, and `6550ed6` deliberately does not start it.
 //! ```
 //!
 //! **THE BYTE VIEW IS A VIEW NOW, AND FOUR BODIES HERE ARE WRITTEN AGAINST
-//! THAT** (s77 / wolf-lang#80, the sc12 pin). `s.bytes()` is the receiver's
+//! THAT** (wolf-lang#80, the `7175949` pin). `s.bytes()` is the receiver's
 //! own pointer and length — bit-identical to the `str` and to every zero-copy
 //! subslice `trim`/`split`/`get` already returned. Lowering reads that pair
 //! wherever the call is CONSUMED, so a byte walk emits no call and no
 //! allocation; `s[a..b]` and `s.get(a..b)` stopped calling the runtime in
 //! the same wave.
 //!
-//! **std used TWO of those consuming positions for two sprints because the
-//! other five cost a lane, and at the sc12 pin the constraint is GONE**
-//! (F-0071 CLOSED by s88's #85, "a temporary can be read from" —
+//! **std used TWO of those consuming positions for two changes because the
+//! other five cost a lane, and at the `7175949` pin the constraint is GONE**
+//! (F-0071 CLOSED by wolf-lang `ba5dcf8`'s #85, "a temporary can be read from" —
 //! re-measured shape by shape: `s.bytes()[i]`, `.get(i)`, `.first()`,
 //! `.last()` and `.count()` all execute on wolfc's checked tier now, where
 //! every one of them was `unsupported` at `mem`). The walks below did not
@@ -149,7 +149,7 @@
 //!
 //! What changed for this module is four bodies and no signature.
 //! `char_count`, `char_offsets`, `code_points` and `is_ascii` were written
-//! in sc09 as `let bs = s.bytes()` plus a walk over `bs`, which was the only
+//! in `d132ce6` as `let bs = s.bytes()` plus a walk over `bs`, which was the only
 //! shape available when the builtin materialized a `List[int]` per call.
 //! Nothing a caller can see moved: same answers, same rows, same lanes, and
 //! `tests/str/code_point_view.lu` is what says so.
@@ -160,16 +160,16 @@
 //! exactly as before. So `str.bytes(s)` below still allocates (it returns
 //! the list), `std.bytes`' functions still take a materialized `List[int]`,
 //! and a std function cannot pass a view to a helper. The win lives inside
-//! one body today, which is why this sprint's work was rewriting bodies and
+//! one body today, which is why this change's work was rewriting bodies and
 //! not signatures.
 //!
 //! **THE EMPTY NEEDLE IS RULED, AND STD'S GUARDS ARE GONE** (`[mem.str.empty]`,
-//! wolf-lang#56, F-0055 CLOSED at the sc11 pin). For three sprints
+//! wolf-lang#56, F-0055 CLOSED at the `f1f7c5a` pin). For three changes
 //! `count("")`, `split("")` and `replace(s, "", …)` were undefined and the
 //! three lanes disagreed — two refused the call as `unsupported`, the native
 //! runtime answered — so six functions here guarded the empty argument and
 //! two of them TRAPPED, which was std stating a contract the toolchain had
-//! not stated. s71 states it: an empty needle counts 0, splits to one whole
+//! not stated. wolf-lang `3d5cee6` states it: an empty needle counts 0, splits to one whole
 //! piece, and replaces nothing (identity). Measured on all three lanes at
 //! this pin, so `count`, `split` and `replace` simply delegate now, and the
 //! functions std writes itself agree with the ruling by construction:
@@ -187,9 +187,9 @@
 //! Width plus graphemes) becomes computable it arrives under its own name
 //! in the module that owns the tables.
 //!
-//! **THE PARSE FAMILY MOVED (sc05).** `parse_int` and `parse_float` were
-//! shipped here by sc03 because this is where the boundary-safe probe was
-//! proven; the sprint that owns PRINTING numbers owns the whole
+//! **THE PARSE FAMILY MOVED (`77bb253`).** `parse_int` and `parse_float` were
+//! shipped here by `7e8dc2a` because this is where the boundary-safe probe was
+//! proven; the change that owns PRINTING numbers owns the whole
 //! number↔text boundary, so they now live in `std.fmt` and
 //! `std.fmt.decimal` beside `to_str_base` and `to_str`, where a reader can
 //! see the two directions as inverses and a test can hold them to it. Two
@@ -198,7 +198,7 @@
 //! than "honest but approximate". Nothing in `std.str` calls them, so
 //! this module no longer carries a digit table at all.
 //!
-//! **The unicode posture, written down** (the sprint's filed decision).
+//! **The unicode posture, written down** (the change's filed decision).
 //! What ships in v1: UTF-8 validity as a type invariant (the language's),
 //! byte-offset slicing that refuses to split a code point (the language's),
 //! and ASCII-true classification named as such (`std.unicode`, over the
@@ -207,15 +207,15 @@
 //! full case mapping, normalization, and grapheme segmentation data. The
 //! evidence: the implementations' `lower`/`upper` already perform SIMPLE
 //! UNICODE case mapping (`"ÉA".lower()` is `"éa"`, observed on every
-//! lane), which is MORE than the sprint contract promised and means the
+//! lane), which is MORE than the change contract promised and means the
 //! tables are already being carried somewhere — so the decision to make
 //! is where they live and who pays for them, not whether to start
 //! (F-0018, with `std.unicode`'s posture).
 
 use std.strbuf
 
-/// The length of `s` in BYTES, O(1) — the honest unit (D25). This is the
-/// documented byte-length test the sprint asks for: a two-byte code point
+/// The length of `s` in BYTES, O(1) — the honest unit. This is the
+/// documented byte-length test the change asks for: a two-byte code point
 /// has length 2, and the number of CODE POINTS is a different question
 /// that `char_count` answers. Total: no error row, no traps.
 ///
@@ -240,7 +240,7 @@ pub fn is_empty(s: str) -> bool {
 }
 
 /// The bytes in `[from, to)` — the RECOVERABLE slice, and the primitive
-/// the rest of this module is written over (`[mem.str.get]`, D25's
+/// the rest of this module is written over (`[mem.str.get]`, the byte-offset rule's
 /// anti-landmine form). `none` when the range is out of order, out of
 /// range, or would split a code point: the one function that ANSWERS the
 /// boundary question where `s[from..to]` faults on it. Never traps.
@@ -272,7 +272,7 @@ pub fn get(s: str, from: int, to: int) -> str ! {none} {
 /// error row, no traps beyond allocation.
 ///
 /// **This function allocates and the language's `s.bytes()` no longer
-/// does, and the difference is the whole s77 story.** A byte view is the
+/// does, and the difference is the whole wolf-lang#80 story.** A byte view is the
 /// receiver's own pointer and length, read in place wherever it is
 /// CONSUMED — `for b in s.bytes()`, `s.bytes()[i]`, `s.bytes().len` and the
 /// small query family — and materialized in every other position, which
@@ -280,7 +280,7 @@ pub fn get(s: str, from: int, to: int) -> str ! {none} {
 /// is the honest `to_`-grade copy its name reserves the right to be (§1),
 /// and the fast path is the language's own spelling inside one body. std's
 /// own walks (`char_count`, `char_offsets`, `code_points`, `is_ascii`)
-/// stopped calling this function in sc12 for exactly that reason; a caller
+/// stopped calling this function in `7175949` for exactly that reason; a caller
 /// who wants the list — to keep it, to pass it to `std.bytes`, to hold it
 /// past `s` — still wants this.
 ///
@@ -383,7 +383,7 @@ pub fn find_all(s: str, needle: str) -> List[int] {
 /// left to right — `"aaa"` contains one `"aa"`, not two. The empty needle
 /// counts 0, not `len + 1`: a count of nothing is nothing, which was this
 /// module's reviewed contract and is now the language's ruling
-/// (`[mem.str.empty]`), so the guard std carried for three sprints is gone
+/// (`[mem.str.empty]`), so the guard std carried for three changes is gone
 /// and the delegation says the same thing. Total: no error row, no traps.
 ///
 /// ```wolf-doc-example
@@ -400,7 +400,7 @@ pub fn count(s: str, needle: str) -> int {
 /// Total: no error row, no traps.
 ///
 /// When it answers true, `len(prefix)` is a code-point boundary of `s` —
-/// the property sc03 built this module's first bodies on, kept here
+/// the property `7e8dc2a` built this module's first bodies on, kept here
 /// because it is still the cheapest way to reason about an offset.
 ///
 /// ```wolf-doc-example
@@ -509,7 +509,7 @@ pub fn strip_suffix(s: str, suffix: str) -> str ! {none} {
 /// language's ruling (`[mem.str.empty]`) and not this module's choice:
 /// there is no boundary anywhere, so there is nothing to cut. std guarded
 /// this with a trap while the three lanes disagreed about it (F-0055,
-/// closed at the sc11 pin); the guard is gone and the delegation is the
+/// closed at the `f1f7c5a` pin); the guard is gone and the delegation is the
 /// contract. No traps.
 ///
 /// ```wolf-doc-example
@@ -652,7 +652,7 @@ pub fn rsplit_once(s: str, sep: str) -> (str, str) ! {none} {
 /// language's ruling (`[mem.str.empty]`): an empty pattern occurs
 /// everywhere and at no width, so inserting `new` at every position would
 /// be a different operation with a different name. std trapped here while
-/// the lanes disagreed (F-0055, closed at the sc11 pin) and delegates now.
+/// the lanes disagreed (F-0055, closed at the `f1f7c5a` pin) and delegates now.
 /// No traps.
 ///
 /// ```wolf-doc-example
@@ -704,7 +704,7 @@ pub fn replacen(s: str, old: str, new: str, n: int) -> str {
 /// region. Total: no error row, no traps beyond allocation.
 ///
 /// The mapping is the implementation's, and it is worth stating plainly:
-/// the sprint contract planned ASCII-only case mapping here, but every
+/// the change contract planned ASCII-only case mapping here, but every
 /// pinned implementation performs simple Unicode case mapping (`"ÉA"`
 /// lowercases to `"éa"`). std delegates rather than reimplement, because
 /// an in-library mapping would need the case tables nothing carries in
@@ -738,7 +738,7 @@ pub fn upper(s: str) -> str {
 /// Whether `a` and `b` are equal ignoring case, by comparing their
 /// case-folded forms. Total: no error row, no traps beyond allocation.
 ///
-/// The sprint contract names this "ASCII, named honestly". The honest name
+/// The change contract names this "ASCII, named honestly". The honest name
 /// at this pin drops the ASCII: the folding is `lower`'s, which every
 /// pinned implementation performs over all of Unicode. Callers get
 /// case-insensitive comparison as strong as the implementation's `lower` —
@@ -756,13 +756,13 @@ pub fn eq_ignore_case(a: str, b: str) -> bool {
 /// `s` repeated `n` times, freshly allocated. `n == 0` gives the empty
 /// string. A NEGATIVE `n` traps `assert` — the language's own fault, from
 /// the builtin, on all three lanes: a repeat count cannot be negative, and
-/// s71 RULED the KIND (`[mem.str.repeat]`, wolf-lang#57) to be the caller
+/// wolf-lang `3d5cee6` RULED the KIND (`[mem.str.repeat]`, wolf-lang#57) to be the caller
 /// contract violation it is rather than the `bounds` the runtime used to
 /// report. std does not guard it, because a trap is the right answer for a
 /// violation the caller could have checked (§2) and because a guard would
 /// hide the one place the implementations agree. Twice re-measured, twice
-/// changed: sc03 read `""` from the interpreter, sc09 measured
-/// `trap(bounds)` on every lane, sc11 measures `trap(assert)` on every lane
+/// changed: `7e8dc2a` read `""` from the interpreter, `d132ce6` measured
+/// `trap(bounds)` on every lane, `f1f7c5a` measures `trap(assert)` on every lane
 /// — which is exactly why the claim lives in
 /// `tests/str/repeat_negative_trap.lu` and not only in this sentence
 /// (F-0056, closed).
@@ -794,9 +794,9 @@ pub fn trim(s: str) -> str {
 /// whitespace set as `trim`, and the equality of the two sets is a test,
 /// not a hope (§9). Total: no error row, no traps.
 ///
-/// This body was 95 lines until sc09: a `White_Space` table written as
-/// `starts_with` probes, because sc03 had no way to scan a string it did
-/// not already know the shape of. s37's builtin `trim_start` replaced the
+/// This body was 95 lines until `d132ce6`: a `White_Space` table written as
+/// `starts_with` probes, because `7e8dc2a` had no way to scan a string it did
+/// not already know the shape of. wolf-lang `01ab40c`'s builtin `trim_start` replaced the
 /// table with a delegation, and the whitespace-set test outlived it — what
 /// it pins now is the BUILTIN's set, which is what it was always really
 /// checking.
@@ -857,7 +857,7 @@ pub fn words(s: str) -> List[str] {
 
 /// Walks the whitespace-separated words of `s` in order and calls `f`
 /// once per word, building nothing: the walk is the compiler's own lazy
-/// `for`-head over the receiver's bytes (`[mem.str.view]`, s84), so
+/// `for`-head over the receiver's bytes (`[mem.str.view]`, wolf-lang `27cdb14`), so
 /// each word is a zero-copy slice of `s` and no list exists. `words` is
 /// this walk with a `List[str]` at the end; when the list itself is not
 /// wanted, this is the cheaper spelling. Same word rule as `words`:
@@ -865,7 +865,7 @@ pub fn words(s: str) -> List[str] {
 /// a string of only whitespace calls `f` zero times.
 ///
 /// The example is prose because a doc example can neither define nor
-/// import a fn value (F-0085/F-0086; the sc13 convention): with
+/// import a fn value (F-0085/F-0086; the `aad9939` convention): with
 /// `fn shout(w: str) -> () { print("{w}") }` at top level,
 /// `str.each_word("  the wolf  ", shout)` prints `the` then `wolf`.
 /// `tests/str/each_word_walk.lu` is the measured witness — including
@@ -893,7 +893,7 @@ pub fn words_count(s: str) -> int {
 }
 
 /// `parts` concatenated with the separator `sep` between consecutive
-/// items — the separator is the RECEIVER, as the sprint contract has it,
+/// items — the separator is the RECEIVER, as the change contract has it,
 /// which is why `sep` comes first. No separator is added before the first
 /// or after the last part; an empty list joins to the empty string and a
 /// one-item list to that item. Allocates in the ambient region. Total: no
@@ -936,10 +936,10 @@ pub fn join(sep: str, parts: List[str]) -> str {
 /// no traps.
 ///
 /// The walk consumes the byte view where it stands (`for b in s.bytes()`)
-/// rather than binding it first. s77 made that the difference between a
+/// rather than binding it first. wolf-lang#80 made that the difference between a
 /// view and a copy: `bytes()` is the receiver's own pointer and length in
 /// a consuming position, and a `let` binding is what materializes it. The
-/// body sc09 wrote bound `bs` and paid a list for every string it counted.
+/// body `d132ce6` wrote bound `bs` and paid a list for every string it counted.
 ///
 /// ```wolf-doc-example
 /// str.char_count("wolf") == 4
@@ -966,9 +966,9 @@ pub fn char_count(s: str) -> int {
 /// Allocates the OUTPUT list and nothing else. The offset is carried in a
 /// counter beside a `for` over the byte view rather than driving an index
 /// INTO it. That spelling was a lane decision when it was written — indexing
-/// a view was refused by wolfc's checked tier (F-0071, closed at the sc12
+/// a view was refused by wolfc's checked tier (F-0071, closed at the `7175949`
 /// pin) — and it is kept now because it is the better body: one pass, one
-/// counter, no list. The body sc09 wrote bound `bs` first and copied every
+/// counter, no list. The body `d132ce6` wrote bound `bs` first and copied every
 /// byte of `s` before reading one of them.
 ///
 /// Total: no error row, no traps beyond the output list's allocation.
@@ -992,8 +992,8 @@ pub fn char_offsets(s: str) -> List[int] {
 }
 
 /// The Unicode SCALAR VALUES of `s`'s code points, in order, as `int`s.
-/// Born (sc09) as the interim face of the then-blocked `to_list_chars`;
-/// kept (sc25) as something better: std's own one-pass UTF-8 reading,
+/// Born (`d132ce6`) as the interim face of the then-blocked `to_list_chars`;
+/// kept (`54764c1`) as something better: std's own one-pass UTF-8 reading,
 /// independent of the builtin `chars()`, which is what lets
 /// `tests/str/chars_builtin_agree.lu` hold the two readings against
 /// each other element by element — the `bytes.is_utf8` pattern one tier
@@ -1001,25 +1001,25 @@ pub fn char_offsets(s: str) -> List[int] {
 /// wants the numbers (a table index, a range check against a numeric
 /// spec) takes these and crosses back through `unicode.from_code`, the
 /// one validating door. `std.unicode`'s classifiers take `char` as of
-/// the sc25 retype, so this list no longer feeds them directly — that
+/// the `54764c1` retype, so this list no longer feeds them directly — that
 /// composition moved to `chars()`.
 ///
-/// Total over every `str`: a `str` is valid UTF-8 by construction (D24), so
+/// Total over every `str`: a `str` is valid UTF-8 by construction, so
 /// the decode below has no error path and needs no validation — the
 /// version of it that DOES validate is `std.bytes.is_utf8`, over bytes
 /// nobody promised anything about. Allocates the OUTPUT list and nothing
 /// else.
 ///
 /// **The decoder is a one-pass state machine now, and that is the shape the
-/// byte view asks for.** sc09 wrote it as a random-access walk — bind the
+/// byte view asks for.** `d132ce6` wrote it as a random-access walk — bind the
 /// list, read `bs[i + 1]`, `bs[i + 2]`, `bs[i + 3]`, advance `i` by the
-/// width — which needed a materialized copy to index into. s77 makes
+/// width — which needed a materialized copy to index into. wolf-lang#80 makes
 /// iteration the free position, so the lead byte now sets a PENDING count
 /// and each continuation folds six bits into the accumulator. The two forms
 /// agree byte for byte; this one reads `s`'s own storage and never builds a
 /// list to read it from, and it is shorter — which is why it stayed after
 /// F-0071 (the checked tier's refusal of an indexed view) closed at the
-/// sc12 pin.
+/// `7175949` pin.
 ///
 /// The continuation count is trusted rather than checked, and that is the
 /// UTF-8 invariant rather than an oversight: a lead byte in a valid `str`
@@ -1061,25 +1061,25 @@ pub fn code_points(s: str) -> List[int] {
     out
 }
 
-/// The code points of `s` as CHARS, in order — the sc03 contract's
-/// `to_list_chars`, code at last (sc24): a delegation to the language's
-/// `s.chars()` (`[mem.str.chars]`, s120/s121), which yields the Unicode
-/// scalar values `List[char]`-typed under D58's ruling — a scalar value,
+/// The code points of `s` as CHARS, in order — the `7e8dc2a` contract's
+/// `to_list_chars`, code at last (`6550ed6`): a delegation to the language's
+/// `s.chars()` (`[mem.str.chars]`), which yields the Unicode
+/// scalar values `List[char]`-typed under `[type.char]`'s ruling — a scalar value,
 /// ordered by scalar value, NOT an integer. `code_points` above is this
-/// function in the pre-D58 `int` currency and the two agree element for
+/// function in the pre-`[type.char]` `int` currency and the two agree element for
 /// element (`unicode.code(c)` is the bridge; the agreement is a test,
 /// `tests/str/chars_builtin_agree.lu`, held as two independent UTF-8
 /// readings — the builtin's and std's own decoder's). Total over every
-/// `str`: a `str` is valid UTF-8 by construction (D24), so no element
+/// `str`: a `str` is valid UTF-8 by construction, so no element
 /// can fall outside `char`'s domain — which is exactly why the clause
 /// can promise the type. Allocates the output list. No error row, no
 /// traps beyond allocation.
 ///
-/// LANES, stated honestly (the sc24 rule: a zero-lane surface is zero
+/// LANES, stated honestly (the `6550ed6` rule: a zero-lane surface is zero
 /// evidence, and a by-lane surface says so): every executing lane runs
-/// this as of the sc25 pins — both wolf rungs since s121, and lupin
-/// since 0.1.15 (is26, the scalar release), where sc24's tests and
-/// example were honestly `unsupported` for one sprint. The doc-example
+/// this as of the `54764c1` pins — both wolf rungs since wolf-lang `a900b8c`, and lupin
+/// since 0.1.15 (lupin 0.1.15, the scalar release), where `6550ed6`'s tests and
+/// example were honestly `unsupported` for one change. The doc-example
 /// waiver that named that debt died with it, on schedule.
 ///
 /// ```wolf-doc-example
@@ -1102,7 +1102,7 @@ pub fn to_list_chars(s: str) -> List[char] {
 /// about UTF-8 the caller should not have to know.
 ///
 /// It is also the cheapest function in this module to get wrong the
-/// expensive way: until sc12 it copied every byte of `s` into a list and
+/// expensive way: until `7175949` it copied every byte of `s` into a list and
 /// then returned `false` at the first one above 127. It walks the view now
 /// and stops there — a `return` out of a `for` over `s.bytes()` runs on all
 /// three lanes.
@@ -1123,7 +1123,7 @@ pub fn is_ascii(s: str) -> bool {
 
 /// `s` copied into a fresh `std.strbuf.StrBuf` — the allocating
 /// conversion into the builder (`to_`, §1: it allocates). `strbuf.to_str`
-/// is the direction back, and since sc75 it copies too, once (the builder
+/// is the direction back, and since #110 it copies too, once (the builder
 /// holds bytes, wolf-std#108). O(len(s)). Total: no error row, no traps
 /// beyond allocation.
 ///

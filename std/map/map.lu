@@ -6,7 +6,7 @@
 //!
 //! **WHAT IS THE LANGUAGE'S AND WHAT IS STD'S — RULED, and this header
 //! stops being a filing.** F-0011 asked three questions when this module
-//! was written (sc02) and s152 (`[type.map]`, `[type.map.key]`,
+//! was written (`3762a3c`) and wolf-lang#324 (`[type.map]`, `[type.map.key]`,
 //! `[mem.map.absent]`; wolf-lang#11 item 4, #154) answers two of them
 //! and leaves the third exactly as it was:
 //!
@@ -20,7 +20,7 @@
 //!   functions below already carried is not "the honest half" of a
 //!   protocol; it is the whole of it. A struct key is E0418 and waits on
 //!   derived equality, which is named upstream and unruled. `impl Eq for
-//!   char` landed in `std.cmp` at sc44 for this clause: the ruling names
+//!   char` landed in `std.cmp` at #28 for this clause: the ruling names
 //!   four keys and that module shipped three impls.
 //! - **`tally`: RULED, and it is std's.** The filed question was "is
 //!   absent-key-defaulting a language rule or a std function?" and it
@@ -28,14 +28,14 @@
 //!   absence — `m[k]` is `V ! {none}`, never `()`; `m[k] = v` inserts;
 //!   `m[k] op= v` is E0417, whose note names `map.tally(mut m, k)` BY
 //!   NAME — and STD owns the defaulting. `tally`'s body below is the
-//!   clause's own spelling, unchanged since sc02 and now ruled rather
+//!   clause's own spelling, unchanged since `3762a3c` and now ruled rather
 //!   than proposed.
 //! - **Iteration order: unchanged, and deliberately.** `keys`, `values`
 //!   and `pairs` promise the SAME order as each other for an unmodified
 //!   map, and nothing more. Both machines answer insertion order at
 //!   these pins and neither promise is made here.
 //!
-//! `Map` itself stays the language's. The sc02 recommendation — that it
+//! `Map` itself stays the language's. The `3762a3c` recommendation — that it
 //! become a std-defined generic type — is answered in the other
 //! direction and the answer is better than the recommendation: `Map` is
 //! `TyKind::Map` in the compiler, a `wolf_rt::map` seam in the native
@@ -62,7 +62,7 @@
 //! a loud slow cell for 10k at its 60-second ceiling.
 //!
 //! Absence is spelled `none`, the convention's own spelling — F-0003 is
-//! dead (sc05 pins, renamed at sc06) and nothing here waits on it.
+//! dead (`77bb253` pins, renamed at `da3fe1b`) and nothing here waits on it.
 
 use std.cmp
 
@@ -93,7 +93,7 @@ pub fn is_empty[K, V](m: Map[K, V]) -> bool {
 /// row, no traps beyond allocation.
 ///
 /// **The body is `m[k] = copy v` and the `copy` is not decoration.**
-/// This function's body was `m[k] = v` from sc02 until sc44 and nothing
+/// This function's body was `m[k] = v` from `3762a3c` until #28 and nothing
 /// read it, because `Map` was untyped on both compiler rungs. At the
 /// pin that types it the mem tier read it for the first time and
 /// answered E1004 — "this stores a value from `v`'s region into `m`'s
@@ -220,7 +220,7 @@ pub fn extend[K, V](mut m: Map[K, V], other: Map[K, V]) {
 /// impls agree with index equality.
 /// `get_or` and `tally` inherit this lookup without changing their bodies.
 ///
-/// Until sc78, this function walked `m.pairs()` (wolf-std#109). On the
+/// Until #124, this function walked `m.pairs()` (wolf-std#109). On the
 /// compiler tiers a List result could alias the stored List, contrary to
 /// `[mem.tier0.excl.1]`; lupin already returned independent values. Copying
 /// the selected value now prevents a caller's mutation from changing the
@@ -254,7 +254,7 @@ pub fn get_or[K: cmp.Eq, V](m: Map[K, V], k: K, d: V) -> V {
 /// Whether `k` is bound. Total: no error row, no traps.
 ///
 /// It asks the map itself — the index read `m[k]`, whose `none` row IS
-/// "absent" (`[mem.map.absent]`) — and allocates nothing. Until sc57 this
+/// "absent" (`[mem.map.absent]`) — and allocates nothing. Until #58 this
 /// body walked `m.pairs()`, which builds a fresh `List` of every entry in
 /// the caller's region on every call: about 6.4 KB a call at 200 entries,
 /// never freed in a long-running loop (wolf-std#54, measured on pelt's
@@ -283,12 +283,12 @@ pub fn has[K: cmp.Eq, V](m: Map[K, V], k: K) -> bool {
 /// (map.remove(mut m, "a") else 0 - 1) == 0 - 1
 /// ```
 ///
-/// Delegates to the language's `m.remove(k)` (`[type.map]`; D50 on
+/// Delegates to the language's `m.remove(k)` (`[type.map]`; on
 /// wolf-lang#11, landed as wolf-lang#344), whose semantics are therefore
 /// this function's contract. The erase happens in place. The survivors
 /// keep their order, and a miss leaves the map unchanged. Its cost is the
 /// clause's: one scan to the key and a shift of the entries after it,
-/// with nothing allocated and nothing freed. Until sc52 this body rebuilt
+/// with nothing allocated and nothing freed. Until #46 this body rebuilt
 /// the whole map through `pairs()`, about N^2 entry copies to empty an
 /// N-entry map one key at a time. That ran past lupin's and the checked
 /// tier's step budgets at 3000 keys (`tests/map/remove_many.lu`), and
@@ -324,4 +324,4 @@ pub fn tally[K: cmp.Eq](mut m: Map[K, int], k: K) -> int {
 // `each`, `map_values`, `retain`, `merge(other, fn(a, b))` (the
 // wordcount exemplar's combining merge — `extend`'s right-wins rule is
 // the closure-free half), and `entry`-style get-or-insert-with. Sorting
-// pairs is sc04's; `sorted_by` in the exemplar is the same blocker.
+// pairs is `49ac20a`'s; `sorted_by` in the exemplar is the same blocker.

@@ -2,24 +2,24 @@
 //!
 //! std.x.tls.record — the TLS 1.3 record layer and its key-schedule
 //! primitives (RFC 8446 §5 + §7.1/§7.3). Stability tier: x — the FIRST
-//! rung of the stdc-tls campaign (sprint sc20), the protocol the whole
-//! D53 crypto ladder was built for. This module is the RECORD LAYER and
+//! rung of the stdc-tls campaign (change `a3798b1`), the protocol the whole
+//! the crypto ladder crypto ladder was built for. This module is the RECORD LAYER and
 //! the KEY SCHEDULE PRIMITIVES, nothing above them: no ClientHello, no
-//! certificate, no state machine — the handshake (sc21) produces the
+//! certificate, no state machine — the handshake (`f52e208`) produces the
 //! secrets, this rung derives keys from them and frames records under
 //! them. It is testable in isolation against RFC 8448's published
-//! traces, exactly the sc16-before-everything discipline.
+//! traces, exactly the published-vectors-first discipline of `1d7f630`.
 //!
-//! **The nursery banner (D31).** `std.x.tls.record` is not
+//! **The nursery banner.** `std.x.tls.record` is not
 //! `std.tls`: its path, names and behaviour may change or vanish in one
-//! sprint; no other std module may depend on it. Its reason and
+//! change; no other std module may depend on it. Its reason and
 //! graduation trigger live in `std/x/README.md`. It depends on TWO
 //! sibling residents — `std.x.crypto.sha2` (HKDF-SHA-256, the key
 //! schedule) and `std.x.crypto.chacha20` (AEAD_CHACHA20_POLY1305, the
 //! record AEAD) — plus no facade at all. Those two resident-on-resident
 //! edges are ones the graduation move to `std.tls`/`std.crypto` must
 //! resolve, named in the register beside jose's own sha2/curve25519
-//! edges (the sc19 precedent — a resident MAY depend on a sibling
+//! edges (the `288ce81` precedent — a resident MAY depend on a sibling
 //! resident, the edge is recorded, not forbidden).
 //!
 //! **Built from the RFC DOCUMENTS, not ported.** RFC 8446 (August 2018)
@@ -61,20 +61,20 @@
 //!
 //! **The AEAD is ChaCha20-Poly1305, the MTI** (RFC 8446 §9.1). RFC
 //! 8448's own records are AES-128-GCM (a rung with its own D-question,
-//! out of this sprint), so the key-schedule/nonce/AAD framing is
+//! out of this change), so the key-schedule/nonce/AAD framing is
 //! asserted against RFC 8448 byte-for-byte and the record AEAD
 //! seal/open byte-match uses ChaCha20-Poly1305 fixtures derived from RFC
-//! 8448's real traffic secrets by an independent reference (the sc17
+//! 8448's real traffic secrets by an independent reference (the `9f8f042`
 //! discipline; F-0094 records the AES-GCM/ChaCha reconciliation).
 //!
-//! **Byte sequences are `List[byte]` (sc35)**, the sha2/chacha20
+//! **Byte sequences are `List[byte]` (`b0df3f3`)**, the sha2/chacha20
 //! convention: the 0..255 element contract (§11's interim, F-0035) is
 //! the TYPE's now, so this module's `require_byte` — its recorded ct
 //! exception, a comparison pair on every ingested element — is deleted
 //! rather than left as decoration.
 //!
 //! **Error rows.** `open` raises `{tag, short, unexpected}`: a forged,
-//! modified or truncated box is the DATA's failure (`tag`, sc17's
+//! modified or truncated box is the DATA's failure (`tag`, `9f8f042`'s
 //! verify-before-expose — zero plaintext leaves on this path); a record
 //! too short to hold a header, a tag and one content-type octet is
 //! `short`; a deprotected inner with no non-zero octet is `unexpected`
@@ -82,17 +82,17 @@
 //! misuse is a caller-contract violation that traps
 //! `assert`.
 //!
-//! **The sc21-consumable seam (FROZEN).** The handshake sprint gets:
+//! **The seam the handshake consumes (FROZEN).** The handshake gets:
 //! (a) the key schedule — `extract`, `expand_label`, `derive_secret`,
 //! `traffic_key`, `traffic_iv`, `finished_key` — to turn its computed
 //! secrets into AEAD keys; and (b) the framing — `seal`/`open` over
-//! `(key, iv, seq, ...)` — to protect and deprotect records. sc21
+//! `(key, iv, seq, ...)` — to protect and deprotect records. `f52e208`
 //! produces the secrets (transcript hashes over real handshake
 //! messages); this module never computes a transcript, it takes the
 //! context bytes as an argument. The seam is: GIVEN keys -> sealed/
-//! opened records. It is frozen at sc20; `std/x/README.md` records it.
+//! opened records. It is frozen at `a3798b1`; `std/x/README.md` records it.
 //!
-//! **Constant-time obligations (D53's retrofit clause).** c28's
+//! **Constant-time obligations (the crypto ladder's retrofit clause).** c28's
 //! compiler-enforced `#[consttime]` does not exist yet; until it does,
 //! every `pub` fn carries a `ct:` line. The honest summary: the key
 //! schedule handles SECRETS (traffic secrets, keys, IVs) and branches/
@@ -105,7 +105,7 @@
 //! value-dependent loop bound c28 must model; it is marked below. **The
 //! 0..255 ingestion guards were the other recorded value-dependent
 //! branch, shared with sha2/chacha20, and F-0035's real byte type
-//! RETIRED them at sc35 — exactly as this note said it would.**
+//! RETIRED them at `b0df3f3` — exactly as this note said it would.**
 
 use std.x.crypto.sha2
 use std.x.crypto.chacha20
@@ -124,7 +124,7 @@ fn xor_byte(a: int, b: int) -> int {
 }
 
 // ---------------------------------------------------------------------
-// RFC 8446 §7.1 — HKDF-Expand-Label and Derive-Secret over sc16's HKDF.
+// RFC 8446 §7.1 — HKDF-Expand-Label and Derive-Secret over `1d7f630`'s HKDF.
 //
 //     struct {
 //         uint16 length = Length;
@@ -206,7 +206,7 @@ pub fn expand_label(
 /// Derive-Secret (§7.1): HKDF-Expand-Label with the transcript hash as
 /// context and the digest length (32) as output. `transcript` is
 /// `Transcript-Hash(Messages)` — this module never computes a
-/// transcript (that is sc21's job over real handshake messages); the
+/// transcript (that is `f52e208`'s job over real handshake messages); the
 /// caller supplies the 32-byte hash, or `sha2.sum256([])` for the empty
 /// transcript the "derived"/"finished" steps use.
 /// ct: as `expand_label` — `secret` is carried through HKDF; the
@@ -216,7 +216,7 @@ pub fn derive_secret(secret: List[byte], label: str, transcript: List[byte]) -> 
 }
 
 /// HKDF-Extract (RFC 5869 §2.2) — the key schedule's extract step, a
-/// thin name over sc16's HKDF so a test can build RFC 8448's whole chain
+/// thin name over `1d7f630`'s HKDF so a test can build RFC 8448's whole chain
 /// through this module alone. `salt` is the previous stage's "derived"
 /// secret (or `Hash.length` zeros for the first extract); `ikm` is the
 /// (EC)DHE shared secret (or zeros where there is no input keying
@@ -258,7 +258,7 @@ pub fn traffic_iv(secret: List[byte]) -> List[byte] {
 /// The Finished MAC key (§4.4.4): `HKDF-Expand-Label(Secret,
 /// "finished", "", Hash.length)`. Not used by the record layer itself,
 /// but part of the same §7.1 vocabulary and published by RFC 8448 §3, so
-/// the seam carries it for sc21's Finished computation.
+/// the seam carries it for `f52e208`'s Finished computation.
 /// ct: `secret` is the traffic secret; carried through HKDF.
 pub fn finished_key(secret: List[byte]) -> List[byte] {
     expand_label(secret, "finished", List[byte](), 32)
@@ -278,7 +278,7 @@ pub fn finished_key(secret: List[byte]) -> List[byte] {
 /// The 12-byte sequence-number field: four zero bytes then the 64-bit
 /// sequence number big-endian (§5.3 step 1). Built in the
 /// `wrapping[u64]` domain with LITERAL shift amounts (a shift by a
-/// plain-`int` binding is refused natively — sc16's measurement — and a
+/// plain-`int` binding is refused natively — `1d7f630`'s measurement — and a
 /// wrapping shift keeps all three lanes).
 fn seq_field(seq: int) -> List[byte] {
     assert(seq >= 0, "tls.record: sequence number must be non-negative")
@@ -444,7 +444,7 @@ fn min_record_len() -> int {
 }
 
 /// Open a record (§5.2/§5.4): verify the tag BEFORE exposing any
-/// plaintext (sc17's discipline — a `tag` failure returns with ZERO
+/// plaintext (`9f8f042`'s discipline — a `tag` failure returns with ZERO
 /// plaintext), then strip the padding by scanning from the end for the
 /// content-type octet, and return the deprotected inner plaintext
 /// (`content || content_type`, padding removed). Use `content_of` and

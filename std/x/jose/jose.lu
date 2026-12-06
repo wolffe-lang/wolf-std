@@ -1,20 +1,20 @@
 //! member: true
 //!
-//! std.x.jose — the JOSE envelope ACME needs, over sc18's Ed25519:
+//! std.x.jose — the JOSE envelope ACME needs, over `22c9021`'s Ed25519:
 //! JWS signing/verification with EdDSA (RFC 7515 + RFC 8037), the
 //! Ed25519 public JWK and its RFC 7638 thumbprint (RFC 7517 + 7638),
 //! and the ACME request envelope (RFC 8555 §6.2). Stability tier: x —
-//! the D53 crypto ladder's FOURTH rung (campaign stdc-crypto, sprint
-//! sc19). This rung is PLUMBING, not new crypto: every signature is
-//! sc18's `std.x.crypto.curve25519.sign`/`verify`, every digest is
-//! sc16's `std.x.crypto.sha2.sum256`, and the base64url is sc05's
+//! the crypto ladder's FOURTH rung (campaign stdc-crypto, change
+//! `288ce81`). This rung is PLUMBING, not new crypto: every signature is
+//! `22c9021`'s `std.x.crypto.curve25519.sign`/`verify`, every digest is
+//! `1d7f630`'s `std.x.crypto.sha2.sum256`, and the base64url is `77bb253`'s
 //! `std.base64.url_encode`/`url_decode`. The human chose ACME over
 //! AES-GCM breadth: the pinned local test CA speaks Ed25519, so there
 //! is NO P-256 here (that stays a named D-question for the breadth
 //! rung).
 //!
-//! **The nursery banner (D31).** `std.x.jose` is not `std.jose`: its
-//! path, names and behaviour may change or vanish in one sprint; no
+//! **The nursery banner.** `std.x.jose` is not `std.jose`: its
+//! path, names and behaviour may change or vanish in one change; no
 //! other std module may depend on it. Its reason and graduation trigger
 //! live in `std/x/README.md`. It depends on TWO sibling residents —
 //! `std.x.crypto.curve25519` (the signature) and `std.x.crypto.sha2`
@@ -62,7 +62,7 @@
 //!    (`kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k`) are the pins.
 //!
 //! ## EdDSA is deterministic; the ACME `nonce` is a different thing
-//! Ed25519 signing (RFC 8032 §5.1.6, sc18) derives its per-signature
+//! Ed25519 signing (RFC 8032 §5.1.6, `22c9021`) derives its per-signature
 //! nonce from the key and message by hashing — there is NO entropy input
 //! and NO randomness on this module's path. The ACME `nonce` header
 //! field (RFC 8555 §6.4) is an anti-replay token the SERVER issues and
@@ -71,7 +71,7 @@
 //!
 //! ## ct: posture
 //! Signing touches the secret account key, so `jws_sign_compact`,
-//! `jws_flattened` and `acme_body` inherit sc18's `curve25519.sign` ct
+//! `jws_flattened` and `acme_body` inherit `22c9021`'s `curve25519.sign` ct
 //! path verbatim (the recorded scalarmul-bit-gate and `floordiv`
 //! sign-correction obligations c28 verifies; no NEW secret handling is
 //! added here — the key flows straight into `sign`). Everything else is
@@ -79,19 +79,19 @@
 //! thumbprint and every base64url string are public by construction (a
 //! JWS is transmitted in the clear), and `jws_verify_compact` is public
 //! on all three operands exactly as `curve25519.verify` is. So the ct
-//! surface of this rung is precisely sc18's signing surface and nothing
+//! surface of this rung is precisely `22c9021`'s signing surface and nothing
 //! more; the JOSE framing carries no timing obligation.
 //!
-//! ## THE ws06 SEAM (RFC 8555 §6.2) — FROZEN for the `cert auto` track
-//! This sprint builds the ENVELOPE and its serialization, NOT the ACME
+//! ## THE wolf-wws SEAM (RFC 8555 §6.2) — FROZEN for the `cert auto` track
+//! This change builds the ENVELOPE and its serialization, NOT the ACME
 //! protocol state machine (newNonce/newAccount/newOrder/challenge/
-//! finalize over the network is wws's ws06). The seam ws06 consumes is
+//! finalize over the network is wolf-wws). The seam wolf-wws consumes is
 //! exactly this, and it does not move:
 //!
-//!   - ws06 OWNS: the HTTPS conversation, fetching `Replay-Nonce`, the
+//!   - wolf-wws OWNS: the HTTPS conversation, fetching `Replay-Nonce`, the
 //!     directory, the order/authorization/challenge/finalize flow, and
 //!     the account-key lifecycle.
-//!   - sc19 OWNS: given a secret key and the header fields, produce the
+//!   - `288ce81` OWNS: given a secret key and the header fields, produce the
 //!     signed request BODY. Two calls:
 //!       1. build the protected header — `acme_protected_jwk(pubkey,
 //!          nonce, url)` for the newAccount request (the key is inlined
@@ -103,11 +103,11 @@
 //!          an EMPTY payload (`List[byte]()`), whose base64url is `""`,
 //!          per RFC 8555 §6.3.
 //!   - The account binding uses `jwk_thumbprint(pubkey)` (RFC 7638),
-//!     which ws06 places wherever the server's challenge demands it.
+//!     which wolf-wws places wherever the server's challenge demands it.
 //!
-//! ws06 supplies bytes and strings; sc19 returns a spec-shaped body.
+//! wolf-wws supplies bytes and strings; `288ce81` returns a spec-shaped body.
 //! Neither reaches into the other. The fixture in
-//! `tests/x/jose/acme_envelope.lu` is the frozen shape ws06 asserts
+//! `tests/x/jose/acme_envelope.lu` is the frozen shape wolf-wws asserts
 //! against.
 
 use std.base64
@@ -358,7 +358,7 @@ pub fn acme_protected_kid(kid: str, nonce: str, url: str) -> str {
 
 /// The signed ACME request body (RFC 8555 §6.2): the flattened-JSON JWS
 /// over `protected` and `payload`, signed with the account key. This is
-/// `jws_flattened` under its ACME name — the door ws06 calls after
+/// `jws_flattened` under its ACME name — the door wolf-wws calls after
 /// building the header with `acme_protected_jwk`/`acme_protected_kid`. A
 /// POST-as-GET (RFC 8555 §6.3) passes an EMPTY `payload` (`List[byte]()`),
 /// whose base64url is the empty string.

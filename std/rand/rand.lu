@@ -3,7 +3,7 @@
 //! std.rand — a deterministic, explicitly seeded pseudo-random
 //! generator. Stability tier: core.
 //!
-//! **There is no entropy in Phase A** (D15: the runtime stays thin, and
+//! **There is no entropy in Phase A** (the runtime stays thin, and
 //! comptime refuses ambient randomness by design). Every generator here
 //! is constructed from a seed the caller supplies, and the same seed
 //! gives the same stream on every implementation and every OS — the

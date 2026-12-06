@@ -29,7 +29,7 @@
 //! run the real thing — the `std.str.to_strbuf` precedent, at a whole
 //! module's scale.
 //!
-//! **Errors are rows, never traps** (D30, §2, §14). The vocabulary is the
+//! **Errors are rows, never traps** (§2, §14). The vocabulary is the
 //! builtin tier's, adopted verbatim — std adds no translation layer:
 //!
 //! - `unsupported` — THE HOST does not serve the family. This is the tag
@@ -55,7 +55,7 @@
 //! neither row is promised for it.** A path that names something which is
 //! not a socket at all is neither of the clause's two dial cases: macOS
 //! answers `ENOTSOCK` and you get `io`; linux answers `ECONNREFUSED` and
-//! you get `refused` (is36 found this on a CI runner and no developer's
+//! you get `refused` (lupin 0.1.25 found this on a CI runner and no developer's
 //! machine — wolf-interp's `net_unix.rs` reads the row and accepts
 //! either). Both are rows and neither is a trap, which is the part std
 //! DOES promise. A program that must distinguish "not a socket" from "a
@@ -65,7 +65,7 @@
 //! **Capability: `net` (I13)** — the same capability `std.net` carries,
 //! for the same reason and with the same refusal: both functions are
 //! tagged `net` in the toolchain's sandbox table and are categorically
-//! refused at comptime (D33, `E0701`). A unix socket reaches no network
+//! refused at comptime (`E0701`). A unix socket reaches no network
 //! interface, but it is a socket, it is the transport a control plane
 //! runs on, and a capability that changed meaning with the address family
 //! would be a capability nobody could audit.
@@ -111,7 +111,7 @@
 //!   answers `io` here, because a path has no port. Measured on all three
 //!   lanes and pinned in `tests/net/unix/echo.lu`; nothing in this module
 //!   shadows it
-//! - ~~`peer_credentials`~~ — **HERE now (sc83, wolf 0.2.40)**, with
+//! - ~~`peer_credentials`~~ — **HERE now (#150, wolf 0.2.40)**, with
 //!   Credentials below: Linux and PAX report SO_PEERCRED; macOS reports
 //!   LOCAL_PEERCRED and LOCAL_PEERPID, pid -1 after the peer has closed;
 //!   The runtime contract also describes FreeBSD's getpeereid and pid -1;
@@ -126,9 +126,9 @@
 //! directory is a length failure waiting for a different machine. A
 //! relative path is also the only spelling lupin serves (below).
 //!
-//! **Lanes (measured at the sc36 pin, wolf v0.2.4 + lupin 0.1.25).** All
-//! three lanes serve the family: the checked and native rungs since s136,
-//! and lupin since is36 — the reference machine has no filesystem, and
+//! **Lanes (measured at the `6a317c5` pin, wolf v0.2.4 + lupin 0.1.25).** All
+//! three lanes serve the family: the checked and native rungs since wolf-lang#236,
+//! and lupin since lupin 0.1.25 — the reference machine has no filesystem, and
 //! still binds and dials a socket path, because a unix socket is a host
 //! object rather than a file the machine has to read. Its one limit is
 //! stated by name: a path that is absolute or climbs out of the working
@@ -180,7 +180,7 @@ use std.net
 /// The listener starts accepting immediately: a peer may connect before
 /// `net.accept` is ever called and waits in the host's backlog.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
+/// Capability `net`; refused at comptime. Delegates to
 /// `net_listen_unix`.
 ///
 /// **No fenced example**: exercising a listener needs `std.net`'s
@@ -213,7 +213,7 @@ pub fn listen(path: str) -> net.Listener ! {unsupported, exists, not_found, deni
 /// **A `path` that names something which is not a socket at all is the
 /// KERNEL's call, and the hosts differ**: macOS answers `ENOTSOCK`, which
 /// arrives as `io`, and linux answers `ECONNREFUSED`, which arrives as
-/// `refused` (is36's measurement, on a linux runner). It is neither of
+/// `refused` (lupin 0.1.25's measurement, on a linux runner). It is neither of
 /// the two dial cases `[os.net.unix]` rules, so std promises only what is
 /// true of both: a row, never a trap. Do not branch on which.
 ///
@@ -223,7 +223,7 @@ pub fn listen(path: str) -> net.Listener ! {unsupported, exists, not_found, deni
 /// reason — `net.set_deadline` needs the `Socket` this call has not yet
 /// produced.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
+/// Capability `net`; refused at comptime. Delegates to
 /// `net_connect_unix`.
 ///
 /// **No fenced example**, for `listen`'s reason (§4's one-module note). In

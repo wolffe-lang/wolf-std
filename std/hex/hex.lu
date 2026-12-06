@@ -3,11 +3,11 @@
 //! std.hex — base-16 encoding and decoding. Stability tier: core.
 //!
 //! **The byte sequence is `List[byte]`, and the interim this header
-//! carried for eleven sprints is DISCHARGED (sc35).** The currency was
+//! carried for eleven changes is DISCHARGED (`b0df3f3`).** The currency was
 //! `List[int]` with every element in 0..255 — documented, checked at the
 //! boundary, and promised to be "trivially replaced when the type
 //! exists, since every signature keeps its shape" (F-0035). It was, and
-//! they did: D72/s135 gave the language `byte` and s136 (wolf-lang#231)
+//! they did: wolf-lang#229 gave the language `byte` and wolf-lang#236 (wolf-lang#231)
 //! moved the eight byte builtins to `List[byte]`, so `encode` and
 //! `decode` took the new element type and nothing else here moved.
 //! `std.bytes` is the module to reach for when a program wants to LOOK
@@ -25,19 +25,19 @@
 //! future one. §11's encoder rule (an encoder TRAPS on a non-byte where
 //! an os module RAISES) is not retired; it is simply out of reach here.
 //!
-//! What that used to cost was one function, and sc10 paid it:
+//! What that used to cost was one function, and `b1a0473` paid it:
 //! **`encode_str` is here now.** Hex-encoding text is the commonest use
-//! of this module in any language and it was missing for four sprints
+//! of this module in any language and it was missing for four changes
 //! because nothing could read a `str`'s bytes (F-0035); `s.bytes()` can,
-//! on every lane (s37, and `std.bytes.from_str` wraps it), so the
+//! on every lane (wolf-lang `01ab40c`, and `std.bytes.from_str` wraps it), so the
 //! function is one delegation.
 //!
 //! **And `decode_str` is here now too, which closes §11's encoder/decoder
-//! pairing for this module.** It was a refusal for four sprints because
-//! nothing in the language turned bytes back into a `str`; s81's
-//! validating `str_from_utf8` closed F-0057 at the sc13 pin and
+//! pairing for this module.** It was a refusal for four changes because
+//! nothing in the language turned bytes back into a `str`; wolf-lang `e794ea7`'s
+//! validating `str_from_utf8` closed F-0057 at the `aad9939` pin and
 //! `std.bytes.to_str` wraps it, so §14's debt clause — a contract ships in
-//! the sprint AFTER its blocker closes — comes due here and is paid. The
+//! the change AFTER its blocker closes — comes due here and is paid. The
 //! module has no reviewed contract left.
 //!
 //! One name note: `encode_str` and not `encode`, because wolf has no
@@ -45,17 +45,17 @@
 //! the byte form deliberately — that is the operation the round-trip
 //! property is stated over.
 //!
-//! **Round-tripping is the doctrine** (the sprint contract's word): every
+//! **Round-tripping is the doctrine** (the change contract's word): every
 //! encoder here ships beside its decoder, `decode(encode(b))` is `b` for
 //! every byte sequence, and `tests/hex/round_trip.lu` holds the property
 //! over the shared adversarial fixtures rather than over a happy path.
 //!
-//! Decoding is TOTAL over arbitrary UTF-8 input, and at the sc12 pin it is
-//! total for a simpler reason than the one it shipped with. sc03's
+//! Decoding is TOTAL over arbitrary UTF-8 input, and at the `7175949` pin it is
+//! total for a simpler reason than the one it shipped with. `7e8dc2a`'s
 //! inversion — probe the input with an ASCII literal this module owns,
 //! never slice the caller's string at a guessed offset — is what made
 //! `decode("é")` a `parse` miss rather than a `bounds` trap while the
-//! language had no byte accessor (F-0018). s77 gives the digit probe the
+//! language had no byte accessor (F-0018). wolf-lang#80 gives the digit probe the
 //! byte itself (`s.bytes()[0]`, one load rather than up to thirty-two
 //! `starts_with` calls), and a byte cannot be a partial code point, so the
 //! totality argument is now "a byte is a byte" and the answers are
@@ -67,7 +67,7 @@ use std.bytes
 /// The value of the hex digit `s` starts with, or -1. Case-insensitive.
 /// Private.
 ///
-/// **It reads one byte now, and that is s77's doing.** sc03's inversion
+/// **It reads one byte now, and that is wolf-lang#80's doing.** `7e8dc2a`'s inversion
 /// said: probe the input with a literal you own, because slicing the
 /// caller's string at a guessed offset can trap. The probe cost up to
 /// thirty-two `starts_with` calls per character, and it bought totality.
@@ -77,7 +77,7 @@ use std.bytes
 ///
 /// The first byte is taken by ITERATING and returning, not by indexing.
 /// That was forced when it was written — `s.bytes()[0]` was refused by
-/// wolfc's checked tier (F-0071, closed at the sc12 pin) — and it is kept
+/// wolfc's checked tier (F-0071, closed at the `7175949` pin) — and it is kept
 /// because it is the same length and reads the same. An empty `s` runs the
 /// loop zero times and falls through to the miss, which is the answer the
 /// `starts_with` probe gave it too.
@@ -163,14 +163,14 @@ pub fn encode_upper(b: List[byte]) -> str {
 /// character is not a hex digit. Upper and lower case both decode, and
 /// they may be mixed. The empty string decodes to the empty sequence.
 ///
-/// The tag is `parse` — sc03's "these bytes are not a value of that
-/// type" — and not the `hex` the sprint contract spells, for a reason
+/// The tag is `parse` — `7e8dc2a`'s "these bytes are not a value of that
+/// type" — and not the `hex` the change contract spells, for a reason
 /// worth knowing before naming any tag: a row tag that shares a name with
 /// a module in scope at the raise site resolves to the MODULE and rides
 /// out of the function as a value, silently, with no diagnostic and no
 /// `else` firing (F-0036). `std.hex` raising `hex` was the shape that
 /// found it. The two miss cases an even more precise row would separate —
-/// odd length and bad digit — wait for sc06's payload conventions rather
+/// odd length and bad digit — wait for `da3fe1b`'s payload conventions rather
 /// than being spelled as two bare tags.
 ///
 /// Total: every input either decodes or misses — no traps, including on
@@ -217,12 +217,12 @@ pub fn decode(s: str) -> List[byte] ! {parse} {
 ///
 /// **The census row this closes.** Hex-encoding text is the commonest use
 /// of a hex encoder anywhere and this module shipped without it for four
-/// sprints, because nothing in the language could read a `str`'s bytes
-/// (F-0035). s37's `s.bytes()` can, on every lane, and the gap was a debt
-/// rather than a wall after sc09 measured it.
+/// changes, because nothing in the language could read a `str`'s bytes
+/// (F-0035). wolf-lang `01ab40c`'s `s.bytes()` can, on every lane, and the gap was a debt
+/// rather than a wall after `d132ce6` measured it.
 ///
-/// **The body was `encode(s.bytes())` until sc12 and is a walk now.**
-/// Passing the view to `encode` is exactly the position s77 materializes
+/// **The body was `encode(s.bytes())` until `7175949` and is a walk now.**
+/// Passing the view to `encode` is exactly the position wolf-lang#80 materializes
 /// in — an argument — so the delegation copied the whole string into a
 /// `List[byte]` before rendering a digit. Consuming the view here costs the
 /// duplication of one four-line loop and no longer allocates a list per
@@ -233,8 +233,8 @@ pub fn decode(s: str) -> List[byte] ! {parse} {
 /// The `assert` `encode` documents is unreachable through this door: every
 /// element of a `str`'s byte view is a byte by construction.
 ///
-/// **Its inverse is `decode_str`, below**, which arrived at sc14 when
-/// §14's debt clause came due on s81's `str_from_utf8`. §11's
+/// **Its inverse is `decode_str`, below**, which arrived at `1448604` when
+/// §14's debt clause came due on wolf-lang `e794ea7`'s `str_from_utf8`. §11's
 /// encoder/decoder pairing rule is satisfied for this module: every
 /// encoder here ships beside its decoder.
 ///
@@ -273,11 +273,11 @@ pub fn encode_str(s: str) -> str {
 /// including non-ASCII (a miss like any other non-digit).
 ///
 /// **The census row this closes, and the clause that made it due.** A hex
-/// decoder that cannot answer in text was half a module for four sprints,
+/// decoder that cannot answer in text was half a module for four changes,
 /// and the reason was never this module's: nothing in the language turned
-/// a `List[int]` back into a `str` (F-0057). s81's validating
-/// `str_from_utf8` closed it at the sc13 pin, so §14's debt clause — a
-/// contract ships in the sprint AFTER its blocker closes — fell due here.
+/// a `List[int]` back into a `str` (F-0057). wolf-lang `e794ea7`'s validating
+/// `str_from_utf8` closed it at the `aad9939` pin, so §14's debt clause — a
+/// contract ships in the change AFTER its blocker closes — fell due here.
 /// The body is `decode` plus one call, which is what the contract always
 /// said it would be.
 ///

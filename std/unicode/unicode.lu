@@ -6,8 +6,8 @@
 //!
 //! **The posture, in one paragraph.** v1 ships three things and no more:
 //! UTF-8 validity as a type invariant (`str` is valid UTF-8 by
-//! construction, D24 — the language's, not this module's), byte-offset
-//! slicing that refuses to split a code point (D25, also the language's),
+//! construction — the language's, not this module's), byte-offset
+//! slicing that refuses to split a code point (also the language's),
 //! and the ASCII-true classification below, named so that no caller can
 //! mistake it for Unicode-true classification. NOT in v1: general category
 //! tables, case mapping and folding, normalization (NFC/NFD/NFKC/NFKD),
@@ -18,25 +18,25 @@
 //! be welded to the compiler does not carry megabytes of derived data.
 //! Report 07's nursery clock applies to whichever nursery takes them.
 //!
-//! **THE CURRENCY IS `char` NOW (sc25), AND THE INT INTERIM IS GONE.**
-//! From sc03 to sc24 this module spelled a code point as an `int`
-//! because no pinned binary had a `char`; D58 ruled the type at the
-//! sc24 data pin (`[type.char]`: a Unicode scalar value, `0..=0x10FFFF`
+//! **THE CURRENCY IS `char` NOW (`54764c1`), AND THE INT INTERIM IS GONE.**
+//! From `7e8dc2a` to `6550ed6` this module spelled a code point as an `int`
+//! because no pinned binary had a `char`; `[type.char]` made the type at the
+//! `6550ed6` data pin (`[type.char]`: a Unicode scalar value, `0..=0x10FFFF`
 //! minus the surrogate gap, ordered by scalar value, NOT an integer)
-//! and the sc24 wolf pair executed it — but lupin 0.1.14 did not
-//! (`'` refused at lex; the interpreter's char tier was is26, running
-//! concurrently), so sc24 shipped only `code` and recorded the reviewed
+//! and the `6550ed6` wolf pair executed it — but lupin 0.1.14 did not
+//! (`'` refused at lex; the interpreter's char tier was lupin 0.1.15, running
+//! concurrently), so `6550ed6` shipped only `code` and recorded the reviewed
 //! char-typed signatures per function rather than trading the module's
-//! executing interpreter lane for them. lupin 0.1.15 — the is26 scalar
+//! executing interpreter lane for them. lupin 0.1.15 — the lupin 0.1.15 scalar
 //! release — closed that gap, and this is the recorded flip, at the
-//! sprint it was owed to: every signature below is char-typed, the flip
-//! cost no lane (re-measured on both executing lanes at the sc25 pins;
+//! change it was owed to: every signature below is char-typed, the flip
+//! cost no lane (re-measured on both executing lanes at the `54764c1` pins;
 //! the native column keeps its recorded values under the macOS arm64 host
-//! posture, the s121 surface having been verified on both wolf rungs at
-//! sc24), and the reviewed-final-signature notes retired into the
+//! posture, the wolf-lang `a900b8c` surface having been verified on both wolf rungs at
+//! `6550ed6`), and the reviewed-final-signature notes retired into the
 //! signatures themselves.
 //!
-//! **D58's rule is this module's law: no arithmetic on the scalar,
+//! **`[type.char]`'s rule is this module's law: no arithmetic on the scalar,
 //! anywhere.** `code` and `from_code` bracket the ONLY two places in
 //! std where a number and a code point trade places — `c as int` (total
 //! by `[type.char.cast]`) and the validated `n as char` (every trap row
@@ -48,9 +48,9 @@
 //! and a non-scalar cannot exist as a `char` at all.
 //!
 //! Absence is spelled `none`, which is the convention's own spelling and
-//! no longer an interim: F-0003 died at the sc05 pins and the rename
-//! landed tree-wide at sc06. This header described the interim for six
-//! sprints after it was gone.
+//! no longer an interim: F-0003 died at the `77bb253` pins and the rename
+//! landed tree-wide at `da3fe1b`. This header described the interim for six
+//! changes after it was gone.
 
 /// The largest Unicode scalar value, U+10FFFF, as the raw `int` that
 /// `from_code` validates. Private: the bound belongs to the standard, and
@@ -63,7 +63,7 @@ fn max_code() -> int {
 /// above U+10FFFF, or in the surrogate range U+D800..U+DFFF, which UTF-8
 /// may never encode. This is the validating constructor: the one place in
 /// std a number becomes a code point, and the recoverable face of the
-/// D56 cast — `int as char` TRAPS `overflow` on exactly the shapes this
+/// the `as char` cast — `int as char` TRAPS `overflow` on exactly the shapes this
 /// function answers `none` for (`[type.char.cast]`), so the cast in the
 /// body runs only on values it has already admitted and can never trap.
 ///
@@ -92,10 +92,10 @@ pub fn from_code(n: int) -> char ! {none} {
     n as char
 }
 
-/// The Unicode scalar value of `c`, as an `int` — the sc03 contract's
-/// `char.code`, code since sc24. The body is `c as int`, which
+/// The Unicode scalar value of `c`, as an `int` — the `7e8dc2a` contract's
+/// `char.code`, code since `6550ed6`. The body is `c as int`, which
 /// `[type.char.cast]` rules TOTAL: every `char` is a scalar value by
-/// construction (D58 — the surrogate gap and the range cap are enforced
+/// construction (`[type.char]` — the surrogate gap and the range cap are enforced
 /// where a number tries to become a `char`, not here), so this
 /// projection has no row and can never trap. With `from_code` it
 /// brackets the only two places in std where a number and a code point
@@ -113,9 +113,9 @@ pub fn code(c: char) -> int {
 }
 
 /// The number of bytes `c` occupies in UTF-8 — 1, 2, 3 or 4. TOTAL now
-/// (sc25): the `{none}` row the int interim carried existed only because
+/// (`54764c1`): the `{none}` row the int interim carried existed only because
 /// an `int` can hold a non-scalar, and a non-scalar cannot exist as a
-/// `char` (D58). The class boundaries are compared as `char` literals
+/// `char`. The class boundaries are compared as `char` literals
 /// under the scalar order (`[type.char.order]`) — never computed.
 ///
 /// ```wolf-doc-example

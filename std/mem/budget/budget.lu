@@ -3,15 +3,15 @@
 //! std.mem.budget — the region ledger, named, and the budget breach made
 //! into a ROW. Stability tier: core.
 //!
-//! **What is the language's and what is std's** (F-0011, the sc02
+//! **What is the language's and what is std's** (F-0011, the `3762a3c`
 //! structural finding, applied again). The language owns all of the
 //! machinery here and owns it whole: `region r { … }` and `region()`
 //! (`[mem.region.create.1]`), the byte ledger and its two builtin
 //! queries `region_bytes(r)` / `live_region_bytes()`
-//! (`[mem.region.account.1/.2]`, wolf-lang s131), the creation-time
+//! (`[mem.region.account.1/.2]`, wolf-lang wolf-lang#202), the creation-time
 //! budget `region r(cap: n) { … }` / `region(cap: n)` and the
 //! deterministic `trap(alloc-contract)` a charge past it fires
-//! (`[mem.region.cap.1/.2]`, s132/D68), and the containment that makes
+//! (`[mem.region.cap.1/.2]`, s132/region containment), and the containment that makes
 //! that trap a value at a proc's join — `fault(kind)`, read as
 //! `is_fault()` / `is_alloc_contract()` (`[mem.region.cap.3]`,
 //! `[conc.proc.exit]`). std adds exactly two things over that, and
@@ -40,18 +40,18 @@
 //! a 64 KiB chunk read into a `List[int]` charges about **1 MiB**, 16x
 //! the payload: 8x because a byte buffer is one machine int per byte,
 //! 2x because the doubling growth's history stays charged. This
-//! library's own measurement at the sc32 pin agrees to the byte and is
+//! library's own measurement at the `1a5a7df` pin agrees to the byte and is
 //! recorded in `docs/findings.md`.
 //!
 //! **THE 16x IS COLLECTED, AND THE CAVEAT SHRINKS TO A GROWTH HISTORY
-//! (sc35).** The paragraph above is now history and is kept as history.
-//! D72's `byte` (s135) retired the 8x element width; s136
+//! (`b0df3f3`).** The paragraph above is now history and is kept as history.
+//! the `byte` type (wolf-lang#229) retired the 8x element width; wolf-lang#236
 //! (wolf-lang#231) moved the eight byte BUILTINS to `List[byte]`, and
-//! sc35 renamed std's sixteen byte-tier signatures onto them. **Measured
-//! at the io sites, through `std.fs.read_bytes`, at the sc35 pin: a
+//! `b0df3f3` renamed std's sixteen byte-tier signatures onto them. **Measured
+//! at the io sites, through `std.fs.read_bytes`, at the `b0df3f3` pin: a
 //! 64 KiB read charges 65,584 native and 65,536 checked — 1.00x on both
 //! tiers, where it charged 1,048,560 / 1,048,576 (16.0x) at every pin
-//! from sc32 to sc34.** Not 2.0x: a PRODUCER mints its list at exact
+//! from `1a5a7df` to `e01bddd`.** Not 2.0x: a PRODUCER mints its list at exact
 //! capacity through one memcpy and so has no growth history at all; the
 //! 48 is one list header.
 //!
@@ -75,7 +75,7 @@
 //!   cap witnesses pin the boundary on every tier at once.
 //! - **The number is not comparable across lanes and must never be
 //!   printed into a golden.** The same 100-element list measured at the
-//!   sc32 pin reads 4064 under lupin, 2032 native and 1600 checked.
+//!   `1a5a7df` pin reads 4064 under lupin, 2032 native and 1600 checked.
 //!   Every witness in `tests/mem/budget/` therefore prints RELATIONS
 //!   (zero at creation, monotone, stable, reclaimed) and never a count,
 //!   which is what lets one `stdout=` hash cover every lane.
@@ -131,7 +131,7 @@
 //! invented. The cap the caller passed is the caller's own value and
 //! needs no return trip.
 //!
-//! ## Lanes (measured at the sc32 pin: wolf v0.2.2/8cda3aa, lupin
+//! ## Lanes (measured at the `1a5a7df` pin: wolf v0.2.2/8cda3aa, lupin
 //! ## 0.1.22/pin 2bfbe5e)
 //!
 //! **The query half is three lanes.** `charged` and `live` run on
@@ -148,9 +148,9 @@
 //! **The containment half is TWO lanes, and the missing one is not a
 //! gap in this module.** `with_cap` is `unsupported — structured
 //! concurrency in checked execution (C1 deferred)` on `wolf
-//! conform-run --checked`, because D68's containment mechanism IS a
+//! conform-run --checked`, because the region containment mechanism IS a
 //! proc and the checked executor defers the whole task layer. lupin
-//! 0.1.22 (is33) and the native rung both run it, byte-identically.
+//! 0.1.22 (lupin 0.1.22) and the native rung both run it, byte-identically.
 //! The refusal is at the tier, not at this surface: nothing this module
 //! could be spelled differently to avoid it, short of not containing
 //! the breach at all.
@@ -220,7 +220,7 @@ pub fn live() -> int {
 /// that a breach comes back as the row `exhausted` instead of ending the
 /// process.
 ///
-/// This is D68's containment made ergonomic. Without it a caller writes
+/// This is the region containment made ergonomic. Without it a caller writes
 /// the whole join by hand — spawn the proc, take its monitor, `select`
 /// on the exit reason, ask `is_alloc_contract()` — for a question that
 /// has one bit of answer. `[mem.region.cap.3]` is what makes the bit
@@ -249,7 +249,7 @@ pub fn live() -> int {
 ///
 /// Lanes: lupin and the native rung. `wolf conform-run --checked`
 /// refuses it — "structured concurrency in checked execution (C1
-/// deferred)" — because the containment IS a proc. Measured at the sc32
+/// deferred)" — because the containment IS a proc. Measured at the `1a5a7df`
 /// pin; `tests/mem/budget/breach_is_a_row.lu` is the witness.
 ///
 /// Example (prose — the fenced form cannot declare the `fn` this takes,

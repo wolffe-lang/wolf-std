@@ -2,8 +2,8 @@
 //!
 //! std.x.crypto.curve25519 — X25519 key exchange (RFC 7748) and
 //! Ed25519 signatures (RFC 8032) over the shared field 2^255 - 19.
-//! Stability tier: x — the D53 crypto ladder's THIRD rung (campaign
-//! stdc-crypto, sprint sc18). Chosen before Weierstrass P-256 because
+//! Stability tier: x — the crypto ladder's THIRD rung (campaign
+//! stdc-crypto, change `22c9021`). Chosen before Weierstrass P-256 because
 //! both curves share one field, are specified in implementation-grade
 //! detail in their RFCs. X25519's source-level Montgomery ladder swap
 //! is arithmetic selection, with no secret-indexed tables. Source shape
@@ -13,9 +13,9 @@
 //! for the rung that proves ACME demands it; the pinned local test CA
 //! speaks Ed25519.
 //!
-//! **The nursery banner (D31).** `std.x.crypto.curve25519` is not
+//! **The nursery banner.** `std.x.crypto.curve25519` is not
 //! `std.crypto`: its path, names and behaviour may change or vanish in
-//! one sprint; no other std module may depend on it. Its reason and
+//! one change; no other std module may depend on it. Its reason and
 //! graduation trigger live in `std/x/README.md`. Ed25519's SHA-512 is
 //! `std.x.crypto.sha2`'s, called through the module boundary — a
 //! resident MAY depend on the facade, and sha2 is a sibling resident,
@@ -24,7 +24,7 @@
 //! the two ride together.
 //!
 //! **The field is 255-bit, in ten checked-`int` limbs of ~25.5 bits**
-//! (the sc18 probe delta's verdict). The naive 51-bit x 5 packing
+//! (the `22c9021` probe delta's verdict). The naive 51-bit x 5 packing
 //! overflows: one 51x51 product is 102 bits, past every wolf integer
 //! type, and a multiply column sums five of them times up to 38 — so
 //! RFC 7748's own reference uses 25/26-bit limbs and so does this. The
@@ -37,7 +37,7 @@
 //! 2^255 overflow back times 19 and leaves each limb in range, so
 //! every value entering a multiply is carried. NO `wrapping[T]`
 //! anywhere in the field — it is all checked `int`, three-lane at the
-//! sc18 pin.
+//! `22c9021` pin.
 //!
 //! **The scalar field mod L** (the group order,
 //! 2^252 + 27742317777372353535851937790883648493) rides as ten 26-bit
@@ -50,7 +50,7 @@
 //! **X25519's ladder is the Montgomery ladder with an ARITHMETIC
 //! cswap** (`fe_cswap`) — the secret scalar bit enters only as a
 //! multiplier, never a branch, and that function is c28's cswap
-//! VERIFICATION TARGET (D53), marked in its header. Clamping is RFC
+//! VERIFICATION TARGET, marked in its header. Clamping is RFC
 //! 7748 s5 verbatim. A zero shared secret (small-order public key)
 //! raises the `zero` row: RFC 8446 s7.4.2 requires a TLS 1.3 endpoint
 //! to abort rather than use it, and Wycheproof's `ZeroSharedSecret`
@@ -65,32 +65,32 @@
 //! decompression's sign bit per s5.1.3 — the choices Wycheproof's
 //! malleability cases decide, pinned here. Like the RFC, `verify`
 //! accepts an A or R of small order ([8]P is the identity).
-//! **`verify_strict`** (sc77) is `verify` plus the refusal of both, for
+//! **`verify_strict`** (#121) is `verify` plus the refusal of both, for
 //! a caller whose policy must refuse small-order keys and commitments;
 //! a mixed-order point is a named follow-on (it needs [L]P).
 //!
-//! **Constant-time (D53's retrofit clause).** SIGNING handles the
+//! **Constant-time (the crypto ladder's retrofit clause).** SIGNING handles the
 //! secret scalar; its ladder-free scalar multiplication (`sc_mul_base`,
 //! a fixed double-and-add over the SECRET nonce/scalar) and `fe_cswap`
 //! carry the ct: obligations. VERIFY is PUBLIC-DATA — a verification
 //! key and a signature are public, so `verify`, `verify_strict` and
 //! their point arithmetic have no secret to protect and say so. **The
 //! one recorded ct exception — the 0..255 ingestion guard, which
-//! branched on every input byte — is RETIRED (sc35)**; `to_hex` is not
+//! branched on every input byte — is RETIRED (`b0df3f3`)**; `to_hex` is not
 //! constant-time and says so. c28's tier does not exist yet; every
 //! `pub` fn carries a `ct:` line until it does.
 //!
-//! **Byte sequences are `List[byte]` (sc35).** They were `List[int]`
+//! **Byte sequences are `List[byte]` (`b0df3f3`).** They were `List[int]`
 //! with a documented 0..255 element contract (F-0035) that this module
-//! enforced with a `require_byte` on every ingested element; D72/s135's
-//! `byte` and s136's byte-typed builtins (wolf-lang#231) make that the
+//! enforced with a `require_byte` on every ingested element; wolf-lang#229's
+//! `byte` and wolf-lang#236's byte-typed builtins (wolf-lang#231) make that the
 //! TYPE's contract, so the guard is deleted and `verify`'s two
 //! range-checking loops with it — a scalar, a u-coordinate, a key, a
 //! signature and a message are all `List[byte]` and cannot carry a
 //! non-byte. `to_hex` is this module's own rendering (the
 //! sha2/chacha20 precedent), `std.hex.encode` the facade spelling.
 //!
-//! **No division (sc84, wolf-std#151).** Nothing in this module divides.
+//! **No division (#159, wolf-std#151).** Nothing in this module divides.
 //! At wolf 0.2.39 the x86-64 release ladder compiled its scalar-bit
 //! extraction (`kb / pow2(t % 8) % 2`) to a hardware `div` of the secret
 //! scalar byte on each of its 255 steps, and every default build divided
@@ -136,7 +136,7 @@ struct Fe {
     l9: int,
 }
 
-/// d = -121665/121666 mod p (RFC 8032 s5.1's twisted Edwards constant); shared with X25519's ladder-free half. Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// d = -121665/121666 mod p (RFC 8032 s5.1's twisted Edwards constant); shared with X25519's ladder-free half. Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_d() -> Fe {
     let l0: int = 56195235
     let l1: int = 13857412
@@ -151,7 +151,7 @@ fn fe_d() -> Fe {
     Fe { l0: l0, l1: l1, l2: l2, l3: l3, l4: l4, l5: l5, l6: l6, l7: l7, l8: l8, l9: l9 }
 }
 
-/// 2d mod p (RFC 8032 s5.1.4's addition-formula constant). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// 2d mod p (RFC 8032 s5.1.4's addition-formula constant). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_d2() -> Fe {
     let l0: int = 45281625
     let l1: int = 27714825
@@ -166,7 +166,7 @@ fn fe_d2() -> Fe {
     Fe { l0: l0, l1: l1, l2: l2, l3: l3, l4: l4, l5: l5, l6: l6, l7: l7, l8: l8, l9: l9 }
 }
 
-/// sqrt(-1) = 2^((p-1)/4) mod p (RFC 8032 s5.1.3's second candidate root). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// sqrt(-1) = 2^((p-1)/4) mod p (RFC 8032 s5.1.3's second candidate root). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_sqrtm1() -> Fe {
     let l0: int = 34513072
     let l1: int = 25610706
@@ -181,7 +181,7 @@ fn fe_sqrtm1() -> Fe {
     Fe { l0: l0, l1: l1, l2: l2, l3: l3, l4: l4, l5: l5, l6: l6, l7: l7, l8: l8, l9: l9 }
 }
 
-/// the Ed25519 base point B's x (RFC 8032 s5.1: the even root of the curve at y). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// the Ed25519 base point B's x (RFC 8032 s5.1: the even root of the curve at y). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_base_x() -> Fe {
     let l0: int = 52811034
     let l1: int = 25909283
@@ -196,7 +196,7 @@ fn fe_base_x() -> Fe {
     Fe { l0: l0, l1: l1, l2: l2, l3: l3, l4: l4, l5: l5, l6: l6, l7: l7, l8: l8, l9: l9 }
 }
 
-/// the Ed25519 base point B's y = 4/5 mod p (RFC 8032 s5.1). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// the Ed25519 base point B's y = 4/5 mod p (RFC 8032 s5.1). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_base_y() -> Fe {
     let l0: int = 40265304
     let l1: int = 26843545
@@ -211,7 +211,7 @@ fn fe_base_y() -> Fe {
     Fe { l0: l0, l1: l1, l2: l2, l3: l3, l4: l4, l5: l5, l6: l6, l7: l7, l8: l8, l9: l9 }
 }
 
-/// the base point B's t = x*y mod p (the extended-coordinate fourth cell). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// the base point B's t = x*y mod p (the extended-coordinate fourth cell). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_base_t() -> Fe {
     let l0: int = 28827043
     let l1: int = 27438313
@@ -246,7 +246,7 @@ fn fe_one() -> Fe {
 /// products of carried limbs; `fe_sub` adds 2p first), so each carry is
 /// spelled as a literal shift and a mask (`>> 26`, `& 67108863`), which
 /// for a non-negative value is the same number as `/` and `%` by 2^26
-/// and compiles to no division in either tier (sc84, wolf-std#151).
+/// and compiles to no division in either tier (#159, wolf-std#151).
 /// ct: fixed schedule, data-independent.
 fn fe_carry(f: Fe) -> Fe {
     var d0: int = f.l0
@@ -498,7 +498,7 @@ fn fe_sq(f: Fe) -> Fe {
 }
 
 /// A conditional-swap result: two field elements the ladder unpacks
-/// (wolf has no multi-value return of structs; the sc17 `Quad`
+/// (wolf has no multi-value return of structs; the `9f8f042` `Quad`
 /// precedent).
 struct FePair {
     a: Fe,
@@ -506,7 +506,7 @@ struct FePair {
 }
 
 /// ARITHMETIC conditional swap — the Montgomery ladder's secret-bit
-/// selection, and c28's cswap VERIFICATION TARGET (D53). `swap` is 0
+/// selection, and c28's cswap VERIFICATION TARGET. `swap` is 0
 /// or 1; each limb difference is multiplied by it and added/subtracted,
 /// so both outputs are written unconditionally and NO BRANCH reads the
 /// secret bit. A branchy swap would pass every vector and betray the
@@ -838,7 +838,7 @@ fn require_32(b: List[byte]) {
 /// RFC 7748 s5's scalar clamp: clear the low three bits of byte 0
 /// (`b - (b & 7)`), clear the top bit of byte 31 and set the second-top
 /// bit (`(b & 63) + 64`). Masks on a byte's value, exact for 0..255 and
-/// no division in either tier (sc84; the plain-`int` mask the checked
+/// no division in either tier (#159; the plain-`int` mask the checked
 /// lane once refused, F-0026, runs on every lane since wolf 0.2.31).
 /// The branches read the public index `i`, never a byte. ct: fixed.
 fn clamp(scalar: List[byte]) -> List[byte] {
@@ -867,7 +867,7 @@ fn clamp(scalar: List[byte]) -> List[byte] {
 /// same field ops, and the only secret input — the scalar bit — enters
 /// solely as `fe_cswap`'s multiplier. The bit is read by `scalar_bit`, a
 /// shift of the secret byte by the public position: no division and no
-/// branch. Until sc84 it was `kb / pow2(t % 8) % 2`, and because `pow2`
+/// branch. Until #159 it was `kb / pow2(t % 8) % 2`, and because `pow2`
 /// answered through a branch chain the x86-64 release tier compiled
 /// that to a hardware `div` of the secret byte on every step
 /// (wolf-std#151).
@@ -912,7 +912,7 @@ fn ladder(k: List[byte], u: Fe) -> FePair {
 /// `t >> 3`, shifted right by `t & 7` as a `wrapping[u64]` word and
 /// masked to its low bit. `t` is the ladder's public position; the byte
 /// is secret. A wrapping shift takes its count modulo 64 and has no
-/// range check, so nothing here divides or branches on either (sc84,
+/// range check, so nothing here divides or branches on either (#159,
 /// wolf-std#151). ct: fixed.
 fn scalar_bit(k: List[byte], t: int) -> int {
     let word = k[t >> 3] as int as wrapping[u64]
@@ -930,7 +930,7 @@ fn scalar_bit(k: List[byte], t: int) -> int {
 /// exactly this, and this row is how the module answers them.
 /// Traps `assert` on a scalar or u-coordinate that is not 32 bytes (a
 /// caller contract violation); a non-byte element is a type error since
-/// sc35.
+/// `b0df3f3`.
 /// ct: the ladder and cswap have fixed source-level schedules (see
 /// their headers). The shared secret is CONFIDENTIAL, including at the
 /// zero check; its bytes are OR-folded without a per-byte branch. Only
@@ -954,7 +954,7 @@ pub fn x25519(scalar: List[byte], u_bytes: List[byte]) -> List[byte] ! {zero} {
     require_32(u_bytes)
     let k = clamp(scalar)
     let u = fe_frombytes(u_bytes)
-    // The ladder's pair is destructured where it is born (sc30,
+    // The ladder's pair is destructured where it is born (`3d24c59`,
     // [gram.pat.struct]): x2 over z2 is the whole formula.
     let FePair { a, b } = ladder(k, u)
     let out = fe_tobytes(fe_mul(a, fe_invert(b)))
@@ -1050,7 +1050,7 @@ fn order_bytes() -> List[byte] {
 /// spelled `>> 8` and `>> 4`: `[type.int.shift]` defines `x >> n` on a
 /// plain integer as the floor of `x / 2^n`, negative `x` included, so
 /// they are the same numbers the old `floordiv` helper computed, without
-/// its division and without its branch on the remainder's sign (sc84).
+/// its division and without its branch on the remainder's sign (#159).
 /// ct: the schedule is fixed and data-independent (the loop bounds are
 /// constants); on the signing path the limbs are secret, and no branch
 /// reads a limb value.
@@ -1467,7 +1467,7 @@ fn expand_secret(secret: List[byte]) -> List[byte] {
 
 /// The Ed25519 public key for a 32-byte secret (RFC 8032 §5.1.5):
 /// A = [a]B compressed, where a is the clamped scalar. Traps `assert`
-/// on a secret that is not 32 bytes (sc35: a non-byte element is a type
+/// on a secret that is not 32 bytes (`b0df3f3`: a non-byte element is a type
 /// error).
 /// ct: SECRET scalar `a` drives the double-and-add — the bit test is
 /// the recorded ct obligation (module header); the derived public key
@@ -1487,13 +1487,13 @@ pub fn public(secret: List[byte]) -> List[byte] {
 /// §5.1.6). Deterministic: the nonce r = SHA-512(prefix || message)
 /// mod L draws NO entropy (the entropy D-question stays parked). Returns
 /// the 64-byte R || s. Traps `assert` on a secret that is not 32 bytes
-/// (sc35: a non-byte element is a type error); the message is arbitrary
+/// (`b0df3f3`: a non-byte element is a type error); the message is arbitrary
 /// bytes.
 /// ct: THE SECRET PATH. The secret drives SHA-512, the clamped scalar,
 /// two base multiplications and `sc_muladd`; the double-and-add's
 /// bit-gated add is the recorded ct obligation c28 will verify (the
 /// honest constant-time scalarmul is a named follow-on; the scalar
-/// reduction's sign-correction branch left with its division in sc84).
+/// reduction's sign-correction branch left with its division in #159).
 /// No randomness, so no nonce-reuse hazard exists.
 ///
 /// ```wolf-doc-example
@@ -1642,7 +1642,7 @@ pub fn verify_strict(pubkey: List[byte], message: List[byte], sig: List[byte]) -
 // observable only through this battery — so this pub predicate is the
 // rig's field-alone unit proof, and it runs on all three lanes.
 // (Authoring-time proof, one level deeper: the Python bound-harness in
-// the sprint's work notes fuzzed every fe_* against a big-integer
+// the change's work notes fuzzed every fe_* against a big-integer
 // reference with live checked-overflow assertions matching wolf's int
 // semantics — 300 random plus the one-over-carried adversarial input —
 // which is where the 2^58.96 column bound was measured.)
@@ -1744,7 +1744,7 @@ fn fe_a24() -> Fe {
 /// own rendering so its tests and examples import exactly one module
 /// (the sha2/chacha20 precedent); `std.hex.encode` is the facade
 /// spelling. **Total** — the non-byte element it used to trap on is a
-/// type error since sc35.
+/// type error since `b0df3f3`.
 /// ct: NOT constant-time — the alphabet slice is indexed by each byte's
 /// VALUE. Render only public keys, signatures or LABELLED test vectors.
 /// Private scalars and shared secrets remain confidential after computation;

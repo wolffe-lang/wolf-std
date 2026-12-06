@@ -1,10 +1,10 @@
 //! member: true
 //!
-//! std.prelude — the ambient facade, listed in one place (D31).
-//! Stability tier: core (the facade itself); contents below are sc00
+//! std.prelude — the ambient facade, listed in one place.
+//! Stability tier: core (the facade itself); contents below are `e39f8cf`
 //! SCAFFOLDING — three trivial functions that exist to prove the rig's
 //! staging loop end to end, replaced by the real facade listing when
-//! sc01 opens the language work. They follow API-CONVENTIONS.md so the
+//! `39b2b37` opens the language work. They follow API-CONVENTIONS.md so the
 //! first real module has a shaped example to copy.
 
 /// Least of two ints; returns `b` when they are equal. Total: no error

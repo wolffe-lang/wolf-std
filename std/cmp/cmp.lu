@@ -3,15 +3,15 @@
 //! std.cmp — comparison and ordering: the `Ordering` enum, the `Eq` and
 //! `Ord` protocols, and the min/max/clamp family. Stability tier: core.
 //!
-//! Decided here and recorded (sc01): f64 ordering. Its `Ord` is
+//! Decided here and recorded (`39b2b37`): f64 ordering. Its `Ord` is
 //! `total_cmp` (IEEE totalOrder), so sorting floats is legal and NaN
 //! has one home (above `+inf`). See `total_cmp` for the two documented
 //! approximations at the current pins.
 //!
-//! **`f64` HAS AN `Eq` NOW, AND sc44 REVERSED sc01 TO GIVE IT ONE.**
-//! This header said for forty-three sprints that `f64` has no `Eq`
+//! **`f64` HAS AN `Eq` NOW, AND #28 REVERSED `39b2b37` TO GIVE IT ONE.**
+//! This header said for forty-three changes that `f64` has no `Eq`
 //! because "IEEE partial comparison stays on the builtin operators".
-//! `[type.trait.op]` (s155, wolf-lang#5) is what retires that sentence:
+//! `[type.trait.op]` (wolf-lang#328, wolf-lang#5) is what retires that sentence:
 //! since the operator bridge landed, `==` on a type parameter IS
 //! `Eq.eq`, so "stays on the builtin operator" and "goes through `Eq`"
 //! stopped being two different places. Withholding the impl would not
@@ -24,13 +24,13 @@
 //! does and is why `Ord for f64` is `total_cmp` and not this.
 //!
 //! INTERIM SPELLINGS (each filed, flipped on the pin bump that fixes it):
-//! - The absence-spelling interim is RETIRED (F-0003, dead at the sc05
-//!   pins, renamed tree-wide at sc06): a lowercase bare tag resolves in
-//!   every implementation. Until sc12 this line still described the
+//! - The absence-spelling interim is RETIRED (F-0003, dead at the `77bb253`
+//!   pins, renamed tree-wide at `da3fe1b`): a lowercase bare tag resolves in
+//!   every implementation. Until `7175949` this line still described the
 //!   interim, in a half-renamed sentence that said the source said the
 //!   opposite of what it says.
 //! - `Ord` requires `Eq` by doctrine, and the requirement is still
-//!   DOCUMENTARY, but for a smaller reason than it was. s155 gave the
+//!   DOCUMENTARY, but for a smaller reason than it was. wolf-lang#328 gave the
 //!   grammar a `trait_item` with an `=` form (the alias bound,
 //!   `[type.trait.op.alias]`) and no supertrait clause, so composition
 //!   this edition is an alias listing both and not `trait Ord: Eq`.
@@ -41,7 +41,7 @@
 //! - **F-0006 IS RETIRED AND `impl Ord for str` SHIPS.** The finding
 //!   said "wolfc rejects `<` on `str` (E0409) and one rejected body
 //!   poisons every test that imports this module". Re-measured at the
-//!   sc44 pins on all three lanes: `cmp.Ord.cmp("a", "b").is_lt()` is
+//!   #28 pins on all three lanes: `cmp.Ord.cmp("a", "b").is_lt()` is
 //!   `true` on the checked tier, the body passes the static ladder on
 //!   every lane, and nothing is poisoned. The impl is written here in
 //!   the same shape as `Ord for int` — two relational tests and a
@@ -186,7 +186,7 @@ impl Eq for str {
     }
 }
 
-// wolf-std#31, option 3 (ruled 2026-09-15, landed sc49) — THESE TWO
+// wolf-std#31, option 3 (ruled 2026-09-15, landed #40) — THESE TWO
 // IMPLS ARE NESTED MATCHES ON PURPOSE. Do not fold them back into
 // `match (self, other)`.
 //
@@ -196,9 +196,9 @@ impl Eq for str {
 // test inside a product pattern (deep trees)`, a named conservatism
 // answering honestly, nothing to file upstream — and it declines it on
 // the whole module, so `use std.cmp` (and `std.ops`, which imports it
-// for `trait Num`) went dark natively. sc47 measured the nested form
-// writable at wolf 0.2.12, sc48 re-measured the refusal at 0.2.14 on
-// the same span, and sc49 landed it: 40 ledger rows `unsupported` ->
+// for `trait Num`) went dark natively. #35 measured the nested form
+// writable at wolf 0.2.12, #38 re-measured the refusal at 0.2.14 on
+// the same span, and #40 landed it: 40 ledger rows `unsupported` ->
 // `run` on the native column (testing 10, map 6, cmp 6, sort 5,
 // search 5, x/* 4, ops 3, rand 1), the operator bridge's two oldest
 // witnesses (`ops/dispatch_tier`, `ops/div_zero_trap`) among them.
@@ -254,7 +254,7 @@ impl Eq for char {
     }
 }
 
-/// Scalar order (D58): `char` is a Unicode scalar value and this is the
+/// Scalar order: `char` is a Unicode scalar value and this is the
 /// order of its code points, which is also the order the language's `<`
 /// reports. Same shape as `Ord for int` for the same reason — two
 /// relational tests and a fallthrough.
@@ -291,10 +291,10 @@ impl Ord for str {
 /// home. A caller that needs reflexivity over floats compares through
 /// `Ord.cmp(a, b).is_eq()`, which is total by construction.
 ///
-/// The whole caveat in four lines, and a FENCE at last: sc44 wrote this
+/// The whole caveat in four lines, and a FENCE at last: #28 wrote this
 /// example in prose because trait dispatch through an IMPORTED module's
 /// trait was `unsupported` under lupin 0.1.33 (wolf-interp#96), and
-/// is46 closed it — so §4's doc-truth rule is satisfiable here for the
+/// wolf-interp#101 closed it — so §4's doc-truth rule is satisfiable here for the
 /// first time. `tests/cmp/primitive_impls_tier.lu` is the running
 /// witness beside it.
 ///
@@ -363,7 +363,7 @@ pub fn clamp[T: Ord](v: T, lo: T, hi: T) -> T {
     }
 }
 
-// BLOCKED at the sc01 pins — `min_of[T: Ord](xs: List[T]) -> T ! {none}`
+// BLOCKED at the `39b2b37` pins — `min_of[T: Ord](xs: List[T]) -> T ! {none}`
 // and `max_of[T: Ord](xs: List[T]) -> T ! {none}` (least/greatest element,
 // `none` on empty). Every spelling of a generic `List[T]` traversal that
 // reads two overlapping places (`xs.len` then `xs[i]`, or a carried
@@ -371,7 +371,7 @@ pub fn clamp[T: Ord](v: T, lo: T, hi: T) -> T {
 // are treated as moves, so the second read is E1001 (the fix-it suggests
 // a `copy` operator that is not in the pinned grammar). lupin cannot run
 // them either (`Ord.cmp` dispatch). Filed with the List/mode divergence
-// (F-0005); the bodies land verbatim from the sc01 workbench when the
+// (F-0005); the bodies land verbatim from the `39b2b37` workbench when the
 // mem tier learns copyable reads.
 
 /// IEEE totalOrder over floats, monomorphic: -inf < negative reals <
@@ -385,9 +385,9 @@ pub fn clamp[T: Ord](v: T, lo: T, hi: T) -> T {
 /// and all NaNs compare `Equal`; totalOrder's -NaN-below--inf home is
 /// not represented.
 ///
-/// **Back in the fence at sc47, verbatim, as sc44 promised.** These
-/// four lines were a `wolf-doc-example` from sc01 to sc43, went to
-/// prose at sc44 when `==` between two `Ordering`s became
+/// **Back in the fence at #35, verbatim, as #28 promised.** These
+/// four lines were a `wolf-doc-example` from `39b2b37` to #22, went to
+/// prose at #28 when `==` between two `Ordering`s became
 /// `fail(E0301)` on both compiler rungs (the operator trait resolved
 /// by BARE name, and an importer of this module has only `cmp.Eq`),
 /// and wolf-lang#336 closed that in v0.2.12. Measured here at

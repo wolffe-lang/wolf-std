@@ -11,7 +11,7 @@
 //! observation is filed with F-0011). Writing a concrete `SetInt` here
 //! instead would ship the wrong API — callers would migrate twice — so
 //! the inventory below is a reviewed CONTRACT, not a stub to be filled
-//! in by guesswork, and it lands as wolf source in the sprint that
+//! in by guesswork, and it lands as wolf source in the change that
 //! follows s16.
 //!
 //! Reviewed inventory (13), each with its contract, exactly as it will

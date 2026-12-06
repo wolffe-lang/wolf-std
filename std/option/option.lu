@@ -3,7 +3,7 @@
 //! std.option — the absence convention over `!T` rows, and the six
 //! helpers that name its commonest shapes. Stability tier: core.
 //!
-//! There is no `?T` and no null (D30): absence is the row tag `none` —
+//! There is no `?T` and no null: absence is the row tag `none` —
 //! `fn find(…) -> int ! {none}` — consumed by `else` (default and
 //! `|pat|` forms) and propagated by `?`. Domain-specific absence tags
 //! (`eof`, `gone` — `weak.upgrade()` already returns `T ! {gone}` per
@@ -11,8 +11,8 @@
 //! default. API-CONVENTIONS §2 is the binding statement; this module is
 //! its worked home.
 //!
-//! **THE SIX LAND HERE (sc06), five sprints after they were designed.**
-//! They were blocked from sc01 to sc05 by one grammar fact: a `!`-row
+//! **THE SIX LAND HERE (`da3fe1b`), five changes after they were designed.**
+//! They were blocked from `39b2b37` to `77bb253` by one grammar fact: a `!`-row
 //! parsed only in RETURN position, so no helper could name its own
 //! argument (F-0002, then its interpreter half F-0023). lupin 0.1.3
 //! landed rows in parameter and `let` positions and 0.1.4 executes them,
@@ -57,8 +57,8 @@
 //! convention.
 //!
 //! Lazy (closure-taking) variants — `or_else` and friends — still wait on
-//! c05, and `Option[T]`/`Result[T, E]` as DATA still wait on s16 plus the
-//! s15 `try` bridge. The recorded decision stands: std wants exactly one
+//! c05, and `Option[T]`/`Result[T, E]` as DATA still wait on two language changes, one of them the
+//! `try` bridge. The recorded decision stands: std wants exactly one
 //! of reified rows or generic data, and now that the row helpers execute,
 //! the row half is the one carrying its weight.
 
@@ -96,7 +96,7 @@ pub fn or[T](v: T ! {none}, default: T) -> T {
 // whole module for every importer, so keeping `flatten` on this page
 // would cost the other five their clean static ladder — 5 rows moving
 // from `unsupported` (honest refusal, ladder proven) to `fail(E0201)`
-// (refused outright). The nursery is where sc01 put the same shape of
+// (refused outright). The nursery is where `39b2b37` put the same shape of
 // problem, and this is what it is for. The function moves back into this
 // module, verbatim, on the pin that makes wolfc's `type` production
 // right-recursive.

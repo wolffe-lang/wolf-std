@@ -1,7 +1,7 @@
 //! member: true
 //!
 //! std.x.list_eq — the six element-comparing `std.list` functions,
-//! parked outside the facade. Stability tier: x (nursery, D31 clock:
+//! parked outside the facade. Stability tier: x (nursery, the nursery clock:
 //! they graduate INTO `std.list` verbatim, or are deleted, at the
 //! stdc01 closeout).
 //!
@@ -11,7 +11,7 @@
 //! `unsupported — module items in checked execution` for those items —
 //! which would flip EVERY std.list test's wolfc row from `run` to
 //! `unsupported` (F-0012). Budgeting a module by its worst body is house
-//! doctrine (sc01), so the six wait here where the cost is contained.
+//! doctrine (`39b2b37`), so the six wait here where the cost is contained.
 //!
 //! The second blocker is the older one: neither implementation EXECUTES
 //! trait dispatch, so every test in `tests/x/list_eq/` is ledgered
@@ -21,10 +21,10 @@
 //! all.
 //!
 //! Absence is spelled `none`, which is the convention's own spelling as of
-//! sc06 — F-0003 is dead and "pending" was stale prose for six sprints
+//! `da3fe1b` — F-0003 is dead and "pending" was stale prose for six changes
 //! after the rename. The bodies read through the local `len`/`at` helpers
 //! because std.list's single-read rule required it when they were written;
-//! that rule died at the sc11 pin (s72's D40, F-0005 and F-0014 closed),
+//! that rule died at the `f1f7c5a` pin (wolf-lang `26fa98e`, F-0005 and F-0014 closed),
 //! and the shape survives as correct-and-not-worth-churning rather than as
 //! law.
 

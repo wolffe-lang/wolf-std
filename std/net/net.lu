@@ -4,12 +4,12 @@
 //! connection, read and write text on it, and close it exactly once.
 //! Stability tier: core.
 //!
-//! **Errors are rows, never traps** (D30, API-CONVENTIONS §2's trap rule
+//! **Errors are rows, never traps** (API-CONVENTIONS §2's trap rule
 //! and §14's restatement of it for the os tier): a refused connection, a
 //! peer that finished, a deadline, bytes that are not text and every other
 //! host failure are ORDINARY outcomes a caller handles with `else` or
 //! propagates with `?`. Nothing here traps, and nothing returns a
-//! sentinel. The vocabulary is the s39 builtin tier's, adopted verbatim so
+//! sentinel. The vocabulary is the wolf-lang `dae8ea0` builtin tier's, adopted verbatim so
 //! that std adds no translation layer:
 //!
 //! - `invalid` — resolver/dial input is malformed or its relative budget is not positive
@@ -17,9 +17,9 @@
 //! - `unreachable` — a numeric dial cannot reach a host or network
 //! - `unsupported` — every numeric dial address family is unavailable
 //! - `refused` — nobody is listening at that address
-//! - `timeout` — the operation's deadline expired. Declared from sc08 so
-//!   the vocabulary would be stable, REACHABLE since sc29: `set_deadline`
-//!   / `set_listener_deadline` arm the budget (s106's `net_deadline`)
+//! - `timeout` — the operation's deadline expired. Declared from `6338fec` so
+//!   the vocabulary would be stable, REACHABLE since `578f5b9`: `set_deadline`
+//!   / `set_listener_deadline` arm the budget (wolf-lang `7b5897b`'s `net_deadline`)
 //! - `closed` — the peer finished: the socket's `eof`, an outcome rather
 //!   than a failure, and the value that ends a read loop
 //! - `utf8` — the bytes read are not well-formed UTF-8; a wolf `str` is
@@ -31,7 +31,7 @@
 //! **Capability: `net` (I13).** Every function here except the two address
 //! helpers reaches the host's network stack, is tagged `net` in the
 //! toolchain's sandbox table, and is categorically refused at comptime
-//! (D33) — sockets are the loudest case of that rule: `wolf add` must
+//! — sockets are the loudest case of that rule: `wolf add` must
 //! never mean arbitrary code talks to the network with the builder's
 //! credentials. The refusal is `E0701`, and
 //! `tests/net/comptime_refuses.lu` holds it — one level down, at the builtin,
@@ -48,14 +48,14 @@
 //! List[str], directly usable by the numeric connect_addrs functions.
 //! `Addr` remains an independent constructible value, not a resolver result.
 //!
-//! **Two operations sc08 withdrew are HERE now** (sc11): `read_all` and
+//! **Two operations `6338fec` withdrew are HERE now** (`f1f7c5a`): `read_all` and
 //! `read_lines`, with `write_line` as the sending half that pairs with
 //! them. All three need a loop that stops on `closed` and re-raises
 //! `timeout`/`utf8`/`io` unchanged, which needs a handler that can say WHICH
 //! tag fired — the shape that matched its first arm for every tag on the
-//! executing lane through all of sc08 and sc09 (F-0052, closed at s70;
-//! F-0043's payload half at s71). The version this module refused to ship
-//! for two sprints would have treated a read error as the end of the stream
+//! executing lane through all of `6338fec` and `d132ce6` (F-0052, closed at wolf-lang `feb29b8`;
+//! F-0043's payload half at wolf-lang `3d5cee6`). The version this module refused to ship
+//! for two changes would have treated a read error as the end of the stream
 //! and handed back a truncated message with no indication, which is what
 //! §14's rule about an indistinguishable failure mode exists to prevent.
 //!
@@ -72,7 +72,7 @@
 //! pure address helpers and `Addr`. The LANGUAGE owns nothing here; there
 //! is no socket syntax.
 //!
-//! **The SECOND address family lives in `std.net.unix` (sc36).** This
+//! **The SECOND address family lives in `std.net.unix` (`6a317c5`).** This
 //! module is TCP over `"host:port"`; `[os.net.unix]`'s stream socket over
 //! a filesystem PATH is `std.net.unix.listen`/`connect`, and it is a
 //! separate module for §1's reason — wolf has no overloading, so `listen`
@@ -87,11 +87,11 @@
 //! **Blocking, and what that means for a program.** `accept` waits for a
 //! connection and `read` waits for bytes. `write_some` is the non-parking
 //! exception: it sends what fits or answers busy; std.poll waits for room. There is no reactor, no task parking and no `select` at this tier
-//! — X6's completion-io posture is the s35 reactor's story and reaches std
+//! — X6's completion-io posture is the wolf-lang `bcbae98` reactor's story and reaches std
 //! when the builtin tier does. Two consequences a caller must design
 //! around: a server written over these functions serves one connection at
 //! a time, and an `accept` with no peer coming never returns UNLESS a
-//! deadline is armed (`set_listener_deadline`, sc29 — before it, never
+//! deadline is armed (`set_listener_deadline`, `578f5b9` — before it, never
 //! returns full stop, which is why every test in this module connects
 //! BEFORE it accepts; the dial-first discipline stays, a deadline is a
 //! net for a mistake rather than a license to block).
@@ -99,9 +99,9 @@
 //! **What is deliberately absent.** Each of these is a reviewed contract
 //! with a filing behind it rather than an approximation:
 //!
-//! - ~~`set_deadline(mut s, millis)`~~ — **HERE now (sc29).** For nine
-//!   sprints the `timeout` tag was declared and unreachable (F-0049: the
-//!   runtime held a per-socket deadline no builtin exposed); s106's
+//! - ~~`set_deadline(mut s, millis)`~~ — **HERE now (`578f5b9`).** For nine
+//!   changes the `timeout` tag was declared and unreachable (F-0049: the
+//!   runtime held a per-socket deadline no builtin exposed); wolf-lang `7b5897b`'s
 //!   `net_deadline` builtin (#45's builtin half) closed the gap, and
 //!   `set_deadline` below wraps it on ALL THREE lanes — lupin 0.1.18
 //!   arms it too, measured. The pure-addition promise this bullet made
@@ -112,7 +112,7 @@
 //!   as it arrives. Still blocked, and this is now the module's only
 //!   blocked read: a buffered reader is writable in principle (a `str`
 //!   field mutated through a `mut` parameter works on both executing lanes,
-//!   measured in sc08) but FILLING the buffer is a byte-count read, and a
+//!   measured in `6338fec`) but FILLING the buffer is a byte-count read, and a
 //!   chunk that ends inside a code point is a `utf8` miss whose bytes are
 //!   already gone (F-0050). A line reader that corrupts the moment a stream
 //!   carries a non-ASCII character is not a partial function, it is a broken
@@ -124,7 +124,7 @@
 //!   observable, so a `write_all` loop here would be ceremony documenting
 //!   a hazard that does not exist at this pin. write_some is the partial
 //!   complement; write and write_bytes still drain the whole input.
-//! - ~~`write_some`~~ — **HERE now (sc83, wolf 0.2.40)**: one send, never
+//! - ~~`write_some`~~ — **HERE now (#150, wolf 0.2.40)**: one send, never
 //!   parks, counts the bytes taken, busy when nothing fits. Both TCP and
 //!   Unix streams use it, including PAX's 4096-byte Unix buffer. The
 //!   server retains its queue and asks std.poll for WRITE until drained.
@@ -142,31 +142,31 @@
 //!   byte read/write until forms compose against one monotonic end.
 //!   TTL, cache and a pollable resolver are not supplied.
 //! - UDP (`send_to`/`recv_from`) and any HTTP: no builtin surface at
-//!   this pin, and the sprint's non-targets besides. TLS is never this
+//!   this pin, and the change's non-targets besides. TLS is never this
 //!   tier's business.
-//! - ~~Byte-level `read_bytes`/`write_bytes`~~ — **HERE now (sc29).**
-//!   F-0080 predicted the fix's exact shape from the fs tier's (s90) and
-//!   s106 shipped it: `net_read_bytes`/`net_write_bytes` carry
+//! - ~~Byte-level `read_bytes`/`write_bytes`~~ — **HERE now (`578f5b9`).**
+//!   F-0080 predicted the fix's exact shape from the fs tier's (wolf-lang `17ba766`) and
+//!   wolf-lang `7b5897b` shipped it: `net_read_bytes`/`net_write_bytes` carry
 //!   `List[byte]` with no `utf8` row anywhere — a lone `0x80` is data —
 //!   and the wrappers below adopt them verbatim. This is what makes a
 //!   BINARY protocol over TCP writable at all (`std.x.tls.client` is the
 //!   first consumer: a TLS record is not text). The one lane cost is
-//!   lupin's: 0.1.18's is18 socket tier is the STR calls only, the byte
+//!   lupin's: 0.1.18's lupin 0.1.14 socket tier is the STR calls only, the byte
 //!   pair does not resolve there (F-0102, filed), so the byte functions
 //!   are compiler-lanes-only where the rest of the module is three-lane.
 //!   `read` keeps its `utf8` row for the callers that want text.
 //!
-//! **Lanes (re-measured at the sc29 pin, wolf v0.2.0 + lupin 0.1.18).**
+//! **Lanes (re-measured at the `578f5b9` pin, wolf v0.2.0 + lupin 0.1.18).**
 //! The str tier and `set_deadline` run on ALL THREE lanes now: the
-//! checked tier since s39, the native rung since s106 crossed net (the
-//! "checked lane only at s39" refusal this paragraph used to record is
-//! history), and lupin since 0.1.18's is18 sockets (nonblocking polls
+//! checked tier since wolf-lang `dae8ea0`, the native rung since wolf-lang `7b5897b` crossed net (the
+//! "checked lane only at wolf-lang `dae8ea0`" refusal this paragraph used to record is
+//! history), and lupin since 0.1.18's lupin 0.1.14 sockets (nonblocking polls
 //! under the baton). The byte tier (`read_bytes`/`write_bytes`) is the
 //! exception: both compiler rungs run it, lupin does not resolve it
 //! (F-0102) — a program that reaches it there is an honest `unsupported`
 //! at resolve, and because lupin resolves module bodies LAZILY the rest
 //! of the module keeps its lane. Comptime refuses the whole capability
-//! everywhere (D33).
+//! everywhere.
 
 use std.time
 
@@ -174,7 +174,7 @@ use std.time
 ///
 /// TCP when `listen` made it, unix-domain when `std.net.unix.listen` did,
 /// and nothing in the value records which — the operations are identical
-/// once the socket exists, which is why there is one type (sc36). The two
+/// once the socket exists, which is why there is one type (`6a317c5`). The two
 /// places the family shows through are `port` and `close_listener`, and
 /// both are documented where they are.
 ///
@@ -219,7 +219,7 @@ pub struct Socket {
 /// `accept` is ever called and waits in the host's backlog, which is what
 /// makes a single-process test deterministic.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_listen`.
+/// Capability `net`; refused at comptime. Delegates to `net_listen`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen(net.loopback(0))?
@@ -248,7 +248,7 @@ pub fn listen(addr: str) -> Listener ! {io} {
 /// family and reports its address asks `port` and falls back to the path
 /// it passed.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_port`.
+/// Capability `net`; refused at comptime. Delegates to `net_port`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -263,8 +263,8 @@ pub fn port(l: Listener) -> int ! {io} {
 /// Take the next connection from `l`'s backlog, waiting until one arrives.
 ///
 /// Rows: `timeout` when an armed deadline expires — arm one with
-/// `set_listener_deadline` (reachable since sc29; it was declared-only
-/// under F-0049 for nine sprints) — and `io` when the handle is closed,
+/// `set_listener_deadline` (reachable since `578f5b9`; it was declared-only
+/// under F-0049 for nine changes) — and `io` when the handle is closed,
 /// forged or the host failed. Never traps.
 ///
 /// **This parks until a connection is yours, and an armed deadline BOUNDS
@@ -304,7 +304,7 @@ pub fn port(l: Listener) -> int ! {io} {
 /// names even though its `fd` field does not change — the same rule
 /// `std.fs.read` follows for a file's position (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_accept`.
+/// Capability `net`; refused at comptime. Delegates to `net_accept`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -339,7 +339,7 @@ pub fn accept(mut l: Listener) -> Socket ! {timeout, io} {
 /// To bound lookup too, use resolve_until followed by connect_addrs_until
 /// with the same end; this legacy call remains unchanged.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
+/// Capability `net`; refused at comptime. Delegates to
 /// `net_connect`.
 ///
 /// ```wolf-doc-example
@@ -373,7 +373,7 @@ pub fn connect(addr: str) -> Socket ! {refused, timeout, io} {
 /// before the budget is spent, the row is the last address's own. Never
 /// traps.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
+/// Capability `net`; refused at comptime. Delegates to
 /// `net_connect_within` (wolf 0.2.41) on both compiler lanes. lupin 0.1.63
 /// does not resolve that builtin, so a program reaching this call is
 /// `unsupported` there.
@@ -402,7 +402,7 @@ pub fn connect_within(addr: str, within: time.Duration) -> Socket ! {
 /// Rows: `closed` when the peer finished — the socket's `eof`, an OUTCOME
 /// that ends a read loop rather than a failure, and the tag a reader stops
 /// on rather than reports; `timeout` when an armed deadline expires
-/// (`set_deadline` — reachable since sc29); `utf8` when the bytes read are not well-formed UTF-8, WHICH
+/// (`set_deadline` — reachable since `578f5b9`); `utf8` when the bytes read are not well-formed UTF-8, WHICH
 /// INCLUDES a chunk boundary that lands inside a code point, and the bytes
 /// are consumed either way; `io` when the handle is closed, forged or the
 /// host failed. Never traps.
@@ -412,14 +412,14 @@ pub fn connect_within(addr: str, within: time.Duration) -> Socket ! {
 /// carrying non-ASCII text can split a code point across two reads and the
 /// second byte-sequence is a `utf8` miss. ASCII is safe at any size, and
 /// the honest fix is byte-level io (F-0080, and the fs tier has had it
-/// since s90 — `fs.read_chunk` is the shape this one wants), filed rather
+/// since wolf-lang `17ba766` — `fs.read_chunk` is the shape this one wants), filed rather
 /// than hidden. `max` at or below zero reads nothing and answers the empty
 /// string without touching the socket.
 ///
 /// `mut s` because reading CONSUMES from the stream: the bytes this call
 /// takes are bytes the next call will not see (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_read`.
+/// Capability `net`; refused at comptime. Delegates to `net_read`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -465,7 +465,7 @@ pub fn read(mut s: Socket, max: int) -> str ! {closed, timeout, utf8, io} {
 /// bytes, not messages" is the whole of it. A reader that needs the
 /// whole thing calls `read_all`; a reader that needs a fixed count loops
 /// until it has one. F-0112 is where this cost a doc example that had
-/// been correct-by-Nagle since sc08.
+/// been correct-by-Nagle since `6338fec`.
 ///
 /// A writer that wants one segment has `writev`, which is the better
 /// answer whenever the pieces are known together.
@@ -473,7 +473,7 @@ pub fn read(mut s: Socket, max: int) -> str ! {closed, timeout, utf8, io} {
 /// `mut s` because writing advances the stream, the same rule `read`
 /// follows (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_write`.
+/// Capability `net`; refused at comptime. Delegates to `net_write`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -509,8 +509,8 @@ pub fn write(mut s: Socket, text: str) -> () ! {closed, io} {
 ///
 /// `mut s` because reading consumes from the stream (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
-/// `net_read_bytes` (s106) — both compiler lanes; lupin 0.1.18 does
+/// Capability `net`; refused at comptime. Delegates to
+/// `net_read_bytes` (wolf-lang `7b5897b`) — both compiler lanes; lupin 0.1.18 does
 /// not resolve the byte tier (F-0102), so this example's lupin lane is
 /// an honest `unsupported`.
 ///
@@ -540,7 +540,7 @@ pub fn read_bytes(mut s: Socket, max: int) -> List[byte] ! {closed, timeout, io}
 /// write to observe.
 ///
 /// Rows: `closed` when the peer has gone away; **`invalid` — declared
-/// and UNREACHABLE from typed code since sc35**, the same tag and the
+/// and UNREACHABLE from typed code since `b0df3f3`**, the same tag and the
 /// same posture as `fs.write_bytes` (§14's os-tier vocabulary, adopted
 /// verbatim). It named an element of `b` outside 0..255, rejected whole
 /// before anything reached the wire; `b` is a `List[byte]` now and
@@ -551,8 +551,8 @@ pub fn read_bytes(mut s: Socket, max: int) -> List[byte] ! {closed, timeout, io}
 ///
 /// `mut s` because writing advances the stream (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
-/// `net_write_bytes` (s106) — both compiler lanes; lupin 0.1.18 does
+/// Capability `net`; refused at comptime. Delegates to
+/// `net_write_bytes` (wolf-lang `7b5897b`) — both compiler lanes; lupin 0.1.18 does
 /// not resolve the byte tier (F-0102).
 ///
 /// ```wolf-doc-example
@@ -610,8 +610,8 @@ pub fn write_some(mut s: Socket, b: List[byte]) -> int ! {busy, closed, invalid,
 /// first.
 ///
 /// **This is what makes `timeout` reachable** — the tag every read and
-/// write signature has carried since sc08, declared against exactly
-/// this day (F-0049's deadline half, closed by s106's `net_deadline`).
+/// write signature has carried since `6338fec`, declared against exactly
+/// this day (F-0049's deadline half, closed by wolf-lang `7b5897b`'s `net_deadline`).
 /// A socket with no deadline armed behaves as before: it blocks until
 /// the host answers. The budget is per-OPERATION arming, not a
 /// wall-clock alarm — it is consulted by each parking call, and
@@ -624,8 +624,8 @@ pub fn write_some(mut s: Socket, b: List[byte]) -> int ! {busy, closed, invalid,
 /// value's field does not (§14's stream rule: the call site spells the
 /// mutation).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
-/// `net_deadline` (s106) — ALL THREE lanes, lupin 0.1.18 included
+/// Capability `net`; refused at comptime. Delegates to
+/// `net_deadline` (wolf-lang `7b5897b`) — ALL THREE lanes, lupin 0.1.18 included
 /// (measured: an armed 200ms budget resolves a silent-peer read as
 /// `timeout` there too).
 ///
@@ -651,7 +651,7 @@ pub fn set_deadline(mut s: Socket, ms: int) -> () ! {io} {
 /// no overloading, one verb per type, and the vocabulary word goes to
 /// the connected socket (§1). This is the deadline that retires the
 /// "an accept with no peer coming never returns" hazard the module
-/// header documented from sc08 on; the dial-first test discipline
+/// header documented from `6338fec` on; the dial-first test discipline
 /// stays (a deadline is a net for a mistake, not a license to block).
 ///
 /// **On a listener several processes accept from, it is the mechanism
@@ -663,8 +663,8 @@ pub fn set_deadline(mut s: Socket, ms: int) -> () ! {io} {
 ///
 /// Rows: `io` — a forged, closed or wrong-kind handle. Never traps.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
-/// `net_deadline` (s106) — all three lanes.
+/// Capability `net`; refused at comptime. Delegates to
+/// `net_deadline` (wolf-lang `7b5897b`) — all three lanes.
 ///
 /// Example (prose, because `accept`'s success type is a `Socket` no
 /// deadline-firing example can produce — the fenced form would need a
@@ -695,7 +695,7 @@ pub fn set_listener_deadline(mut l: Listener, ms: int) -> () ! {io} {
 /// read answer `closed`. A writer that wants to say "done sending" and keep
 /// reading wants `shutdown`, which is a contract at this pin (F-0049).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_close`.
+/// Capability `net`; refused at comptime. Delegates to `net_close`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -728,7 +728,7 @@ pub fn close(take s: Socket) -> () ! {io} {
 /// clean (`tests/net/unix/cleanup.lu` and `refused_row.lu`). A TCP
 /// listener has no name and this sentence does not apply to one.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_close`.
+/// Capability `net`; refused at comptime. Delegates to `net_close`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -742,7 +742,7 @@ pub fn close_listener(take l: Listener) -> () ! {io} {
 /// `str`.
 ///
 /// Rows: `timeout` when an armed deadline expires (`set_deadline` —
-/// reachable since sc29, and on THIS function it turns a peer that stops
+/// reachable since `578f5b9`, and on THIS function it turns a peer that stops
 /// sending without closing from a hang into a row); `utf8` when what
 /// arrived is not well-formed UTF-8, WHICH
 /// INCLUDES a chunk boundary that lands inside a code point (see below);
@@ -768,11 +768,11 @@ pub fn close_listener(take l: Listener) -> () ! {io} {
 /// than returning a partial answer beside it.
 ///
 /// **Why this function exists only now.** It was written and withdrawn
-/// inside sc08: the loop must stop on `closed` and re-raise the other three
+/// inside `6338fec`: the loop must stop on `closed` and re-raise the other three
 /// unchanged, and no handler could tell tags apart — a bare binding catches
 /// everything (F-0043) and a `match` inside a handler matched its FIRST ARM
 /// for every tag on the executing lane (F-0052). Both are closed at this
-/// pin (s70's match tier, s71's payload pattern), so the handler below
+/// pin (wolf-lang `feb29b8`'s match tier, wolf-lang `3d5cee6`'s payload pattern), so the handler below
 /// discriminates on every lane. The version std refused to ship is visible
 /// in what it would have done: treated a read error as the end of the
 /// stream and handed the caller a truncated message with no indication
@@ -780,7 +780,7 @@ pub fn close_listener(take l: Listener) -> () ! {io} {
 ///
 /// `mut s` because reading consumes from the stream (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_read`.
+/// Capability `net`; refused at comptime. Delegates to `net_read`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -834,7 +834,7 @@ pub fn read_all(mut s: Socket) -> str ! {timeout, utf8, io} {
 ///
 /// `mut s` because writing advances the stream (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_write`.
+/// Capability `net`; refused at comptime. Delegates to `net_write`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -875,7 +875,7 @@ pub fn write_line(mut s: Socket, text: str) -> () ! {closed, io} {
 ///
 /// `mut s` because reading consumes from the stream (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_read`.
+/// Capability `net`; refused at comptime. Delegates to `net_read`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen("127.0.0.1:0")?
@@ -1043,7 +1043,7 @@ pub fn listen_opts() -> ListenOpts {
 /// options. That is a real reason to prefer `listen_with`, and the only
 /// one.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
+/// Capability `net`; refused at comptime. Delegates to
 /// `net_listen_with`.
 ///
 /// ```wolf-doc-example
@@ -1101,8 +1101,8 @@ pub fn listen_with(addr: str, opts: ListenOpts) -> Listener ! {unsupported, exis
 /// compiler's child. `io` for every failed check above. Never traps.
 ///
 /// **The `std.process` half of this pair is `process.start_with(c,
-/// inherit)`** (sc39, wolf-std#9). This clause said there was none for
-/// two sprints, which was true when sc37 wrote it and stopped being true
+/// inherit)`** (`551357e`, wolf-std#9). This clause said there was none for
+/// two changes, which was true when `42a0a4a` wrote it and stopped being true
 /// the day the wrapper landed — the pair is whole at the std tier now
 /// and a prefork handshake no longer splits across tiers. The `Command`
 /// question that held it up was answered by the consumer that needed it:
@@ -1110,7 +1110,7 @@ pub fn listen_with(addr: str, opts: ListenOpts) -> Listener ! {unsupported, exis
 /// builder, because the listeners belong to the master for its whole
 /// life and each spawn borrows them.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
+/// Capability `net`; refused at comptime. Delegates to
 /// `net_adopt_listener`.
 ///
 /// A prose example, because a doc example cannot spawn its own parent:
@@ -1179,7 +1179,7 @@ pub fn adopt_listener(fd: int) -> Listener ! {unsupported, io} {
 /// It uses the runtime readiness set; this call remains unchanged and
 /// supplies poll's narrow Windows fallback.
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to `net_wait`.
+/// Capability `net`; refused at comptime. Delegates to `net_wait`.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen(net.loopback(0))?
@@ -1236,8 +1236,8 @@ pub fn wait(fds: List[int], deadline_ms: int) -> List[int] ! {io} {
 ///
 /// `mut s` because writing advances the stream (§14).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
-/// `net_writev` (s141) — all three lanes, lupin 0.1.28 included (is40
+/// Capability `net`; refused at comptime. Delegates to
+/// `net_writev` (wolf-lang#262) — all three lanes, lupin 0.1.28 included (wolf-interp#70
 /// mirrors it at the same pin this repository holds).
 ///
 /// ```wolf-doc-example
@@ -1312,8 +1312,8 @@ pub fn writev(mut s: Socket, parts: List[List[byte]]) -> () ! {closed, io} {
 /// `mut s` because the socket's host state changes even though the
 /// value's field does not (§14's stream rule).
 ///
-/// Capability `net`; refused at comptime (D33). Delegates to
-/// `net_nodelay` (s141) — all three lanes, lupin 0.1.28 included.
+/// Capability `net`; refused at comptime. Delegates to
+/// `net_nodelay` (wolf-lang#262) — all three lanes, lupin 0.1.28 included.
 ///
 /// ```wolf-doc-example
 /// var srv = net.listen(net.loopback(0))?

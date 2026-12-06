@@ -3,14 +3,14 @@
 //! std.x.crypto.p256 — the NIST P-256 curve (secp256r1) and ECDSA
 //! signatures: FIPS 186-5 (ECDSA), SEC1 v2 (point encodings and
 //! validation), NIST SP 800-186 (the domain parameters), RFC 6979
-//! (deterministic nonces). Stability tier: x — the D53 crypto ladder's
-//! Weierstrass rung (campaign stdc-crypto, sprint sc23), the curve
-//! real-world certificate authorities issue: sc22's `unsupported_alg`
+//! (deterministic nonces). Stability tier: x — the crypto ladder's
+//! Weierstrass rung (campaign stdc-crypto, change `c8c0c28`), the curve
+//! real-world certificate authorities issue: `b326f09`'s `unsupported_alg`
 //! answer for an ECDSA-P256 certificate becomes a real verification.
 //!
-//! **The nursery banner (D31).** `std.x.crypto.p256` is not
+//! **The nursery banner.** `std.x.crypto.p256` is not
 //! `std.crypto`: its path, names and behaviour may change or vanish in
-//! one sprint; no other std module may depend on it. Its reason and
+//! one change; no other std module may depend on it. Its reason and
 //! graduation trigger live in `std/x/README.md`. ECDSA's SHA-256 and
 //! RFC 6979's HMAC are `std.x.crypto.sha2`'s, called through the
 //! module boundary — a resident-on-resident edge the graduation move
@@ -20,7 +20,7 @@
 //!
 //! P-256 is a short Weierstrass curve, and the FAST implementations use
 //! secret-indexed table lookups — a cache-timing surface no vector set
-//! can see. The human-approved ruling (the sc23 contract): this module
+//! can see. The human-approved ruling (the `c8c0c28` contract): this module
 //! multiplies with a TABLE-FREE ladder — 256 fixed iterations of one
 //! complete doubling, one complete addition and one ARITHMETIC point
 //! selection (`fe_select`: the secret bit enters only as a multiplier,
@@ -43,7 +43,7 @@
 //! 2^256 ≡ 2^224 - 2^192 - 2^96 + 1 (mod p): product limb k (k >= 16)
 //! re-enters at k-16 (+), k-10 (-), k-4 (-), k-2 (+). Sixteen bits is
 //! the ONE uniform limb width that fits wolf's int story both ways
-//! (the sc18 bound-proof discipline, stated before the field was
+//! (the `22c9021` bound-proof discipline, stated before the field was
 //! written): a 16x16 schoolbook column is at most 16 products < 2^32,
 //! so a column is < 2^36 (measured 2^35.4 over the fuzz corpus), and
 //! 96/192/224/256 are all multiples of 16, so the fold is limb-aligned
@@ -73,7 +73,7 @@
 //!
 //! VERIFY (FIPS 186-5 §6.4.2) handles only public data — a public key,
 //! a message, a signature — so it carries no constant-time obligation
-//! (the sc18 rule, stated per fn). The on-curve check of SEC1 §3.2.2
+//! (the `22c9021` rule, stated per fn). The on-curve check of SEC1 §3.2.2
 //! is MANDATORY on every ingested point: an attacker-supplied point
 //! off the curve is the invalid-curve attack class, rejected by name
 //! (`invalid_curve`, `check_point`) and answered `false` by `verify`.
@@ -85,7 +85,7 @@
 //! the private key outright, deterministic derivation removes the
 //! hazard class entirely, it needs no os capability (this module stays
 //! pure and comptime-refusable only through its sha2 delegate), and it
-//! is byte-for-byte testable (RFC 6979 A.2.5 pins k, r and s). s118's
+//! is byte-for-byte testable (RFC 6979 A.2.5 pins k, r and s). wolf-lang `54857aa`'s
 //! `os_random` is the sanctioned entropy source when a consumer needs
 //! randomized signatures; that variant is named residue, not built.
 //!
@@ -93,20 +93,20 @@
 //!
 //! - `scalar_mul` — THE target: fixed 256 iterations, complete
 //!   formulas, arithmetic selection; the secret bit is a multiplier.
-//! - `fe_select` — the selection itself (sc18's `fe_cswap` class).
+//! - `fe_select` — the selection itself (`22c9021`'s `fe_cswap` class).
 //! - the RFC 6979 HMAC chain — fixed-schedule digest work (sha2's).
 //! - recorded exceptions, all shared with the ladder's precedent —
-//!   **and one of them RETIRED at sc35**: the 0..255 ingestion guard
+//!   **and one of them RETIRED at `b0df3f3`**: the 0..255 ingestion guard
 //!   branched per input byte (F-0035's class) and is gone with the byte
-//!   type; `floordiv`'s sign correction (sc18's note); the 6979
+//!   type; `floordiv`'s sign correction (`22c9021`'s note); the 6979
 //!   candidate-acceptance compare (`bytes_geq_n`) — the RFC's own
 //!   rejection sampling, at most one extra HMAC round per 2^32 keys.
 //! - VERIFY and everything it calls: public data, no obligation.
 //!
-//! **Byte sequences are `List[byte]` (sc35).** They were `List[int]`
+//! **Byte sequences are `List[byte]` (`b0df3f3`).** They were `List[int]`
 //! with a documented 0..255 element contract (F-0035) that this module
-//! policed with `require_byte` at every door; D72/s135's `byte` and
-//! s136's byte-typed builtins (wolf-lang#231) make it the TYPE's, so
+//! policed with `require_byte` at every door; wolf-lang#229's `byte` and
+//! wolf-lang#236's byte-typed builtins (wolf-lang#231) make it the TYPE's, so
 //! the guard is deleted and `verify`'s two range-checking loops with
 //! it. All multi-byte values are BIG-endian (SEC1/FIPS convention —
 //! unlike curve25519's little-endian RFCs). `to_hex` is this module's
@@ -141,7 +141,7 @@ struct Fe {
     l15: int,
 }
 
-/// The curve constant b (SP 800-186 §3.2.1.3; the RCB formulas use b itself, not 3b). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// The curve constant b (SP 800-186 §3.2.1.3; the RCB formulas use b itself, not 3b). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_b() -> Fe {
     let l0: int = 24651
     let l1: int = 10194
@@ -179,7 +179,7 @@ fn fe_b() -> Fe {
     }
 }
 
-/// The base point G's x coordinate (SP 800-186 §3.2.1.3). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// The base point G's x coordinate (SP 800-186 §3.2.1.3). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_gx() -> Fe {
     let l0: int = 49814
     let l1: int = 55448
@@ -217,7 +217,7 @@ fn fe_gx() -> Fe {
     }
 }
 
-/// The base point G's y coordinate (SP 800-186 §3.2.1.3). Total (limbs typed `int` so a bare literal cannot default to i32 — the sc04 rule).
+/// The base point G's y coordinate (SP 800-186 §3.2.1.3). Total (limbs typed `int` so a bare literal cannot default to i32 — the `49ac20a` rule).
 fn fe_gy() -> Fe {
     let l0: int = 20981
     let l1: int = 14271
@@ -300,8 +300,8 @@ fn fe_one() -> Fe {
 }
 
 /// Floor division (wolf's `/` truncates toward zero; the signed carry
-/// passes need floor — the sc10/sc18 correction). ct: the sign test is
-/// the recorded exception shared with sc18's scalar reduction; in
+/// passes need floor — the `b1a0473` and `22c9021` correction). ct: the sign test is
+/// the recorded exception shared with `22c9021`'s scalar reduction; in
 /// aggregate the carry schedule is fixed.
 fn floordiv(a: int, b: int) -> int {
     let q = a / b
@@ -1100,7 +1100,7 @@ fn fe_mul(f: Fe, g: Fe) -> Fe {
 
 /// Field squaring — `fe_mul(f, f)` (a dedicated squaring saves ~45%
 /// of the products and is a named follow-on, not a correctness matter —
-/// the sc18 precedent). ct: as `fe_mul`.
+/// the `22c9021` precedent). ct: as `fe_mul`.
 fn fe_sq(f: Fe) -> Fe {
     fe_mul(f, f)
 }
@@ -1706,7 +1706,7 @@ fn pt_select(flag: int, f: Pt, g: Pt) -> Pt {
     }
 }
 
-/// THE TABLE-FREE CONSTANT-TIME SCALAR MULTIPLICATION — the sc23
+/// THE TABLE-FREE CONSTANT-TIME SCALAR MULTIPLICATION — the `c8c0c28`
 /// design ruling made code, and **c28's VERIFICATION TARGET for this
 /// module** (as `fe_cswap` is curve25519's): [k]P over a 32-byte
 /// BIG-endian scalar in 256 fixed iterations of complete-double,
@@ -1738,7 +1738,7 @@ fn scalar_mul(k: List[byte], pt: Pt) -> Pt {
 // (its low 128 bits are irregular), so multiplication is Montgomery in
 // base 2^16 (CIOS over 16-limb List[int], little-endian by limb):
 // fixed schedule, no division. The list shapes are the split
-// read-then-write all three lanes run (the sc18 sc_reduce precedent).
+// read-then-write all three lanes run (the `22c9021` sc_reduce precedent).
 // ---------------------------------------------------------------------
 
 /// n as sixteen base-2^16 limbs, little-endian. Total.
@@ -2366,7 +2366,7 @@ fn rfc6979_nonce_salted(x: List[byte], h1: List[byte], salt: int) -> List[byte] 
 /// SHA-256 (ES256).
 /// ct: VERIFY IS PUBLIC DATA — the key, signature and message are all
 /// public, so no branch here protects a secret and this function
-/// carries no constant-time obligation (the sc18 rule).
+/// carries no constant-time obligation (the `22c9021` rule).
 ///
 /// Example (native lane, prose — a verify is two table-free ladders
 /// past lupin's step budget; pinned by the CAVP/Wycheproof suites and
@@ -2430,7 +2430,7 @@ fn bytes_eq(a: List[byte], b: List[byte]) -> bool {
 
 // ---------------------------------------------------------------------
 // DER signature codec (X.690) — the form X.509 / TLS carry. A DER
-// ECDSA signature is SEQUENCE { INTEGER r, INTEGER s }; sc22's cert
+// ECDSA signature is SEQUENCE { INTEGER r, INTEGER s }; `b326f09`'s cert
 // hands verify_der exactly these bytes.
 // ---------------------------------------------------------------------
 
@@ -2466,7 +2466,7 @@ fn parse_der(b: List[byte]) -> SigOpt {
     if l + 2 != b.len {
         return bad
     }
-    // Each parsed INTEGER is destructured where it is born (sc30,
+    // Each parsed INTEGER is destructured where it is born (`3d24c59`,
     // [gram.pat.struct]): the halves are a magnitude and a stop, and
     // the names say which is which at every use below.
     let DerInt { val: r_val, stop: r_stop } = read_der_int(b, 2)
@@ -2570,7 +2570,7 @@ fn left_pad32(mag: List[byte]) -> List[byte] {
 
 /// Verify an ECDSA signature supplied in DER form (SEQUENCE{INTEGER r,
 /// INTEGER s}) — the encoding X.509 certificates and TLS carry, and
-/// exactly what sc22's chain validator hands this module. Strict DER:
+/// exactly what `b326f09`'s chain validator hands this module. Strict DER:
 /// a malformed encoding answers FALSE (never a trap), by the same rule
 /// as `verify`. ct: public data.
 ///
@@ -2659,11 +2659,11 @@ fn der_int(mag32: List[byte]) -> List[byte] {
 
 // ---------------------------------------------------------------------
 // Field / curve self-test: the arithmetic proven ALONE, before any
-// signature observes it (the sprint's field-first discipline). The
+// signature observes it (the change's field-first discipline). The
 // field ops are module-private, observable only through this pub
 // predicate — the rig's field-alone unit proof, three-lane.
 // (Authoring-time proof, one level deeper: the Python bound-harness in
-// the sprint's work notes fuzzed every fe_* / sc_* / pt_* against a
+// the change's work notes fuzzed every fe_* / sc_* / pt_* against a
 // big-integer reference with live checked-overflow asserts matching
 // wolf's int semantics — 3000 random + adversarial field cases, 60
 // point-formula rounds incl. the complete-formula edge cases, the
@@ -2766,7 +2766,7 @@ fn pt_eq(p1: Pt, p2: Pt) -> bool {
 // ---------------------------------------------------------------------
 
 /// `b` as lowercase hexadecimal, two digits per byte. **Total** — the
-/// non-byte element it used to trap on is a type error since sc35.
+/// non-byte element it used to trap on is a type error since `b0df3f3`.
 /// ct: NOT constant-time (the alphabet
 /// slice is indexed by each byte's value) — renders public values only;
 /// a constant-time encoder is c28-tier work.

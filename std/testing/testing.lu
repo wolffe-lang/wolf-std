@@ -1,7 +1,7 @@
 //! member: true
 //!
 //! std.testing — the assertion vocabulary, and the conventions that hold
-//! until `wolf test` exists (s39). Stability tier: core.
+//! until `wolf test` exists (wolf-lang `dae8ea0`). Stability tier: core.
 //!
 //! **`assert(cond)` and `assert(cond, msg)` are INTRINSICS, not functions
 //! here.** One name in both tiers — comptime witness (s16) and runtime
@@ -12,18 +12,18 @@
 //! is no arity overloading, so a helper named `assert` would sever every
 //! function here from the trap it raises.
 //!
-//! The two-argument form WORKS at these pins and the sc01 interim is
-//! retired with this sprint. It landed broken — `assert(1 == 1, "msg")`
-//! trapped even when the condition held (F-0020) — so sc01 through sc05
+//! The two-argument form WORKS at these pins and the `39b2b37` interim is
+//! retired with this change. It landed broken — `assert(1 == 1, "msg")`
+//! trapped even when the condition held (F-0020) — so `39b2b37` through `77bb253`
 //! wrote `if !cond { testing.fail(msg) }` everywhere. That spelling is no
 //! longer required: `assert(cond, msg)` is the msg-carrying assertion,
 //! `msg` is evaluated only on the failing path, and both implementations
 //! agree. The old spelling still works and the existing tests were not
 //! churned to change it.
 //!
-//! **A trap ends the process, so trap-testing is the RIG's job** (D30: no
+//! **A trap ends the process, so trap-testing is the RIG's job** (the no-unwinding rule: no
 //! unwinding, no `catch`, no `recover` — this track will not be the one
-//! to bend it). The convention that follows, binding for every sc sprint
+//! to bend it). The convention that follows, binding for every sc change
 //! and restated in API-CONVENTIONS §13:
 //!
 //! - Happy-path assertions GROUP into one entry file per theme. Grouping
@@ -64,7 +64,7 @@
 //! verbatim when `str` methods resolve.
 //!
 //! **Rendering stops at the relation.** No helper renders the values it
-//! compared: a generic renderer needs `Show` (F-0033) and the s38
+//! compared: a generic renderer needs `Show` (F-0033) and the wolf-lang `5be3dd2`
 //! dispatch hook. `assert_eq` says which side of the relation broke and
 //! nothing else — a diff that lies about types would be worse than a
 //! sentence that admits it cannot show them.
@@ -194,7 +194,7 @@ pub fn assert_near(a: f64, b: f64, eps: f64) {
 
 /// Asserts `a` and `b` are at most `n` representable steps apart — the
 /// RELATIVE tolerance a float test actually wants, in the currency
-/// `std.math.float` documents its accuracy in (sc04's ulp harness).
+/// `std.math.float` documents its accuracy in (`49ac20a`'s ulp harness).
 ///
 /// The distance is counted over IEEE totalOrder keys, so it is exact at
 /// every magnitude including across zero (`-0.0` and `+0.0` are one step

@@ -2,20 +2,20 @@
 //!
 //! std.x.tls.cert — X.509 v3 certificate parsing and path validation
 //! (RFC 5280 over X.690 DER, RFC 9525 names). Stability tier: x — the
-//! THIRD rung of the stdc-tls campaign (sprint sc22), the rung that
-//! makes sc21's opaque Certificate bytes MEAN something: sc21 carries
+//! THIRD rung of the stdc-tls campaign (change `b326f09`), the rung that
+//! makes `f52e208`'s opaque Certificate bytes MEAN something: `f52e208` carries
 //! the DER and builds the §4.4.3 signed octets; this module parses the
 //! certificate, checks each signature with its issuer's key, and
-//! validates a path to a caller-supplied root set (sc79) or one trust
+//! validates a path to a caller-supplied root set (#132) or one trust
 //! anchor, against a hostname and a SUPPLIED time.
 //!
-//! **The nursery banner (D31).** `std.x.tls.cert` is not `std.tls`: its
-//! path, names and behaviour may change or vanish in one sprint; no
+//! **The nursery banner.** `std.x.tls.cert` is not `std.tls`: its
+//! path, names and behaviour may change or vanish in one change; no
 //! other std module may depend on it. Its reason and graduation trigger
 //! live in `std/x/README.md`. It depends on FIVE sibling residents —
 //! `std.x.crypto.curve25519` (Ed25519), `std.x.crypto.p256` (ECDSA
-//! P-256, sc23), `std.x.crypto.p384` (ECDSA P-384, sc79),
-//! `std.x.crypto.rsa` (RSASSA-PKCS1-v1_5 and RSASSA-PSS, sc79) and
+//! P-256, `c8c0c28`), `std.x.crypto.p384` (ECDSA P-384, #132),
+//! `std.x.crypto.rsa` (RSASSA-PKCS1-v1_5 and RSASSA-PSS, #132) and
 //! `std.x.crypto.sha2` (the digests P-384 verifies over) —
 //! resident-on-resident edges the graduation move to
 //! `std.tls`/`std.crypto` must resolve, named in the register beside
@@ -32,7 +32,7 @@
 //! AlgorithmIdentifier: NO parameters, §3). Section numbers are cited
 //! at the rejection sites they license.
 //!
-//! ## The robustness contract (the sprint's flagship)
+//! ## The robustness contract (the change's flagship)
 //!
 //! Every length read from the input is VALIDATED against the remaining
 //! window before a single content byte is touched: a length that claims
@@ -50,7 +50,7 @@
 //!
 //! ## The scope line (honest about the crypto ladder)
 //!
-//! Signature VALIDATION (sc79's table, `verify_signed_by`): Ed25519
+//! Signature VALIDATION (#132's table, `verify_signed_by`): Ed25519
 //! (RFC 8410); ecdsa-with-SHA256 under a P-256 key; ecdsa-with-SHA256,
 //! -SHA384 and -SHA512 under a P-384 key (RFC 5758, the curve named in
 //! the key's parameters, RFC 5480); sha256/384/512WithRSAEncryption
@@ -87,7 +87,7 @@
 //! dates, the public keys, the signatures — is public wire material.
 //! No secret is present anywhere in this module, so no function here
 //! carries a constant-time obligation (unlike the handshake's secrets
-//! or sc18's signing scalar; the sc18 rule: VERIFY is public data).
+//! or `22c9021`'s signing scalar; the `22c9021` rule: VERIFY is public data).
 //! Every `pub` fn states `ct: public data` so the posture is explicit
 //! rather than inferred. The 0..255 ingestion guard is the recorded
 //! value-dependent branch shared with the whole ladder (F-0035's real
@@ -102,12 +102,12 @@
 //! a clock (it is capability-free: pure, comptime-refused only by its
 //! delegate curve25519 when a validation reaches a signature).
 //!
-//! ## The seams: `validate_path` (sc79) and `validate_chain` (ws05, frozen in shape)
+//! ## The seams: `validate_path` (#132) and `validate_chain` (wolf-wws, frozen in shape)
 //!
 //! `validate_path(chain, hostname, roots, now) -> Cert ! {...}` is the
 //! public-PKI seam `std.x.tls.client` consumes: `chain` is the peer's
 //! certificate chain as CONCATENATED DER, leaf first (the `cert_data`
-//! entries of sc21's Certificate message, joined — DER is
+//! entries of `f52e208`'s Certificate message, joined — DER is
 //! self-delimiting, `cert_end` finds each boundary), the rest in any
 //! order; `roots` is the caller's trust store as concatenated DER (a
 //! distribution's bundle converted to DER is the intended input; an
@@ -115,16 +115,16 @@
 //! validation time. The path is built depth-first with backtracking,
 //! roots before the peer's intermediates at every step, bounded at
 //! eight certificates and sixteen link attempts.
-//! `validate_chain(chain, hostname, anchor, now)` is the sc22 seam
-//! wolf-wws ws05 consumes, unchanged in shape: the same validation with
+//! `validate_chain(chain, hostname, anchor, now)` is the `b326f09` seam
+//! wolf-wws consumes, unchanged in shape: the same validation with
 //! a root set of exactly one anchor. The answer is the parsed LEAF
-//! (subject, SAN, validity, SPKI — the fields ws05 reads) or a NAMED
+//! (subject, SAN, validity, SPKI — the fields wolf-wws reads) or a NAMED
 //! rejection: `der` (malformed encoding), `unsupported_alg`,
 //! `bad_signature`, `expired`, `not_yet_valid`, `name_mismatch`,
-//! `not_ca`, `issuer_mismatch`, `unknown_critical`, and since sc79
-//! `weak_key`, `bad_usage` and `name_constraints`. sc22 owns
-//! certificate meaning; sc21 owns the handshake flow that carries the
-//! bytes; ws05 owns the socket conversation. `std/x/README.md` records
+//! `not_ca`, `issuer_mismatch`, `unknown_critical`, and since #132
+//! `weak_key`, `bad_usage` and `name_constraints`. `b326f09` owns
+//! certificate meaning; `f52e208` owns the handshake flow that carries the
+//! bytes; wolf-wws owns the socket conversation. `std/x/README.md` records
 //! both seams.
 //!
 //! Byte sequences are `List[byte]` with the 0..255 element contract
@@ -169,7 +169,7 @@ fn sub(b: List[byte], from: int, to: int) -> List[byte] {
 }
 
 /// Byte-list equality. Public data; no constant-time obligation (names
-/// and encodings are public — the sc18 verify-is-public rule).
+/// and encodings are public — the `22c9021` verify-is-public rule).
 fn bytes_eq(a: List[byte], b: List[byte]) -> bool {
     if a.len != b.len {
         return false
@@ -304,7 +304,7 @@ fn rd_tag_len(b: List[byte], mut r: Rd) -> Tlv ! {der} {
 /// SEQUENCE or a constructed INTEGER is rejected by the same equality).
 /// Returns the content length.
 fn rd_expect(b: List[byte], mut r: Rd, tag: int) -> int ! {der} {
-    // Destructured where the header is born (sc30, [gram.pat.struct]):
+    // Destructured where the header is born (`3d24c59`, [gram.pat.struct]):
     // the constructedness bit is not this check's business, so `..`
     // says so.
     let Tlv { tag: got, len, .. } = rd_tag_len(b, mut r)?
@@ -1132,14 +1132,14 @@ fn rd_exts(b: List[byte], mut r: Rd) -> Exts ! {der} {
 // The certificate (RFC 5280 §4.1) — the parsed value and the parser.
 // ---------------------------------------------------------------------
 
-/// A parsed X.509 certificate — the fields wolf-wws ws05 reads, plus
+/// A parsed X.509 certificate — the fields wolf-wws reads, plus
 /// the raw material validation needs (`tbs` is the exact DER of the
 /// TBSCertificate, the octets the signature is over; `issuer`/`subject`
 /// are the raw Name encodings, the chaining currency). Times are
 /// compact `yyyymmddhhmmss` UTC ints. `path_len` and `key_usage` are
 /// -1 when their extensions are absent; `crit_unknown` is the first
 /// unrecognized CRITICAL extnID ("" when none — validation rejects a
-/// non-empty one by name, RFC 5280 §4.2's rule). sc79 adds:
+/// non-empty one by name, RFC 5280 §4.2's rule). #132 adds:
 /// `sig_params` (the raw parameters TLV of the signature algorithm,
 /// read for RSASSA-PSS), `spki_curve` (an EC key's named-curve OID, ""
 /// otherwise), `has_eku`/`eku` (the extendedKeyUsage purposes, dotted)
@@ -1349,7 +1349,7 @@ fn peek_rewind(pos: int, length: int) -> int {
 
 /// The end offset (exclusive) of the DER certificate starting at
 /// `offset` in `chain` — the boundary walker for CONCATENATED DER
-/// (sc21's certificate_list entries, joined). Validates the outer TLV
+/// (`f52e208`'s certificate_list entries, joined). Validates the outer TLV
 /// header only; `parse` validates the body. Truncation and every
 /// malformed length reject `der`.
 /// ct: public data.
@@ -1434,7 +1434,7 @@ pub fn ku_key_cert_sign() -> int {
 /// `*.` pattern here never matches a hostname, which fails CLOSED. Kept
 /// exact because callers outside certificate validation read it (a
 /// server choosing its certificate by SNI); certificate validation
-/// matches SAN entries with `san_matches` (RFC 9525) since sc79.
+/// matches SAN entries with `san_matches` (RFC 9525) since #132.
 /// ct: public data.
 pub fn host_matches(pattern: str, host: str) -> bool {
     if pattern == "" {
@@ -1470,7 +1470,7 @@ pub fn timestamp(y: int, mo: int, d: int, h: int, mi: int, s: int) -> int {
 }
 
 // ---------------------------------------------------------------------
-// The public-PKI algorithm table (sc79): the OIDs validation reads.
+// The public-PKI algorithm table (#132): the OIDs validation reads.
 // ---------------------------------------------------------------------
 
 /// The rsaEncryption key OID (RFC 8017 A.1; RFC 3279 §2.3.1): an RSA
@@ -1654,7 +1654,7 @@ fn pss_params(params: List[byte]) -> PssParams ! {der, unsupported_alg} {
 // ---------------------------------------------------------------------
 
 /// Verify `child`'s signature over its TBSCertificate bytes with
-/// `issuer`'s key. The table (sc79):
+/// `issuer`'s key. The table (#132):
 ///
 /// - Ed25519 (RFC 8410) under an Ed25519 key — `curve25519.verify`;
 /// - ecdsa-with-SHA256 under a P-256 key — `p256.verify_der`;
@@ -1675,7 +1675,7 @@ fn pss_params(params: List[byte]) -> PssParams ! {der, unsupported_alg} {
 /// `weak_key` and `der` from the issuer's RSA key (`rsa_key`), `der` and
 /// `unsupported_alg` from malformed or unsupported PSS parameters.
 /// Returns 1 on success (the accept_finished shape).
-/// ct: public data — a VERIFY handles no secret (the sc18 rule); the
+/// ct: public data — a VERIFY handles no secret (the `22c9021` rule); the
 /// verifiers' own ct: lines govern their internals.
 pub fn verify_signed_by(child: Cert, issuer: Cert) -> int ! {
     der,
@@ -2361,7 +2361,7 @@ pub fn validate_path_bounded(
     issuer_mismatch
 }
 
-/// PATH VALIDATION against a root set (sc79, RFC 5280 §6.1 in the subset
+/// PATH VALIDATION against a root set (#132, RFC 5280 §6.1 in the subset
 /// the module header names): build a path from the peer's leaf to one of
 /// the caller's roots and validate it at the SUPPLIED time, returning
 /// the parsed LEAF.
@@ -2444,10 +2444,10 @@ pub fn validate_path(chain: List[byte], hostname: str, roots: List[byte], now: i
     issuer_mismatch
 }
 
-/// THE ws05 SEAM (frozen in shape since sc22): validate the peer's
+/// THE wolf-wws SEAM (frozen in shape since `b326f09`): validate the peer's
 /// chain against ONE trust anchor — `validate_path` with a root set of
 /// exactly `anchor`, so it builds, judges and refuses exactly as that
-/// function does (sc79 widened what it accepts: RSA, RSA-PSS and P-384
+/// function does (#132 widened what it accepts: RSA, RSA-PSS and P-384
 /// signatures, RFC 9525 wildcards; and what it refuses by name:
 /// `weak_key`, `bad_usage`, `name_constraints`). A malformed `anchor`
 /// is `der`, as it always was.

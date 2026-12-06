@@ -12,7 +12,7 @@
 //! that reads back as the same bits. `parse_float` is correctly rounded:
 //! the returned `f64` is the one nearest the exact decimal the text
 //! denotes, ties to even. The two are inverses on the round trip the
-//! sprint contract names: `parse_float(to_str(x))` has `to_bits` equal to
+//! change contract names: `parse_float(to_str(x))` has `to_bits` equal to
 //! `x`'s for every finite `x`, and `tests/fmt/decimal/round_trip.lu`
 //! proves it over the torture corpus rather than asserting it.
 //!
@@ -88,7 +88,7 @@ fn big_from_int(n: int) -> List[int] {
 /// A fresh list rather than an in-place update: index assignment
 /// (`xs[i] = v`) executes in only one of the two implementations, and
 /// pushing into a new list is the portable spelling with the same cost
-/// (sc04's rule for `std.sort`, applied again).
+/// (`49ac20a`'s rule for `std.sort`, applied again).
 fn big_mul_small(x: List[int], k: int) -> List[int] {
     var out = List[int]()
     var carry: int = 0
@@ -194,7 +194,7 @@ fn decompose(x: f64) -> (int, int) {
 }
 
 /// The decimal digit `c` starts with, or -1. Private: the probe runs
-/// against a literal this module owns (sc03's inversion), so it is total
+/// against a literal this module owns (`7e8dc2a`'s inversion), so it is total
 /// over arbitrary input.
 fn dval(c: str) -> int {
     let alphabet = "0123456789"
@@ -723,7 +723,7 @@ fn render_exp(sign: str, digits: str, exponent: int) -> str {
 }
 
 /// `x` as the SHORTEST decimal string that reads back as exactly `x` —
-/// the round-trip contract the sprint names, and the rendering ordinary
+/// the round-trip contract the change names, and the rendering ordinary
 /// code wants: `to_str(0.1)` is `"0.1"`, not `0.1`'s exact 55-digit
 /// expansion, and `parse_float` maps it back to the same bits.
 ///
@@ -961,7 +961,7 @@ fn exponent_of(s: str) -> int ! {parse} {
 }
 
 /// `value` negated when `negative`, preserving the sign of zero (which
-/// `0.0 - x` does not — sc04's rule). Private.
+/// `0.0 - x` does not — `49ac20a`'s rule). Private.
 fn signed(value: f64, negative: bool) -> f64 {
     if negative {
         return value * (0.0 - 1.0)

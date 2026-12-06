@@ -5,7 +5,7 @@
 //! **One algorithm: bottom-up stable merge sort**, O(n log n) comparisons
 //! and O(n) scratch, stable by construction (a tie takes from the left
 //! run). It is not a hybrid and does not degrade to insertion sort on
-//! short runs — the constant-factor work belongs to s44's bench tracks,
+//! short runs — the constant-factor work belongs to wolf-lang `8e6216b`'s bench tracks,
 //! and a second algorithm would need a second stability proof.
 //!
 //! The scratch is a fresh `List` per pass rather than in-place swapping:
@@ -13,7 +13,7 @@
 //! and `std.list.swap` rebuilds the whole list per call (O(n) a swap), so
 //! the merge that allocates is the FASTER of the two available shapes as
 //! well as the more portable one. Region-scratch placement (`.in(r)`) is
-//! s37's plumbing, named here, not shipped.
+//! wolf-lang `01ab40c`'s plumbing, named here, not shipped.
 //!
 //! **Monomorphic and generic, and why each is which.** `sort_ints`,
 //! `sort_floats` and `sort_strs` are the contract's monomorphic
@@ -31,9 +31,9 @@
 //! call `std.list.reverse`, or pass a comparator that swaps its
 //! arguments (`sort_by(mut xs, reverse_cmp)`); there is no `sort_desc`.
 //!
-//! **RETURNING TWINS (sc44, wolf-std#23), and the one name that could
+//! **RETURNING TWINS (#28, wolf-std#23), and the one name that could
 //! not be written.** The Wolf Book's §5.2 has promised a chain since
-//! bs00 — `totals.pairs().sorted_by(…).take(2)` — and every function
+//! its first draft — `totals.pairs().sorted_by(…).take(2)` — and every function
 //! here was in place and unit-returning, so the page printed a `text`
 //! fence. Four functions answer the first half: `sorted_by` beside
 //! `sort_by`, and `sorted_ints`/`sorted_floats`/`sorted_strs` beside the
@@ -48,23 +48,23 @@
 //! word outright, so the collision is not a style question. And the
 //! prefix it would have provided is the language's: `xs[..n]` and
 //! `xs[1..]` (`[mem.list.slice]`) both run on all three lanes at the
-//! sc44 pins, measured. A std function shadowing a working builtin with
+//! #28 pins, measured. A std function shadowing a working builtin with
 //! a worse name is the one thing §8's container rule forbids outright.
 //! So the chain in std's vocabulary is `sort.sorted_ints(xs)[..2]`, it
 //! runs today, and the book can stop fencing it as text.
 //!
 //! **Bench kernels (D5/D36, report-only).** The three registered
-//! candidates for s44's T1 perf suite are `sort_ints` over 1e5 random
+//! candidates for wolf-lang `8e6216b`'s T1 perf suite are `sort_ints` over 1e5 random
 //! ints, `sort_ints` over a sorted run of the same length (the
 //! adversarial case a merge sort should win), and
 //! `std.search.binary_search` over 1e6 elements. They are NAMED here
-//! rather than registered: the s44 registry does not exist yet and this
+//! rather than registered: the wolf-lang `8e6216b` registry does not exist yet and this
 //! repository cannot write into it, so the closeout carries the handoff.
 //!
 //! BLOCKED(c05), named and bodiless: `sort_by_key`, `sort_unstable`,
 //! `sort_dedup`. The first waits on closures (a key extractor is a
 //! closure in every real use); the second waits on a second algorithm
-//! earning its place; the third belongs to whichever sprint gives
+//! earning its place; the third belongs to whichever change gives
 //! `std.list.dedup` an `Eq` bound that dispatches.
 
 use std.cmp
@@ -131,9 +131,9 @@ pub fn sort[T: cmp.Ord](mut xs: List[T]) {
 /// closures arrive with c05 and change no signature here. Does not
 /// execute at these pins: an `Ordering` produced by an imported module
 /// cannot be examined by this one (F-0029, re-measured at 0.2.14 / 0.1.36
-/// by sc50: no lane). Prose, not a fenced example, for that reason.
+/// by #43: no lane). Prose, not a fenced example, for that reason.
 ///
-/// The sort that runs is `std.list.sort_by(mut xs, le)` (sc50): the same
+/// The sort that runs is `std.list.sort_by(mut xs, le)` (#43): the same
 /// mode, the same stable bottom-up merge, on all three lanes, taking a
 /// `bool` relation (`le(a, b)` reads "a may precede b") instead of an
 /// `Ordering`. The comparator's type is the one difference between the

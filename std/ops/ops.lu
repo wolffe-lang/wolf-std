@@ -5,7 +5,7 @@
 //! type. Stability tier: core.
 //!
 //! **This module is what `[type.trait.op]` asks std for, and the shapes
-//! are the clause's, not this module's opinion.** Since s155 (wolf-lang
+//! are the clause's, not this module's opinion.** Since wolf-lang#328 (wolf-lang
 //! #5, spec/10 §11) an operator whose left operand is a type parameter
 //! or a user type is a call to a trait method chosen BY NAME: `a + b` is
 //! `Add.add(a, b)`, `-a` is `Neg.neg(a)`. The compiler refuses any other
@@ -26,12 +26,12 @@
 //! that wants both writes `[T: ops.Add + cmp.Ord]`; the composed alias
 //! `Num` is the next paragraph's subject.
 //!
-//! **`trait Num` SHIPS HERE, AND IT IS THE LAST ITEM OF s155's SURFACE
+//! **`trait Num` SHIPS HERE, AND IT IS THE LAST ITEM OF wolf-lang#328's SURFACE
 //! THIS MODULE OWED.** `[type.trait.op.alias]` spells it `trait Num =
 //! Add + Sub + Mul + Div + Rem + Eq + Ord` and wolf-std#26 asked for it
-//! by name; sc44 withheld it and wrote its own trigger — "the
+//! by name; #28 withheld it and wrote its own trigger — "the
 //! wolf-interp release whose conformance pin is at or past wolf-lang
-//! `c9237c1` (v0.2.11)". is46 is that release: lupin 0.1.34 pins
+//! `c9237c1` (v0.2.11)". wolf-interp#101 is that release: lupin 0.1.34 pins
 //! `c9237c1` and parses the alias form (wolf-interp#92). Measured
 //! before a line was written, not inherited from the release note.
 //! `Eq` and `Ord` are qualified because wolf binds whole modules and
@@ -40,10 +40,10 @@
 //!
 //! **The second trigger is met too, so `Num` is satisfiable at `f64` on
 //! the day it lands rather than a release later.** `impl Rem for f64`
-//! was the half sc44 withheld with `Num`: its body is `self % other` by
+//! was the half #28 withheld with `Num`: its body is `self % other` by
 //! the clause, and at 0.2.11 BOTH compiler tiers refused that expression
 //! (`no frem op` natively, `unruled: fmod vs remainder` checked), which
-//! cost every importer a lane rather than costing this one impl. s156's
+//! cost every importer a lane rather than costing this one impl. wolf-lang#350's
 //! `[type.float.rem]` (wolf-lang#327) rules it and lowers it —
 //! truncated-division remainder, sign of the dividend, `x % 0.0` is NaN,
 //! nothing traps — and the impl is below, measured running on all three
@@ -51,7 +51,7 @@
 //!
 //! INTERIM SPELLINGS (each filed, flipped by the pin bump that fixes it):
 //! - **`Num`'s own examples are PROSE, and the six traits' are not.**
-//!   The two reasons sc44 wrote here are both gone: a qualified trait in
+//!   The two reasons #28 wrote here are both gone: a qualified trait in
 //!   a BOUND counts as a use of its import on lupin now
 //!   (wolf-interp#97), and trait dispatch through an imported module's
 //!   trait executes there (wolf-interp#96) — so every example below is a
@@ -65,7 +65,7 @@
 //!   wolf-interp#102. Doc-truth wants the reference machine at
 //!   `exit(0)` (§4), so `Num`'s example stays prose until it closes —
 //!   and `tests/ops/num_alias_tier.lu` carries the measurement as the
-//!   ledger's first `mirror-lag(E0501)` row, which is the word sc46
+//!   ledger's first `mirror-lag(E0501)` row, which is the word #33
 //!   added for exactly this shape (wolf-std#27, F-0121).
 //! - `impl Div for int` is integer division, truncating toward zero, and
 //!   it traps `div-zero` on a zero divisor exactly as the operator does —
@@ -156,7 +156,7 @@ pub trait Div {
 /// (truncated remainder) and a zero divisor traps `divide_by_zero`; at
 /// `f64` it is `fmod` by `[type.float.rem]` — the remainder of the
 /// truncated division, the sign of the dividend again, and nothing
-/// traps. The `f64` impl landed at sc46 with the clause that lowered
+/// traps. The `f64` impl landed at #33 with the clause that lowered
 /// the operator (wolf-lang#327).
 ///
 /// ```wolf-doc-example
@@ -243,7 +243,7 @@ impl Div for f64 {
     }
 }
 
-// sc46: the impl sc44 withheld, landed on the trigger it named.
+// #33: the impl #28 withheld, landed on the trigger it named.
 // wolf-lang#327 went the lowering way — `[type.float.rem]`, `fmod`,
 // `Opcode::Frem` through the whole set — so `self % other` is served on
 // both compiler tiers and on the reference machine, and the line that

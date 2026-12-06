@@ -1,15 +1,15 @@
 //! member: true
 //!
-//! std.x.json — JSON as a QUERY, over the s40 kernel builtins: is this
+//! std.x.json — JSON as a QUERY, over the wolf-lang `73ea338` kernel builtins: is this
 //! text valid, what is at this path, what kind is it, how many children
 //! does it have, and give it to me as the wolf type I expect.
-//! Stability tier: **x (nursery, D31)**.
+//! Stability tier: **x (nursery)**.
 //!
-//! ## The nursery banner (D31) — read this before you depend on it
+//! ## The nursery banner — read this before you depend on it
 //!
 //! **`std.x.*` is not `std.*`.** A module under `x` is a RESIDENT rather
 //! than a facade member — its path, its names, its rows and its behaviour
-//! may change or disappear in a single sprint, and no other std module may
+//! may change or disappear in a single change, and no other std module may
 //! depend on one. `std/x/README.md` is the register: every resident is
 //! listed there with the measured reason it is not in the facade and the
 //! named trigger that graduates it.
@@ -26,20 +26,20 @@
 //!
 //! ## Why the first tenant is json
 //!
-//! D31 said the nursery's first tenant would be a json module, and s40
+//! the nursery rule said the nursery's first tenant would be a json module, and wolf-lang `73ea338`
 //! built the kernel for it — but the reason it is a resident rather than
 //! a member is measured, not decreed, and it is two reasons:
 //!
-//! 1. **Unequal lanes — and the count MOVED at sc15.** `json_valid`/
+//! 1. **Unequal lanes — and the count MOVED at `e2c5719`.** `json_valid`/
 //!    `json_get`/`json_type`/`json_len` were the checked tier's alone
-//!    from s40 until this sprint's pin. s107 crossed the family natively
+//!    from wolf-lang `73ea338` until this change's pin. wolf-lang `3f4a007` crossed the family natively
 //!    (`wolf_rt::json`, a hand mirror of `wolf_mem::json` — the locked
 //!    crate graph forbids reuse — with the two copies pinned upstream by
 //!    the driver's json_parity test), so BOTH compiler rungs execute
 //!    every function here now. lupin still declines the surface by
 //!    design ("rather than risk a second, guessed RFC 8259 reading")
-//!    while wolf-interp's own reading lands (is18, concurrent with this
-//!    sprint); its column flips on a pin bump, never on an edit here.
+//!    while wolf-interp's own reading lands (lupin 0.1.14, concurrent with this
+//!    change); its column flips on a pin bump, never on an edit here.
 //!    The graduation trigger was the native mirror plus the
 //!    interpreter's own — the same two-consumer shape every builtin tier
 //!    goes through. The first clause FIRED at this pin; the second is in
@@ -51,8 +51,8 @@
 //!    object's keys, and every read re-parses the whole text. The API a
 //!    program eventually wants is `std.json`'s DOM — one parse, a value
 //!    you navigate — and that module has been complete in both
-//!    directions since sc14 (see the sibling note below). What THIS
-//!    module grew at sc15 is the compiled lanes' counterpart: the `Node`
+//!    directions since `1448604` (see the sibling note below). What THIS
+//!    module grew at `e2c5719` is the compiled lanes' counterpart: the `Node`
 //!    half below, a navigable handle over the same four kernels, because
 //!    `std.json`'s `Value` is an enum only the interpreter executes
 //!    (F-0029) and the kernels now execute everywhere else. Whether a
@@ -63,9 +63,9 @@
 //! ## `std.x.json` and `std.json` are two modules, and what separates
 //! ## them MOVED at this pin
 //!
-//! For five sprints module identity was the LAST path segment (F-0034),
+//! For five changes module identity was the LAST path segment (F-0034),
 //! so `use std.json` beside `use std.x.json` was `E0306` on both
-//! compiler rungs (F-0058's import half). **s108 probe-closed that**
+//! compiler rungs (F-0058's import half). **wolf-lang `7187c6d` probe-closed that**
 //! (wolf-lang#29): identity is the FULL path now, and the pair
 //! RESOLVES on all three lanes — the leaf-name clash is only a binding
 //! clash, and `use std.x.json as xj` names the second binding, exactly
@@ -80,22 +80,22 @@
 //!
 //! They divide the work the way their lanes do. `std.json` owns the DOM —
 //! a `Value` enum you build, NAVIGATE and serialize. Navigation arrived
-//! there at sc13: F-0037 (an enum returned through an error row takes the
+//! there at `aad9939`: F-0037 (an enum returned through an error row takes the
 //! miss path on every call) closed at lupin 0.1.10 and `json.get`/`at`
-//! ship, so the sentence this paragraph carried for three sprints —
-//! "the DOM cannot be walked" — is retired; `parse` arrived at sc14 and
+//! ship, so the sentence this paragraph carried for three changes —
+//! "the DOM cannot be walked" — is retired; `parse` arrived at `1448604` and
 //! the DOM is complete in both directions. This module owns the read
 //! direction — text in, wolf values out — and cannot build anything,
 //! because the kernel is queries only. The lanes divide the same way the
 //! work does: `std.json`'s `Value` executes on the interpreter alone
 //! (F-0029), while everything here executes exactly where the kernels do
-//! — both compiler rungs at this sprint's pin, lupin pending is18.
+//! — both compiler rungs at this change's pin, lupin pending lupin 0.1.14.
 //!
 //! **Which means the graduation question this module's clock asks gets
 //! sharper rather than easier.** The register says `x.json` either
 //! graduates as the streaming QUERY face beside `std.json`'s DOM or is
-//! deleted in favour of it; the DOM answered `parse` at sc14, and at
-//! sc15 this module answered back with the `Node` half, so the question
+//! deleted in favour of it; the DOM answered `parse` at `1448604`, and at
+//! `e2c5719` this module answered back with the `Node` half, so the question
 //! is symmetric now: two complete read surfaces, one per lane family.
 //! Nothing about the banner, the clock or the trigger changes here —
 //! this is a note for whoever holds the closeout, written where they
@@ -107,12 +107,12 @@
 //! family: no I13 capability, no sandbox category, nothing reached. A
 //! package that uses only this module and the language declares no
 //! capability at all. The comptime engine still refuses them — there is
-//! no json evaluator in the D33 allowlist at v0, which is a design
+//! no json evaluator in the comptime sandbox allowlist at v0, which is a design
 //! decision and not a capability question.
 //!
 //! **And that refusal is the one thing in this repository that cannot be
 //! held as a test.** `tests/{net,time,env}/comptime_refuses.lu` each pin
-//! their tier's D33 rejection as `fail(E0701)` with the sandbox table's
+//! their tier's the comptime sandbox rejection as `fail(E0701)` with the sandbox table's
 //! own sentence ("reaches the clock, which comptime code can never
 //! touch"). A `comptime fn` calling `json_valid` answers a bare
 //! `unsupported` at resolve — no code, no reason string, nothing in the
@@ -196,9 +196,9 @@
 //!     An object's member names. No builtin enumerates them — `json_len`
 //!     counts members and nothing names them — so an object can be
 //!     counted and not walked, which is the sharpest hole in the query
-//!     tier. **This is sc15's NAMED STOP**: the `Node` half below
+//!     tier. **This is `e2c5719`'s NAMED STOP**: the `Node` half below
 //!     inherits the hole whole (`keys_of` is the same contract over a
-//!     handle), s107 added no enumeration kernel, and the ask is written
+//!     handle), wolf-lang `3f4a007` added no enumeration kernel, and the ask is written
 //!     rather than worked around — `json_keys(doc, path) -> List[str]
 //!     ! {parse, missing, kind}`, the `fs_read_dir` shape one tier over
 //!     (F-0087, filed upstream). Blocked, not unwritten.
@@ -207,14 +207,14 @@
 //!     `json_len` plus `child_index` plus `get` in a loop, and left out
 //!     deliberately: it would parse the document once per element, which
 //!     is quadratic in a shape programs reach for constantly, hidden
-//!     behind one call. sc15's `element` reads ONE element per call, so
+//!     behind one call. `e2c5719`'s `element` reads ONE element per call, so
 //!     the walk a caller writes — `len_of` plus `element` in a loop —
 //!     costs the same and shows the cost at the call site. A
 //!     list-returning `items` still waits for a cursor in the tier.
 //! parse(doc: str) -> Value   ·   stringify(v: Value) -> str
 //!     The DOM directions, both `std.json`'s. `stringify` shipped at
-//!     sc05, `get`/`at` at sc13 and `parse` at sc14 — that DOM is
-//!     complete. At sc15 THIS module grew its own `Node` face beside the
+//!     `77bb253`, `get`/`at` at `aad9939` and `parse` at `1448604` — that DOM is
+//!     complete. At `e2c5719` THIS module grew its own `Node` face beside the
 //!     query functions: the compiled lanes' DOM, over the kernels, with
 //!     `root` as its entry point (not `parse` — see `root`'s doc for the
 //!     F-0036 reason).
@@ -231,7 +231,7 @@ use std.fmt
 /// container nesting limited (the kernel's limit is 128, and exceeding it
 /// is invalidity rather than a stack fault).
 ///
-/// Capability-free; refused at comptime (D33 — no json evaluator, not a
+/// Capability-free; refused at comptime (the comptime sandbox — no json evaluator, not a
 /// capability). Delegates to `json_valid`.
 ///
 /// ```wolf-doc-example
@@ -260,7 +260,7 @@ pub fn is_valid(doc: str) -> bool {
 ///
 /// Bare `get` is the checked-access spelling and this one can miss (§1).
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_get`.
+/// Capability-free; refused at comptime. Delegates to `json_get`.
 ///
 /// ```wolf-doc-example
 /// (json.get("{{\"a\": 1}}", "a") else "?") == "1"
@@ -286,7 +286,7 @@ pub fn get(doc: str, path: str) -> str ! {parse, missing} {
 /// (`"str"` and `"num"`, not RFC 8259's "string" and "number"), adopted
 /// verbatim per §14 rather than prettified into a second dialect.
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_type`.
+/// Capability-free; refused at comptime. Delegates to `json_type`.
 ///
 /// ```wolf-doc-example
 /// (json.type_name("{{\"a\": [1]}}", "a") else "?") == "array"
@@ -301,7 +301,7 @@ pub fn type_name(doc: str, path: str) -> str ! {parse, missing} {
 }
 
 /// How many elements an array has, or members an object has, at `path`.
-/// A name an object repeats is one member (ruling #61: `len` counts
+/// A name an object repeats is one member (`len` counts
 /// names).
 ///
 /// Rows: `parse`, `missing`, and `kind` for a scalar — a number has no
@@ -312,7 +312,7 @@ pub fn type_name(doc: str, path: str) -> str ! {parse, missing} {
 /// of the text it holds is `std.str.len` of what `get` returns (§1: one
 /// concept, one home).
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_len`.
+/// Capability-free; refused at comptime. Delegates to `json_len`.
 ///
 /// ```wolf-doc-example
 /// (json.len("[1, 2, 3]", "") else -1) == 3
@@ -334,7 +334,7 @@ pub fn len(doc: str, path: str) -> int ! {parse, missing, kind} {
 ///
 /// `has` rather than `contains` for a keyed lookup (§8's vocabulary).
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_valid`
+/// Capability-free; refused at comptime. Delegates to `json_valid`
 /// and `json_get`.
 ///
 /// ```wolf-doc-example
@@ -361,7 +361,7 @@ pub fn has(doc: str, path: str) -> bool ! {parse} {
 /// document's own information. `get` is the function that renders any
 /// node as text.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// (json.str_at("{{\"a\": \"wolf\"}}", "a") else "?") == "wolf"
@@ -381,7 +381,7 @@ pub fn str_at(doc: str, path: str) -> str ! {parse, missing, kind} {
 /// Rows: `parse`, `missing`, `kind` for every non-boolean node. No
 /// coercion: `0`, `""` and `null` are all `kind`.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// (json.bool_at("{{\"a\": true}}", "a") else false) == true
@@ -403,7 +403,7 @@ pub fn bool_at(doc: str, path: str) -> bool ! {parse, missing, kind} {
 /// "is this null" has a yes-or-no answer for every node that EXISTS —
 /// while an absent node is a different question, and it is `missing`.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// (json.is_null_at("{{\"a\": null}}", "a") else false) == true
@@ -434,7 +434,7 @@ pub fn is_null_at(doc: str, path: str) -> bool ! {parse, missing} {
 /// not survive `float_at`. That is the same number posture `std.json`
 /// takes from the writing side.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// (json.int_at("{{\"a\": 42}}", "a") else -1) == 42
@@ -493,7 +493,7 @@ pub fn child_index(path: str, i: int) -> str {
 }
 
 /// One location in one well-formed document — the DOM half's handle
-/// (sc15). A `Node` is an ADDRESS, not a materialization: a document and
+/// (`e2c5719`). A `Node` is an ADDRESS, not a materialization: a document and
 /// a dotted path into it, both plain `str`, so the value crosses every
 /// lane a struct crosses and costs nothing to copy but the text it
 /// already shares.
@@ -530,7 +530,7 @@ pub struct Node {
 /// argument can reach it).
 ///
 /// **Spelled `root` and not `parse`, and the reason is F-0036's
-/// symmetric rule (sc14): a new `pub fn` is checked against its module's
+/// symmetric rule (`1448604`): a new `pub fn` is checked against its module's
 /// TAGS.** This module raises the kernel's `parse` tag throughout — `has`
 /// raises it by name, `root` itself does — and a tag that shares a name
 /// with anything in scope resolves to that thing silently. A `pub fn
@@ -539,7 +539,7 @@ pub struct Node {
 /// and renamed its TAG (`syntax`); here the tag is the toolchain's
 /// verbatim and cannot move, so the FUNCTION yields the name.
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_valid`.
+/// Capability-free; refused at comptime. Delegates to `json_valid`.
 ///
 /// ```wolf-doc-example
 /// let r = json.root("{{\"a\": 1}}")?
@@ -561,7 +561,7 @@ pub fn root(doc: str) -> Node ! {parse} {
 /// Rows: `parse` when `doc` is not RFC 8259, `missing` when the path
 /// addresses nothing. Never traps.
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_type`.
+/// Capability-free; refused at comptime. Delegates to `json_type`.
 ///
 /// ```wolf-doc-example
 /// let n = json.node("{{\"a\": {{\"b\": 2}}}}", "a.b")?
@@ -589,7 +589,7 @@ pub fn node(doc: str, path: str) -> Node ! {parse, missing} {
 /// A `key` containing `.` addresses along the dots — the path ceiling,
 /// stated on `Node` and held as a test, not worked around here.
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_type`.
+/// Capability-free; refused at comptime. Delegates to `json_type`.
 ///
 /// ```wolf-doc-example
 /// let r = json.root("{{\"pack\": [{{\"name\": \"lupin\"}}]}}")?
@@ -623,7 +623,7 @@ pub fn member(n: Node, key: str) -> Node ! {parse, missing, kind} {
 /// caller can see it. There is no iterator surface here and none is
 /// coming at this tier (ruled territory).
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_type`.
+/// Capability-free; refused at comptime. Delegates to `json_type`.
 ///
 /// ```wolf-doc-example
 /// let r = json.root("[10, 20, 30]")?
@@ -647,7 +647,7 @@ pub fn element(n: Node, i: int) -> Node ! {parse, missing, kind} {
 /// Rows: `parse`, `missing` — unreachable for a module-built `Node`,
 /// honest for a forged one. Never traps.
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_type`.
+/// Capability-free; refused at comptime. Delegates to `json_type`.
 ///
 /// ```wolf-doc-example
 /// let r = json.root("{{\"a\": [1]}}")?
@@ -675,7 +675,7 @@ pub fn type_of(n: Node) -> str ! {parse, missing} {
 /// Rows: `parse`, `missing` — forged-`Node` tags, as on `type_of`.
 /// Never traps.
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_get`.
+/// Capability-free; refused at comptime. Delegates to `json_get`.
 ///
 /// ```wolf-doc-example
 /// let r = json.root("{{\"a\": [1, 2]}}")?
@@ -690,13 +690,13 @@ pub fn text_of(n: Node) -> str ! {parse, missing} {
 }
 
 /// How many elements an array node has, or members an object node has.
-/// A name an object repeats is one member (ruling #61).
+/// A name an object repeats is one member.
 ///
 /// Rows: `kind` for a scalar — a number has no length, and answering 0
 /// or 1 would be a guess about which question was asked (`len`'s rule,
 /// over a handle); `parse`, `missing` for a forged `Node`. Never traps.
 ///
-/// Capability-free; refused at comptime (D33). Delegates to `json_len`.
+/// Capability-free; refused at comptime. Delegates to `json_len`.
 ///
 /// ```wolf-doc-example
 /// let r = json.root("[1, 2, 3]")?
@@ -718,7 +718,7 @@ pub fn len_of(n: Node) -> int ! {parse, missing, kind} {
 /// (`str_at`'s rule, over a handle); `parse`, `missing` for a forged
 /// `Node`. Never traps. `text_of` is the function that renders ANY node.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// let n = json.node("{{\"s\": \"line\\nbreak\"}}", "s")?
@@ -736,7 +736,7 @@ pub fn str_of(n: Node) -> str ! {parse, missing, kind} {
 /// all `kind`, no coercion (`bool_at`'s rule, over a handle); `parse`,
 /// `missing` for a forged `Node`. Never traps.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// let n = json.node("{{\"on\": true}}", "on")?
@@ -760,7 +760,7 @@ pub fn bool_of(n: Node) -> bool ! {parse, missing, kind} {
 /// for a forged `Node`. Exactness is the point: an id beyond 2^53
 /// survives `int_of`. All of it is `int_at`'s contract, over a handle.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// let n = json.node("{{\"id\": 9007199254740993}}", "id")?
@@ -779,7 +779,7 @@ pub fn int_of(n: Node) -> int ! {parse, missing, kind, overflow} {
 /// answer whatever the kind (`is_null_at`'s rule, over a handle). Rows:
 /// `parse`, `missing` for a forged `Node`. Never traps.
 ///
-/// Capability-free; refused at comptime (D33).
+/// Capability-free; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// let n = json.node("{{\"a\": null}}", "a")?

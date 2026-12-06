@@ -2,18 +2,18 @@
 //!
 //! std.x.tls.handshake — the TLS 1.3 handshake (RFC 8446 §4 + §4.4 +
 //! §7.1). Stability tier: x — the SECOND rung of the stdc-tls campaign
-//! (sprint sc21), built on sc20's record layer (the FROZEN "given keys ->
-//! records" seam) and the D53 crypto ladder: sc18's X25519 for the key
-//! exchange, sc16's SHA-256/HMAC/HKDF for the transcript hash and the key
+//! (change `f52e208`), built on `a3798b1`'s record layer (the FROZEN "given keys ->
+//! records" seam) and the crypto ladder: `22c9021`'s X25519 for the key
+//! exchange, `1d7f630`'s SHA-256/HMAC/HKDF for the transcript hash and the key
 //! schedule. This module owns the MESSAGE FLOW, the TRANSCRIPT HASH, the
 //! full KEY SCHEDULE (early -> handshake -> master), FINISHED, and the
-//! handshake STATE MACHINE; sc20 owns the record framing beneath it. It
+//! handshake STATE MACHINE; `a3798b1` owns the record framing beneath it. It
 //! is testable in isolation against RFC 8448's published trace, the
-//! sc16-before-everything discipline.
+//! published-vectors-first discipline of `1d7f630`.
 //!
-//! **The nursery banner (D31).** `std.x.tls.handshake` is not
+//! **The nursery banner.** `std.x.tls.handshake` is not
 //! `std.tls`: its path, names and behaviour may change or vanish in one
-//! sprint; no other std module may depend on it. Its reason and
+//! change; no other std module may depend on it. Its reason and
 //! graduation trigger live in `std/x/README.md`. It depends on THREE
 //! sibling residents — `std.x.tls.record` (the key-schedule primitives
 //! and the seam it produces keys for), `std.x.crypto.sha2` (SHA-256 +
@@ -36,30 +36,30 @@
 //! 1. **The transcript hash is over the exact WIRE bytes of each
 //!    handshake message, INCLUDING the 4-byte handshake header
 //!    (`msg_type || uint24 length`), concatenated in order** (§4.4.1) —
-//!    NOT the 5-byte record header (that is sc20's layer, never hashed).
+//!    NOT the 5-byte record header (that is `a3798b1`'s layer, never hashed).
 //!    A single off-by-one in what is hashed and every secret downstream
 //!    is wrong; RFC 8448 catches it at the first Derive-Secret. This
 //!    module's `transcript_add`/`transcript_hash` accumulate exactly the
 //!    message bytes the builders emit.
 //!
-//! 2. **key_share carries raw X25519 point bytes** (§4.2.8, sc18) — the
+//! 2. **key_share carries raw X25519 point bytes** (§4.2.8, `22c9021`) — the
 //!    32-byte public key on the wire, and the (EC)DHE shared secret is
 //!    `curve25519.x25519(private, peer_public)`, feeding the handshake
 //!    extract as IKM. A wrong endianness or a non-canonical point fails
-//!    the trace; the all-zero shared secret is rejected (sc18's {zero}
+//!    the trace; the all-zero shared secret is rejected (`22c9021`'s {zero}
 //!    row, RFC 8446 §7.4.2).
 //!
 //! 3. **Finished is HMAC-SHA256(finished_key, Transcript-Hash)** (§4.4.4)
 //!    where `finished_key = HKDF-Expand-Label(BaseKey, "finished", "",
-//!    Hash.length)` (sc20's `record.finished_key`) and the transcript is
+//!    Hash.length)` (`a3798b1`'s `record.finished_key`) and the transcript is
 //!    the running hash THROUGH the message before Finished (the server's
 //!    over CH..CertificateVerify, the client's over CH..server Finished).
 //!    The verify compares constant-time-shaped (`ct_eq`); a mismatch is
 //!    the caller's alert, no key material exposed.
 //!
-//! **Certificate is OPAQUE here (§4.4.2).** This sprint hashes and
+//! **Certificate is OPAQUE here (§4.4.2).** This change hashes and
 //! carries the Certificate message; it does NOT parse the ASN.1/X.509
-//! inside (that is sc22). `certificate` frames the message structure
+//! inside (that is `b326f09`). `certificate` frames the message structure
 //! (certificate_request_context + a certificate_list of opaque
 //! CertificateEntry cert_data) around a DER blob it never inspects.
 //!
@@ -67,44 +67,44 @@
 //! here.** `certificate_verify` frames the message (SignatureScheme +
 //! opaque signature) and `certificate_verify_content` builds the §4.4.3
 //! signed octets (64 `0x20` bytes + the context string + `0x00` +
-//! Transcript-Hash) so sc22 can verify. The actual signature check is
-//! DEFERRED to sc22: RFC 8448's trace signs with rsa_pss_rsae_sha256
+//! Transcript-Hash) so `b326f09` can verify. The actual signature check is
+//! DEFERRED to `b326f09`: RFC 8448's trace signs with rsa_pss_rsae_sha256
 //! (0x0804), and no RSA-PSS (nor the P-256 ECDSA the client-auth trace
-//! uses) exists in the D53 crypto ladder yet — only Ed25519/X25519. So
+//! uses) exists in the crypto ladder yet — only Ed25519/X25519. So
 //! NOTHING about peer identity is trusted at this rung; deriving the
 //! right keys and verifying Finished against RFC 8448 is the deliverable.
 //!
-//! **Do not rebuild the record framing.** sc20 owns seal/open and the
+//! **Do not rebuild the record framing.** `a3798b1` owns seal/open and the
 //! key derivation (`record.extract`/`derive_secret`/`traffic_key`/
 //! `traffic_iv`/`finished_key`); this module produces the transcript
 //! hashes and shared secret those functions take as inputs, drives the
-//! flow, and hands sc20 the traffic keys. Byte sequences are
-//! `List[byte]` (sc35 — the 0..255 element contract is the TYPE's now,
+//! flow, and hands `a3798b1` the traffic keys. Byte sequences are
+//! `List[byte]` (`b0df3f3` — the 0..255 element contract is the TYPE's now,
 //! F-0035 discharged), the sha2/chacha20/record convention.
 //!
-//! **The ws05-consumable seam (FROZEN).** A completed handshake yields a
+//! **The wolf-wws seam (FROZEN).** A completed handshake yields a
 //! `HandshakeResult`: the negotiated `cipher_suite`, the four traffic
 //! secrets (client/server handshake+application), the exporter and
 //! resumption master secrets — the negotiated params + secrets wolf-wws
-//! ws05 hands to sc20's record layer (`record.traffic_key`/`traffic_iv`
-//! turn each secret into an AEAD key/iv) to serve and consume TLS. sc21
-//! owns transcript hashes, the key schedule and the flow; ws05 owns the
-//! socket conversation; sc20 owns the record AEAD. The seam is frozen at
-//! sc21; `std/x/README.md` records it. (OpenSSL s_client/s_server interop
-//! is ws05's differential, not built here — RFC 8448 is this oracle.)
+//! wolf-wws hands to `a3798b1`'s record layer (`record.traffic_key`/`traffic_iv`
+//! turn each secret into an AEAD key/iv) to serve and consume TLS. `f52e208`
+//! owns transcript hashes, the key schedule and the flow; wolf-wws owns the
+//! socket conversation; `a3798b1` owns the record AEAD. The seam is frozen at
+//! `f52e208`; `std/x/README.md` records it. (OpenSSL s_client/s_server interop
+//! is wolf-wws's differential, not built here — RFC 8448 is this oracle.)
 //!
-//! **Constant-time obligations (D53's retrofit clause).** c28's
+//! **Constant-time obligations (the crypto ladder's retrofit clause).** c28's
 //! compiler-enforced `#[consttime]` does not exist yet; until it does,
 //! every `pub` fn carries a `ct:` line. The honest summary: the message
 //! serialization, the transcript hash and the state machine branch and
 //! index only on PUBLIC quantities (message bytes, lengths, message
 //! types) — no secret is present. The key schedule and Finished handle
 //! SECRETS (the traffic secrets, the finished_key, the shared secret) and
-//! carry them through sc20's `record.*`, sc16's HMAC/HKDF and sc18's
+//! carry them through `a3798b1`'s `record.*`, `1d7f630`'s HMAC/HKDF and `22c9021`'s
 //! X25519, whose own `ct:` lines hold the wrapping-not-checked posture;
 //! this module adds no secret-dependent branch of its own. `ct_eq` is the
 //! Finished compare — accumulate-then-single-check, no early exit, a c28
-//! target (the sc17 `open`-tag discipline). The 0..255 ingestion guards
+//! target (the `9f8f042` `open`-tag discipline). The 0..255 ingestion guards
 //! are the recorded value-dependent branch shared with the ladder
 //! (F-0035's real byte type retires them).
 
@@ -115,13 +115,13 @@ use std.x.crypto.curve25519
 // ---------------------------------------------------------------------
 // Byte helpers — the 0..255 contract, big-endian length prefixes, and
 // concatenation. Byte extraction uses DIVISION/modulo (not bitwise
-// shifts) exactly as sc20's `record_header`/`hkdf_label` do: a shift by a
-// plain-`int` amount is refused natively (sc16's measurement), and these
+// shifts) exactly as `a3798b1`'s `record_header`/`hkdf_label` do: a shift by a
+// plain-`int` amount is refused natively (`1d7f630`'s measurement), and these
 // lengths are public so no wrapping domain is needed.
 // ---------------------------------------------------------------------
 
 /// Append every element of `src` onto `out`. It used to guard the
-/// 0..255 contract on every element; since sc35 the element TYPE holds
+/// 0..255 contract on every element; since `b0df3f3` the element TYPE holds
 /// it.
 fn push_all(mut out: List[byte], src: List[byte]) {
     for b in src {
@@ -344,7 +344,7 @@ pub fn ext_record_size_limit(limit: int) -> List[byte] {
 // ---------------------------------------------------------------------
 // RFC 8446 §4.1.2 / §4.1.3 / §4.3 / §4.4.2 / §4.4.3 / §4.4.4 — the
 // handshake messages. Each builder returns the COMPLETE wire message,
-// header included, ready for both the transcript and (via sc20) the
+// header included, ready for both the transcript and (via `a3798b1`) the
 // record layer.
 // ---------------------------------------------------------------------
 
@@ -404,7 +404,7 @@ pub fn encrypted_extensions(extensions: List[byte]) -> List[byte] {
 /// certificate_request_context<0..255> then a certificate_list<0..2^24-1>
 /// of one CertificateEntry `{ cert_data opaque<1..2^24-1> = the DER blob,
 /// extensions Extension<0..2^16-1> = empty }`. `cert_der` is carried
-/// verbatim and never inspected (X.509 is sc22).
+/// verbatim and never inspected (X.509 is `b326f09`).
 /// ct: public structure; the DER is public.
 pub fn certificate(context: List[byte], cert_der: List[byte]) -> List[byte] {
     var entry = List[byte]()
@@ -419,7 +419,7 @@ pub fn certificate(context: List[byte], cert_der: List[byte]) -> List[byte] {
 /// CertificateVerify (§4.4.3): the SignatureScheme `algorithm` (uint16)
 /// and the opaque `signature`<0..2^16-1>. The signature is CARRIED, not
 /// verified here (see the module header — RSA-PSS/ECDSA verification is
-/// sc22); `certificate_verify_content` builds the octets it is over.
+/// `b326f09`); `certificate_verify_content` builds the octets it is over.
 /// ct: public structure; the signature is public wire material.
 pub fn certificate_verify(algorithm: int, signature: List[byte]) -> List[byte] {
     var body = List[byte]()
@@ -432,7 +432,7 @@ pub fn certificate_verify(algorithm: int, signature: List[byte]) -> List[byte] {
 /// (§4.4.3): 64 `0x20` (space) octets, then the ASCII `context` string
 /// ("TLS 1.3, server CertificateVerify" or "...client..."), then a single
 /// `0x00` separator, then the Transcript-Hash up to but not including the
-/// CertificateVerify. Built here for sc22 to verify against a real
+/// CertificateVerify. Built here for `b326f09` to verify against a real
 /// public key; this rung does NOT verify the signature.
 /// ct: public content (transcript hash is public).
 pub fn certificate_verify_content(context: str, transcript_hash: List[byte]) -> List[byte] {
@@ -463,7 +463,7 @@ pub fn finished_message(verify_data: List[byte]) -> List[byte] {
 // its 4-byte handshake header. Modelled as the ordered concatenation
 // (`transcript_add`) whose SHA-256 (`transcript_hash`) is the
 // Transcript-Hash the key schedule and Finished consume. The 5-byte
-// RECORD header is sc20's layer and is NEVER part of this.
+// RECORD header is `a3798b1`'s layer and is NEVER part of this.
 // ---------------------------------------------------------------------
 
 /// A fresh, empty transcript.
@@ -480,7 +480,7 @@ pub fn transcript_add(mut acc: List[byte], msg: List[byte]) {
 }
 
 /// The Transcript-Hash: SHA-256 of the accumulated handshake messages
-/// (§4.4.1). Feeds Derive-Secret (sc20's `record.derive_secret`) and
+/// (§4.4.1). Feeds Derive-Secret (`a3798b1`'s `record.derive_secret`) and
 /// Finished.
 /// ct: hashes public message bytes; the digest is public context.
 pub fn transcript_hash(acc: List[byte]) -> List[byte] {
@@ -488,8 +488,8 @@ pub fn transcript_hash(acc: List[byte]) -> List[byte] {
 }
 
 // ---------------------------------------------------------------------
-// RFC 8446 §7.1 — the full key schedule, completing sc20's primitives.
-// Every step is sc20's `record.extract`/`derive_secret` over sc16's HKDF;
+// RFC 8446 §7.1 — the full key schedule, completing `a3798b1`'s primitives.
+// Every step is `a3798b1`'s `record.extract`/`derive_secret` over `1d7f630`'s HKDF;
 // this module names the §7.1 chain and supplies the X25519 shared secret.
 //
 //   early    = HKDF-Extract(0, PSK|0)
@@ -532,8 +532,8 @@ fn str_bytes(s: str) -> List[byte] {
 
 /// The (EC)DHE shared secret for the handshake extract (§7.4.2): the
 /// X25519 of your `private` scalar against the peer's `peer_public` point
-/// (sc18). Both parties reach the same value; the all-zero result is
-/// rejected (RFC 8446 §7.4.2 / sc18's {zero} row).
+/// (`22c9021`). Both parties reach the same value; the all-zero result is
+/// rejected (RFC 8446 §7.4.2 / `22c9021`'s {zero} row).
 /// ct: `private` is a secret scalar carried through curve25519's ladder
 /// (its `ct:` line holds the branch-free posture); the reject-on-zero is
 /// on the public output.
@@ -615,7 +615,7 @@ pub fn resumption_master(master: List[byte], th_cfin: List[byte]) -> List[byte] 
 
 /// The Finished verify_data (§4.4.4): HMAC-SHA256(finished_key,
 /// Transcript-Hash), where finished_key = HKDF-Expand-Label(base_secret,
-/// "finished", "", 32) (sc20's `record.finished_key`). `base_secret` is
+/// "finished", "", 32) (`a3798b1`'s `record.finished_key`). `base_secret` is
 /// the sender's handshake traffic secret (the server's for the server
 /// Finished, the client's for the client Finished). `transcript_hash` is
 /// the running hash THROUGH the message before this Finished.
@@ -632,7 +632,7 @@ pub fn finished_for(base_secret: List[byte], transcript_hash: List[byte]) -> Lis
     finished_message(finished_verify_data(base_secret, transcript_hash))
 }
 
-/// Constant-time-shaped byte equality (§4.4.4's compare, sc17's tag
+/// Constant-time-shaped byte equality (§4.4.4's compare, `9f8f042`'s tag
 /// discipline): fold every position's difference into an accumulator and
 /// test ONCE at the end — no early exit on the first mismatch, no
 /// secret-dependent branch. Unequal lengths answer false without reading
@@ -758,15 +758,15 @@ pub fn hs_server_complete(stage: int) -> bool {
 }
 
 // ---------------------------------------------------------------------
-// The FROZEN ws05-consumable seam — a completed handshake's negotiated
-// params + traffic secrets. ws05 hands these to sc20's record layer
+// The FROZEN wolf-wws seam — a completed handshake's negotiated
+// params + traffic secrets. wolf-wws hands these to `a3798b1`'s record layer
 // (`record.traffic_key`/`record.traffic_iv` per secret) to serve/consume
 // application data. See the module header.
 // ---------------------------------------------------------------------
 
-/// The negotiated result of a completed handshake (the ws05 seam): the
+/// The negotiated result of a completed handshake (the wolf-wws seam): the
 /// selected `cipher_suite`, the client/server handshake and application
-/// traffic secrets, and the exporter/resumption master secrets. sc20's
+/// traffic secrets, and the exporter/resumption master secrets. `a3798b1`'s
 /// `record.traffic_key(secret, key_len)` and `record.traffic_iv(secret)`
 /// turn each traffic secret into the AEAD key/iv the record layer seals
 /// and opens under.
@@ -781,12 +781,12 @@ pub struct HandshakeResult {
     resumption_master_secret: List[byte],
 }
 
-/// Build the frozen ws05 result (the constructor — a module-qualified
+/// Build the frozen wolf-wws result (the constructor — a module-qualified
 /// struct literal `handshake.HandshakeResult { }` does not parse across
 /// the module boundary, E0201, so the seam is a function exactly as
 /// `sha2.new256` is). Called once a handshake completes; `cipher_suite`
 /// is the negotiated suite, the six secrets are this module's schedule
-/// outputs. ws05 hands the result to sc20's record layer.
+/// outputs. wolf-wws hands the result to `a3798b1`'s record layer.
 /// ct: a value container; the secrets are carried, no branch on them.
 pub fn handshake_result(
     cipher_suite: int,

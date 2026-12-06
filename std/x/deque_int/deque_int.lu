@@ -3,7 +3,7 @@
 //! std.x.deque_int — the running prototype behind `std.deque`'s reviewed
 //! contract: a double-ended queue at ONE concrete element type, because
 //! `struct Deque[T]` does not parse until s16 delivers generic data
-//! types. Stability tier: x (nursery, D31 clock — this module graduates
+//! types. Stability tier: x (nursery, the nursery clock — this module graduates
 //! into `std.deque` with `int` replaced by `T`, or it is deleted, at the
 //! stdc01 closeout).
 //!
@@ -16,15 +16,15 @@
 //! What it deliberately does not do: reclaim the space in front of
 //! `head`. A pop_front advances the head; the storage before it is
 //! released the next time the queue is rebuilt (`push_front`, `pop_back`,
-//! `clear`), or wholesale when the region dies (D10). A generic version
+//! `clear`), or wholesale when the region dies. A generic version
 //! would want a compaction rule; that is a decision for the graduating
-//! sprint, recorded here rather than guessed.
+//! change, recorded here rather than guessed.
 //!
-//! Absence is spelled `none`, the convention's own spelling as of sc06
-//! (F-0003 is dead; "pending" was stale prose for six sprints). Every
+//! Absence is spelled `none`, the convention's own spelling as of `da3fe1b`
+//! (F-0003 is dead; "pending" was stale prose for six changes). Every
 //! length read goes through `count` because std.list's single-read rule
-//! required it when these bodies were written; that rule died at the sc11
-//! pin (s72's D40, F-0005 and F-0014 closed) and the shape is kept because
+//! required it when these bodies were written; that rule died at the `f1f7c5a`
+//! pin (wolf-lang `26fa98e`, F-0005 and F-0014 closed) and the shape is kept because
 //! it is correct, not because it is required.
 
 /// The queue: elements `items[head .. items.len]`, front first.

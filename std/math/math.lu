@@ -13,10 +13,10 @@
 //! for `+` first; reach for `checked_add` when a miss is not a bug.
 //!
 //! The row tags are `overflow` and `div_zero` (API-CONVENTIONS §2, the
-//! sc04 amendment); they are payload-free marks, so they are lowercase by
+//! `49ac20a` amendment); they are payload-free marks, so they are lowercase by
 //! that section's rule and lowercase in the source below: the CapCase
 //! interim every std module once rode died with F-0003 / F-0023 at the
-//! sc05 pins and was renamed away at sc06.
+//! `77bb253` pins and was renamed away at `da3fe1b`.
 //!
 //! **The two bounds are functions, not constants** (`int_max`,
 //! `int_min`). The contract asks for `INT_MIN`/`INT_MAX` constants and
