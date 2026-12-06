@@ -817,7 +817,7 @@ mod tests {
         // lupin 0.1.12 resolves `str_from_utf8` (F-0075 closed). `6550ed6`
         // re-armed it with the three char-surface examples (the wolf lanes
         // ran `[type.char]`'s char, lupin's char tier was lupin 0.1.15); `54764c1` emptied it
-        // again, because lupin 0.1.15 — the lupin 0.1.15 release — runs all three
+        // again, because lupin 0.1.15 — the release — runs all three
         // (re-measured at the bump). The test keeps BOTH halves: the list
         // is empty now, and the matcher it is read through still keys on
         // the CALL rather than on the module, so the next entry cannot

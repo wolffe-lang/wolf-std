@@ -25,7 +25,7 @@
 //! **The lupin lane DIVERGES**: 0.1.23 is dynamically typed and has no
 //! `byte`, so it runs this program where both compilers refuse it —
 //! `divergent(exit(…))`, F-0098's word for exactly this shape, retiring
-//! when lupin 0.1.25 ships a lupin carrying `[type.byte]`. See F-0108.
+//! when lupin 0.1.25 ships, carrying `[type.byte]`. See F-0108.
 
 use std.net
 

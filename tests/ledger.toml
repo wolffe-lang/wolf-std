@@ -635,7 +635,7 @@ native = "run"
 # ---- std.cmp ----
 
 [tests."cmp/static_floor.lu"]
-lupin = "run"  # `6550ed6` binary bump (lupin 0.1.14): the lupin 0.1.14 dispatch waves — trait defaults #32, prim impls #34
+lupin = "run"  # `6550ed6` binary bump (lupin 0.1.14): the dispatch waves — trait defaults #32, prim impls #34
 wolfc = "run"  # #28 pin bump (c9237c1): [type.trait.op] — operators dispatch
 native = "run"  # #40: `unsupported` -> `run` — std.cmp's Ordering impls are nested matches now (wolf-std#31 option 3), so the product-pattern decline (deep trees) @8506..8510 is gone
 
@@ -667,12 +667,12 @@ wolfc = "run"  # #28 pin bump (c9237c1): [type.trait.op] — operators dispatch
 native = "run"  # #40: `unsupported` -> `run` — std.cmp's Ordering impls are nested matches now (wolf-std#31 option 3), so the product-pattern decline (deep trees) @8506..8510 is gone
 
 [tests."cmp/ordering_methods_static.lu"]
-lupin = "run"  # `6550ed6` binary bump (lupin 0.1.14): the lupin 0.1.14 dispatch waves — trait defaults #32, prim impls #34
+lupin = "run"  # `6550ed6` binary bump (lupin 0.1.14): the dispatch waves — trait defaults #32, prim impls #34
 wolfc = "run"  # #33 pin bump (a7f517e): wolf-lang#336 — the operator trait is the one REACHABLE, so `==` on an imported `Ordering` dispatches
 native = "run"  # #40: `unsupported` -> `run` — std.cmp's Ordering impls are nested matches now (wolf-std#31 option 3), so the product-pattern decline (deep trees) @8506..8510 is gone
 
 [tests."cmp/clamp_bad_range_trap.lu"]
-lupin = "run"  # `6550ed6` binary bump (lupin 0.1.14): the lupin 0.1.14 dispatch waves — trait defaults #32, prim impls #34
+lupin = "run"  # `6550ed6` binary bump (lupin 0.1.14): the dispatch waves — trait defaults #32, prim impls #34
 wolfc = "run"  # #28 pin bump (c9237c1): [type.trait.op] — operators dispatch
 native = "run"  # #40: `unsupported` -> `run` — std.cmp's Ordering impls are nested matches now (wolf-std#31 option 3), so the product-pattern decline (deep trees) @8506..8510 is gone
 
@@ -3682,7 +3682,7 @@ wolfc = "run"  # #38 binary bump (wolf 0.2.14): F-0096 PAID at v0.2.13 (`s.get(0
 native = "run"  # #38 binary bump (wolf 0.2.14): F-0096 PAID, as above
 
 [tests."str/chars_builtin_agree.lu"]
-# `54764c1` binary bump (lupin 0.1.15, the lupin 0.1.15 scalar release): chars()
+# `54764c1` binary bump (lupin 0.1.15, the scalar release): chars()
 # exists on the interpreter now, so the two independent UTF-8 readings
 # — the builtin's and std's code_points — finally compare CROSS-MACHINE,
 # which is what this file was written for. Was `unsupported` at 0.1.14
@@ -3698,8 +3698,8 @@ native = "run"
 # written). lupin's char tier was lupin 0.1.15, running concurrently: `6550ed6`
 # spelled every char value in these files through `.chars()` so that
 # lane's refusal stayed the clean method `unsupported`, and the lupin
-# columns flipped below at `54764c1` — the release that carries lupin 0.1.15
-# (0.1.15), exactly as this comment promised.
+# columns flipped below at `54764c1` — the pin bump to lupin 0.1.15 —
+# exactly as this comment promised.
 
 [tests."strbuf/push_char.lu"]
 lupin = "run"  # `54764c1` binary bump (lupin 0.1.15/is26): char and {c} interpolation execute; was `unsupported` at 0.1.14
