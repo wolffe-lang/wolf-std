@@ -7,7 +7,7 @@
 //!
 //! `fs.read` decodes, so a fixed-size read of text raises `utf8` when
 //! the chunk boundary lands inside a code point — a real limit
-//! documented on that function since sc07 and, until s90, filed rather
+//! documented on that function since `1750278` and, until wolf-lang `17ba766`, filed rather
 //! than fixable. This file is the fix, measured: the same file read in
 //! two-byte chunks is a `utf8` MISS through `read` and comes back whole
 //! through `read_chunk`, because bytes have no boundaries to split.
@@ -26,8 +26,8 @@
 //! and then a lone continuation byte, so the text tier has a code point to
 //! split and a byte that begins no sequence. (That note is here rather
 //! than above the pushes because `wolf fmt` splits a dotted call at the
-//! dot when a `//` comment sits directly above it — F-0016, sixth sprint
-//! running — and fmt is law, D34.)
+//! dot when a `//` comment sits directly above it — F-0016, sixth change
+//! running — and fmt is law, the `wolf fmt` rule.)
 
 use std.fs
 
@@ -71,7 +71,7 @@ fn main() -> !int {
     fs.close(take f)?
 
     // `write_chunk`'s `invalid` row used to be witnessed here with a
-    // non-byte element. It RETIRES at sc35: the parameter is
+    // non-byte element. It RETIRES at `b0df3f3`: the parameter is
     // `List[byte]`, no typed caller can build the argument, and the tag
     // stays declared for the FFI caller it is still true of
     // (wolf-lang#231's posture, `std.fs`'s doc). The static witness is

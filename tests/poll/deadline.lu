@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.net, std.fs, std.process, std.signal, std.time, os.signal.wait.fds, os.net.wait, os.proc.pipe, err.row
 //!
-//! **sc82: the deadline, on each path.** On the sockets path, a quiet
+//! **#146: the deadline, on each path.** On the sockets path, a quiet
 //! listener: deadline 0 answers nothing at once, 128 quiet 25 ms waits
 //! each answer nothing no sooner than 25 ms on the monotonic clock, and
 //! -1 with a dial in the backlog answers the listener at once. A waiter

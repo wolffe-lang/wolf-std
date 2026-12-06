@@ -3,7 +3,7 @@
 //! conforms: std.mem.budget, mem.region.cap.1, mem.region.cap.2, mem.region.cap.3, conc.proc.exit
 //!
 //! The flagship: a region-budget breach reaches the caller as an
-//! ORDINARY ERROR ROW. This is D68's whole containment story
+//! ORDINARY ERROR ROW. This is the region whole containment story
 //! (`[mem.region.cap.3]`, `[conc.proc.exit]`'s `fault(kind)`) collapsed
 //! into one `else` arm — the shape lobo's per-request 503 consumes, and
 //! the reason this module exists at all.
@@ -37,7 +37,7 @@
 //!
 //! LANES: lupin and native. `wolf conform-run --checked` refuses this
 //! file — "structured concurrency in checked execution (C1 deferred)" —
-//! because D68's containment mechanism IS a proc and the checked
+//! because the region containment mechanism IS a proc and the checked
 //! executor defers the whole task layer. That refusal is the tier's,
 //! not this surface's: no spelling of a contained breach avoids it.
 

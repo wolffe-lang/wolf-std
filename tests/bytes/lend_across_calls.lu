@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: str.views, mem.str.view.lend, std.bytes
 //!
-//! **A byte view crosses a call now** (s89, wolf-lang#86), so every
+//! **A byte view crosses a call now** (wolf-lang `17cadba`, wolf-lang#86), so every
 //! `std.bytes` function can be handed `s.bytes()` directly instead of a
 //! list somebody allocated to pass it. This file calls all nine that
 //! way, on every lane, and pins the only half of the change this
@@ -12,7 +12,7 @@
 //! The other half — that eight of the nine emit no copy — is an IR
 //! property, pinned upstream in `wolf_wir`'s `lower_shapes` suite and in
 //! `wolf_mem`'s `byteview` tests, and no lane here can observe an
-//! allocation. §9's sc12 rule is that a claim about what an
+//! allocation. §9's `7175949` rule is that a claim about what an
 //! implementation COSTS is somebody else's test and you cite it rather
 //! than repeating it as your own; this header is that citation, and the
 //! assertions below are what this rig actually measured.

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, std.process, std.signal, os.term.pty, os.term.session, os.term.size.set, os.term.attr, os.proc.fork, os.proc.exec, os.signal.wait.fds, err.row
 //!
-//! **sc81: an ssh server's answer to a terminal request, natively, the
+//! **#143: an ssh server's answer to a terminal request, natively, the
 //! order `term.Pty` documents.** A pty is opened, named and sized, its
 //! echo and output processing turned off on the master; then `fork`.
 //!

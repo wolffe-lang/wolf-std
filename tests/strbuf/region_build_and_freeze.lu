@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.strbuf
 //!
-//! The region half of the sprint's acceptance: a builder is filled inside a
-//! `region` block (D10 — the ambient region is the default and no
+//! The region half of the change's acceptance: a builder is filled inside a
+//! `region` block (the zero-annotation rule — the ambient region is the default and no
 //! annotation appears anywhere), the region is frozen, and the built string
 //! stays READABLE across the boundary. `freeze` makes a graph deeply
 //! immutable, never unreachable; writing through a frozen path is E1012
@@ -11,8 +11,8 @@
 //! attempts one.
 //!
 //! `strbuf.in(r)` — the region-EXPLICIT constructor — is not exercised: it
-//! is one of the three functions this sprint could not ship (compiler-side
-//! placement plumbing, s37). This is the legal subset today.
+//! is one of the three functions this change could not ship (compiler-side
+//! placement plumbing, wolf-lang `01ab40c`). This is the legal subset today.
 
 use std.strbuf
 

@@ -3,7 +3,7 @@
 //! conforms: std.hex
 //!
 //! `decode(encode(b)) == b` over the adversarial fixture set — the
-//! doctrine the sprint contract states for every encoder. The fixtures
+//! doctrine the change contract states for every encoder. The fixtures
 //! are the ones that catch real bugs: the empty sequence, the boundary
 //! bytes 0 and 255, a byte whose high nibble is zero (the leading-zero
 //! case a naive `to_hex` drops), and a run of every value in 0..255.

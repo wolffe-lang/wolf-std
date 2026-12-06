@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.env, err.row, err.else
 //!
-//! argv and the variable listing — the reason this module exists (bs10:
-//! a project stops holding its input as data the moment `args()` works).
+//! argv and the variable listing — the reason this module exists (a
+//! project stops holding its input as data the moment `args()` works).
 //!
 //! **`args()` is empty on every lane under this rig, by design.**
 //! `conform-run` supplies no arguments: the checked machine's argv

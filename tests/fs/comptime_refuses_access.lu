@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.access
 //!
-//! **D33 for `fs.access` (sc72, wolf 0.2.35), held one level down at
+//! **The comptime refusal of `fs.access` (#96, wolf 0.2.35), held one level down at
 //! `fs_access`**: a compile may not ask the filesystem what this process
 //! may do, any more than read a file. The row is handled locally
 //! (F-0069).

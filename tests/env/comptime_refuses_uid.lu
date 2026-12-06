@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.env, comptime.sandbox, comptime.sandbox.env, os.proc.ids
 //!
-//! **D33 for `env.uid` (s236, ruling #78), held one level down at
+//! **The comptime refusal of `env.uid` (wolf-interp#244), held one level down at
 //! `os_uid`**: who this process runs as is process context (`env`, R6),
 //! and at comptime "this process" is the compiler. The row is handled
 //! locally (F-0069); the pure entry helper runs at run time to keep the

@@ -2,16 +2,16 @@
 //! phase: run
 //! conforms: std.signal, os.signal.set, os.signal.disp, os.signal.poll, err.row
 //!
-//! **s219: `std.signal`'s rows that change nothing, on every host.** The
+//! **wolf-interp#217: `std.signal`'s rows that change nothing, on every host.** The
 //! first nine meanings are distinct bits (their sum is 511); a poll of an
 //! empty set is `io` and of a meaning never listened for is 0; `ignore`
 //! of an empty set and `reset` of a bit outside the meanings are `io`
 //! before anything changes. Ctrl-C itself is witnessed through a
 //! pseudo-terminal in wolf-lang's `ctrl_c_lanes.rs`: this rig has none.
 //!
-//! **The outside bit is 2^62, and it was 512 until sc60.** 512 was the
-//! lowest bit no release published when s219 wrote this row; wolf 0.2.29
-//! (s232) made it `USER`, so `reset(512)` became a reset of `SIGUSR1` and
+//! **The outside bit is 2^62, and it was 512 until #64.** 512 was the
+//! lowest bit no release published when wolf-interp#217 wrote this row; wolf 0.2.29
+//! (wolf-interp#238) made it `USER`, so `reset(512)` became a reset of `SIGUSR1` and
 //! this row went red in the release's own archive. `[os.signal.set]` at
 //! 0.2.29 publishes bits 0..27 (twenty listenable, eight send-only), and
 //! `[os.signal.set.stable]` gives a new meaning the LOWEST unpublished

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, os.signal.host, os.signal.text, os.signal.number, err.row
 //!
-//! **sc64: this host's signal numbers and words** (ruling #79 R4, R5).
+//! **#71: this host's signal numbers and words** (R5).
 //! `last()` is the C library's last signal, 64 on linux (glibc and musl)
 //! and 31 on macOS; `realtime()` is (34, 64) under glibc, (35, 64) under
 //! musl, (0, 0) on macOS, and ends at `last()` where it is not empty.

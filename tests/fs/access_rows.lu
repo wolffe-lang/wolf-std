@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.access, os.fs.mode, os.fs.symlink, err.row
 //!
-//! **sc72: `fs.access`** (wolf 0.2.35's s254, wolf-lang#820,
+//! **#96: `fs.access`** (wolf 0.2.35's wolf-lang#848, wolf-lang#820,
 //! `[os.fs.access]`). The two shape rows (`mode` 8, -1) are `invalid`
 //! before the host, on every host. Then a file this row wrote: it exists,
 //! reads, writes, reads and writes, and does NOT execute (`denied`: no
@@ -16,7 +16,7 @@
 //! **windows** answers `unsupported` by name after the mode's check (its
 //! permission is an access-control list): the row prints its host lines
 //! for that reason. **lupin** resolves `fs_access` from 0.1.59
-//! (wolf-interp#278), and the row runs there (sc81, lupin 0.1.61).
+//! (wolf-interp#278), and the row runs there (#143, lupin 0.1.61).
 
 use std.fs
 

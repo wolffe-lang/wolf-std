@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.net, std.process, std.signal, std.fs, os.signal.raise, os.proc.pipe, err.row
 //!
-//! sc83: a pending meaning accompanies a ready pipe AND a ready socket.
+//! #150: a pending meaning accompanies a ready pipe AND a ready socket.
 //! Then a real child's end wakes a quiet socket wait. Signals are only
 //! this program's raise and its own child's end. lupin refuses
 //! os_signal_listen by name; Windows reports its child-listen refusal.

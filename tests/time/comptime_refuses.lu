@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.time, comptime.sandbox, comptime.sandbox.clock
 //!
-//! **D33, held as a rejection: no clock at compile time.** The capability
+//! **the comptime sandbox, held as a rejection: no clock at compile time.** The capability
 //! `std.time` carries (`Clock`, per I13) is refused categorically in the
 //! comptime sandbox, and the sandbox table's reason is X12's: *two
 //! identical builds must not observe different times*. Of the eight

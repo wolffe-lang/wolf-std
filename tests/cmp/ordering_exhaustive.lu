@@ -5,7 +5,7 @@
 //! The exhaustive-match acceptance test on std's first enum: the
 //! `_`-free match below is PROVED total by wolfc's E0801 usefulness
 //! engine (drop an arm and the missing variant is named as a concrete
-//! witness — verified at the sc01 workbench; the negative twin is not
+//! witness — verified at the `39b2b37` workbench; the negative twin is not
 //! shippable because lupin runs non-exhaustive matches obliviously,
 //! divergence F-0007). All three arms yield the same value BY DESIGN:
 //! lupin's bare-ident patterns bind instead of dispatching (first arm

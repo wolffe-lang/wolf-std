@@ -7,7 +7,7 @@
 //! asserted per case: the PRK out of `hkdf256_extract` and the OKM out
 //! of `hkdf256_expand`, plus the one-call `hkdf256` against the same
 //! OKM. Cases A.4-A.7 are omitted by name: they are HMAC-SHA-1 vectors
-//! and SHA-1 is outside D53's ladder (the RFC has no SHA-384/512
+//! and SHA-1 is outside the crypto ladder (the RFC has no SHA-384/512
 //! vectors; those digests' HKDF is gated on the Wycheproof files beside
 //! this one). A.3 is the zero-length salt AND zero-length info case —
 //! the RFC's "salt not provided" reading, which this module's empty

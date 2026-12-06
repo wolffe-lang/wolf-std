@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.lock
 //!
-//! **D33 for `fs.lock` (sc72, wolf 0.2.35), held one level down at
+//! **The comptime refusal of `fs.lock` (#96, wolf 0.2.35), held one level down at
 //! `fs_lock`**: a lock is a host file's state, `fs`. The row is handled
 //! locally (F-0069).
 

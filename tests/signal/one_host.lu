@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, std.env, os.signal.disp.one, os.signal.ignored, os.signal.host, os.signal.send, err.row
 //!
-//! **sc66: one meaning's disposition on this host** (ruling #88 R1).
+//! **#78: one meaning's disposition on this host** .
 //! `user()`, a listenable meaning, by its bit and then by its host number
 //! (`host(number(user()))`): `ignore_one` makes it ignored and `reset_one`
 //! the default again, which `signal.ignored()` reads back (a listenable
@@ -19,7 +19,7 @@
 //! **windows** has no dispositions: the first call answers `unsupported`
 //! and the row prints its lines for that reason. **lupin** 0.1.55
 //! refuses the first well-formed call by name (it has no `sigaction`;
-//! is77, wolf-interp#261; 0.1.54 did not resolve it), except on windows,
+//! wolf-interp#264, wolf-interp#261; 0.1.54 did not resolve it), except on windows,
 //! where the host's `unsupported` comes first and the row runs.
 
 use std.env

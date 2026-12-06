@@ -2,9 +2,9 @@
 //! phase: typecheck
 //! conforms: std.signal, comptime.sandbox, comptime.sandbox.exec
 //!
-//! **D33 for `signal.ignore_one` and `reset_one` (sc66), held one level
+//! **The comptime refusal of `signal.ignore_one` and `reset_one` (#78), held one level
 //! down at `os_signal_ignore_one`**: a disposition is process control
-//! (`exec`, with the set calls, ruling #88 R1), and a compile may not
+//! (`exec`, with the set calls), and a compile may not
 //! change what a signal does to the machine that compiles it. The row is
 //! handled locally (F-0069); the pure `host` runs at run time to keep
 //! the import used.

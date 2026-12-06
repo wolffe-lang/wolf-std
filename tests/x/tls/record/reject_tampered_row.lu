@@ -3,12 +3,12 @@
 //! conforms: std.x.tls.record, err.row, err.propagate, err.else
 //!
 //! THE TAMPERED-RECORD WITNESS (the record layer's reject discipline,
-//! §5.2 + sc17's verify-before-expose): a real TLS 1.3 record (RFC
+//! §5.2 + `9f8f042`'s verify-before-expose): a real TLS 1.3 record (RFC
 //! 8448's server EncryptedExtensions, sealed under a ChaCha20-Poly1305
 //! key derived from the trace's server-handshake-traffic secret) with
 //! ONE bit of the last tag byte flipped (`38` -> `39`). `open` must
 //! answer the `tag` row with ZERO plaintext escaping. Two halves, the
-//! sc07 row-test shape: an `else` proves the miss path is taken and the
+//! `1750278` row-test shape: an `else` proves the miss path is taken and the
 //! fallback the caller sees is EMPTY (open verifies the tag before any
 //! decryption — no plaintext is ever computed on the reject path), and a
 //! final `?` rides the tag out of `main` (`error: tag`, exit 1). The

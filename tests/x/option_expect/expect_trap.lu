@@ -4,7 +4,7 @@
 //!
 //! `option_expect.expect` — the hit passes through silently, then the
 //! miss prints its one line and traps `assert`. Its own entry file,
-//! because a trap ends the process (D30): the rig is the catch mechanism
+//! because a trap ends the process: the rig is the catch mechanism
 //! and a grouped file would hide every assertion after the first trap.
 //!
 //! lupin-only, and the ledger says why: the helper's diverging handler is

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.rsa
 //!
-//! sc79: the verifiers' early refusals, each answered false before any
+//! #132: the verifiers' early refusals, each answered false before any
 //! modular exponentiation (RFC 8017 §8.2.2 step 1 and §8.1.2 step 1: a
 //! signature that is not k octets; §5.2.2 step 1: a representative at
 //! least n). THREE-LANE for that reason. The key is the vendored

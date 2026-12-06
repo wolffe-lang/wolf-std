@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.process, comptime.sandbox, comptime.sandbox.env
 //!
-//! **D33 for `process.own_session` (sc81), held one level down at
+//! **The comptime refusal of `process.own_session` (#143), held one level down at
 //! `os_sid`**: the session id is this process's context (`env`, with
 //! `os_pgid`), and a compile reads none of the compiler's. The row is
 //! handled locally (F-0069); the pure `status_from` runs at run time to

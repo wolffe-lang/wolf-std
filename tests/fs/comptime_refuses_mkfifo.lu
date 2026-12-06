@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.mkfifo
 //!
-//! **D33 for `fs.mkfifo` (sc72, wolf 0.2.35), held one level down at
+//! **The comptime refusal of `fs.mkfifo` (#96, wolf 0.2.35), held one level down at
 //! `fs_mkfifo`**: making a fifo writes the filesystem, `fs`. The row is
 //! handled locally (F-0069).
 

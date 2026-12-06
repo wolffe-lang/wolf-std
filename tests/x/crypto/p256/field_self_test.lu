@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.p256, arith.checked
 //!
-//! THE FIELD-FIRST WITNESS (the sprint's discipline): the P-256 field's
+//! THE FIELD-FIRST WITNESS (the change's discipline): the P-256 field's
 //! algebraic identities and the cheap curve laws, proven ALONE before
 //! any ECDSA path observes them — additive inverse, multiply
 //! commutativity/associativity, distributivity, squaring, the Fermat

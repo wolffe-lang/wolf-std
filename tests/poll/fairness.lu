@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.term, std.fs, std.process, std.signal, os.signal.wait.fds, os.term.pty, os.proc.pipe, err.row
 //!
-//! **sc82: a flooding descriptor starves nothing.** The waiter holds a
+//! **#146: a flooding descriptor starves nothing.** The waiter holds a
 //! pipe at key 0, kept readable for the whole row (4096 bytes in it, one
 //! read a turn), and a pseudo-terminal master at key 1. Ten turns, each a
 //! wait with no deadline: at the fourth turn a byte is written to the

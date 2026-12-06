@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, generics.mono
 //!
-//! sc50's `sorted`, `[type.comb.set]`'s no-relation sort: `T`'s own
+//! #43's `sorted`, `[type.comb.set]`'s no-relation sort: `T`'s own
 //! order, the operand untouched, ties kept, the empty and one-element
 //! lists, and a second element type. The checked machine declines the
 //! module's one `T: cmp.Ord` body (wolf-lang#402), so this row is

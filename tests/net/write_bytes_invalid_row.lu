@@ -2,13 +2,13 @@
 //! phase: typecheck
 //! conforms: std.net, type.byte
 //!
-//! **THE ROW IS DECLARED AND UNREACHABLE FROM TYPED CODE (sc35), AND
+//! **THE ROW IS DECLARED AND UNREACHABLE FROM TYPED CODE (`b0df3f3`), AND
 //! THIS FILE IS THE WITNESS THAT SAYS SO.** It used to pin the `invalid`
 //! row being RAISED: the byte currency was `List[int]` (§11's recorded
 //! interim), so a caller could spell an element that is not a byte and
 //! the builtin tier answered `invalid` rather than writing something the
-//! caller did not mean. s136 (wolf-lang#231) moved the eight byte
-//! builtins to `List[byte]` and sc35 renamed std's byte tier onto them,
+//! caller did not mean. wolf-lang#236 (wolf-lang#231) moved the eight byte
+//! builtins to `List[byte]` and `b0df3f3` renamed std's byte tier onto them,
 //! so **a `List[byte]` cannot hold 300 or -1** and this program is
 //! REFUSED at `typecheck` with **E0401** — one phase earlier and with
 //! the fix in the diagnostic's own words.
@@ -25,7 +25,7 @@
 //! **The lupin lane DIVERGES**: 0.1.23 is dynamically typed and has no
 //! `byte`, so it runs this program where both compilers refuse it —
 //! `divergent(exit(…))`, F-0098's word for exactly this shape, retiring
-//! when is36 ships a lupin carrying `[type.byte]`. See F-0108.
+//! when lupin 0.1.25 ships a lupin carrying `[type.byte]`. See F-0108.
 
 use std.net
 

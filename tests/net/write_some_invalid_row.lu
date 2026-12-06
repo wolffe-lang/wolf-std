@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.net, type.byte
 //!
-//! sc83: invalid is retained for the builtin's wrong-width FFI caller,
+//! #150: invalid is retained for the builtin's wrong-width FFI caller,
 //! but typed List[byte] cannot hold 256. No socket send is reached.
 
 use std.net

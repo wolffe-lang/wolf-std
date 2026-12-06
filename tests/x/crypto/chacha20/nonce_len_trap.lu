@@ -8,7 +8,7 @@
 //! also the named holder of the NINE Wycheproof `InvalidNonceSize`
 //! vectors omitted from the generated tables (nonce lengths 0, 8, 11,
 //! 13, 14, 16, 20, 24 and 32 bytes — one comparison refuses them all;
-//! `vendor/vectors/README.md` names the omission, the sc16
+//! `vendor/vectors/README.md` names the omission, the `1d7f630`
 //! SizeTooLarge precedent). The guard runs before any keystream
 //! arithmetic, so every lane reaches the trap.
 

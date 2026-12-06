@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, os.term.size, err.row
 //!
-//! **sc62: `term.size`'s rows, where the rig has no terminal.** A
+//! **#67: `term.size`'s rows, where the rig has no terminal.** A
 //! regular file is not a terminal and a closed handle names nothing:
 //! both are `io` on the unix hosts and `unsupported` on windows, as for
 //! every `[os.term]` call, and neither traps. The row prints which

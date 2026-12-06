@@ -3,12 +3,12 @@
 //! conforms: str.slice, std.str
 //!
 //! `^n` end-relative indexing — F-0018's LAST living clause, re-measured
-//! HEALED at the sc24 pins (lupin 0.1.14, wolf @ a900b8c). For twelve
-//! sprints `s[..^1]` resolved in neither implementation and std.str's
+//! HEALED at the `6550ed6` pins (lupin 0.1.14, wolf @ a900b8c). For twelve
+//! changes `s[..^1]` resolved in neither implementation and std.str's
 //! header documented the redirect as aspirational; at these binaries every
 //! from-end form the grammar names (`[gram.expr]` note: s[^1], s[^13..],
 //! s[..^1]) slices on all three lanes, byte-counted from the end exactly
-//! as D25's forward offsets are byte-counted from the start.
+//! as the byte-offset rule's forward offsets are byte-counted from the start.
 //!
 //! What this file pins: the from-end offset is BYTES, not code points —
 //! `"héllo"[^5..^1]` starts inside nothing only because 5 bytes back IS

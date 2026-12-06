@@ -9,11 +9,11 @@
 //! anchors (1<2 => Less, 2>1 => Greater, 4.5==4.5 => Equal). Covers
 //! the IEEE totalOrder decisions: NaN above +inf, all NaNs equal,
 //! -0.0 strictly below +0.0, and NaN != NaN never leaking through.
-//! **At the sc46 pins both compiler rungs read this file for the first
-//! time.** It was `fail(E0301)` on wolfc and native since sc44 — `==` on
+//! **At the #33 pins both compiler rungs read this file for the first
+//! time.** It was `fail(E0301)` on wolfc and native since #28 — `==` on
 //! an imported `Ordering` needed a BARE `Eq` in scope, which no importer
 //! can have (wolf-lang#336) — so nothing had ever type-checked it, and
-//! the first reading found a W0402 this file had carried since sc01:
+//! the first reading found a W0402 this file had carried since `39b2b37`:
 //! `0.0 - inf` is not negation (`0.0 - (-0.0)` is `+0.0`, so the idiom
 //! erases the sign of a negative zero), and a file whose subject is
 //! signed-zero ordering is the last place that idiom belongs. Written

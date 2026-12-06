@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.scrypt, conf.trap.set
 //!
-//! sc80: the Salsa20/8 Core takes exactly one 64-octet block (RFC 7914
+//! #138: the Salsa20/8 Core takes exactly one 64-octet block (RFC 7914
 //! §3). A block of another length is the caller's contract broken, not
 //! data, so it traps `assert` (API-CONVENTIONS §2) before any word is
 //! read.

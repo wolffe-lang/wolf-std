@@ -15,7 +15,7 @@
 //! local.
 //!
 //! The handler DISCRIMINATES now: F-0052's checked-tier first-arm bug is
-//! long closed (s70/s71, as std.io's header records), and this file's
+//! long closed (wolf-lang `feb29b8` and wolf-lang `3d5cee6`, as std.io's header records), and this file's
 //! wildcard outlived the reason for it until the dd6d13c re-read —
 //! re-measured with the io arm FIRST, a refused dial still lands the
 //! refused arm, so the arm below proves the tag's identity in-band and

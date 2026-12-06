@@ -6,12 +6,12 @@
 //! builtin and are the only part of this module a comptime program could
 //! ever use.
 //!
-//! Three lanes as of the sc15 pin, and the third is the same lazy body
+//! Three lanes as of the `e2c5719` pin, and the third is the same lazy body
 //! resolution that gives `std.net` and `std.fs` an extra column: lupin
 //! never reaches the `json_*` names it does not have, so a program that
 //! builds paths and queries nothing runs there — where its siblings'
-//! lupin columns stay dark until is18's reading ships. The native rung
-//! joined at s107 with the rest of the module. That asymmetry inside
+//! lupin columns stay dark until lupin 0.1.14's reading ships. The native rung
+//! joined at wolf-lang `3f4a007` with the rest of the module. That asymmetry inside
 //! one module is why the ledger records lanes per TEST.
 //!
 //! The last two assertions are the dotted-path language's ceiling, held

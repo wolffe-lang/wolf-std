@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.process, comptime.sandbox, comptime.sandbox.exec, os.proc.core
 //!
-//! **D33 for `process.core_off` (sc72, wolf 0.2.35), held one level down
+//! **The comptime refusal of `process.core_off` (#96, wolf 0.2.35), held one level down
 //! at `os_core_off`**: making a process undumpable is `exec`, with
 //! `os_exit_signal`. The row is handled locally (F-0069).
 

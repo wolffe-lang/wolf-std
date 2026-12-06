@@ -1,7 +1,7 @@
 //! check: run(exit=0)
 //! phase: run
 //! conforms: std.time, std.env, err.row, err.propagate
-//! Named files honor TZDIR, colon paths do not. TZ empty is UTC; unresolved TZ reports zone (R-sc74-1 A).
+//! Named files honor TZDIR, colon paths do not. TZ empty is UTC; unresolved TZ reports zone .
 
 use std.time
 

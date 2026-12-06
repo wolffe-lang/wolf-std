@@ -2,8 +2,8 @@
 //! phase: typecheck
 //! conforms: std.env, comptime.sandbox, comptime.sandbox.env
 //!
-//! **D33 for `env.pid` (sc60), held one level down at `os_pid`**: this
-//! process's id is process context (`env`, ruling #70 R8), and at
+//! **The comptime refusal of `env.pid` (#64), held one level down at `os_pid`**: this
+//! process's id is process context (`env`), and at
 //! comptime "this process" is the compiler. `os_pid` has no row to
 //! handle; the pure entry helper runs at run time to keep the import
 //! used.

@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.net, err.row, err.propagate
 //!
-//! An `accept` with no peer coming RETURNS now (sc29): arm
+//! An `accept` with no peer coming RETURNS now (`578f5b9`): arm
 //! `set_listener_deadline` and the hazard the module header documented
-//! from sc08 on — a blocking accept nothing can rescue — resolves as
+//! from `6338fec` on — a blocking accept nothing can rescue — resolves as
 //! the `timeout` row inside the budget. The tag rides out of `main` so
 //! the toolchain names it (the strongest witness, §13).
 //!

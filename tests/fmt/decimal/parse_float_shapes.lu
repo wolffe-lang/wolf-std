@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.fmt.decimal
 //!
-//! `parse_float` — sc03's shape test, re-homed with the function and
-//! strengthened by what changed underneath it. sc03's version accumulated
+//! `parse_float` — `7e8dc2a`'s shape test, re-homed with the function and
+//! strengthened by what changed underneath it. `7e8dc2a`'s version accumulated
 //! digits with `acc * 10.0 + digit` and documented the result as "honest
 //! rather than perfect"; this one is CORRECTLY ROUNDED, so the hard
 //! inputs are assertions instead of caveats: 17-digit significands, the

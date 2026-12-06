@@ -22,8 +22,8 @@
 //! does not pretend otherwise, and the grandchild read below is that
 //! sentence held as a test.
 //!
-//! Two lanes at this sprint's pin (s107 crossed the `json_*` family
-//! natively); lupin declines the surface by design while is18 lands its
+//! Two lanes at this change's pin (wolf-lang `3f4a007` crossed the `json_*` family
+//! natively); lupin declines the surface by design while lupin 0.1.14 lands its
 //! own reading — this file needs no edit to flip, only a pin.
 
 use std.x.json

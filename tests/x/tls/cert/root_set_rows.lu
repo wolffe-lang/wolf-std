@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.tls.cert
 //!
-//! sc79's path building against a ROOT SET: the store is concatenated
+//! #132's path building against a ROOT SET: the store is concatenated
 //! DER (an Ed25519, two RSA, a P-384, a P-521 and an Ed448 root), and
 //! each chain finds its own root. The cross-sign rows: `rsa_int_x`
 //! carries `rsa_int`'s subject and key under another root, so with only

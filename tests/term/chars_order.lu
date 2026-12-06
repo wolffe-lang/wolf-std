@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, os.term.chars
 //!
-//! **sc62: `term.chars_from` reads `[os.term.chars]`'s order**: erase,
+//! **#67: `term.chars_from` reads `[os.term.chars]`'s order**: erase,
 //! kill, interrupt, quit, suspend, end of file, word erase, literal
 //! next, start, stop, reprint, discard. Twelve entries land in the
 //! twelve fields in that order; an entry the list does not reach is

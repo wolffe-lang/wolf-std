@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.signal, std.process, std.fs, std.time, os.signal.wait.fds, os.signal.raise, os.proc.pipe, err.row
 //!
-//! **sc82: a meaning delivered during a wait.** The row listens for
+//! **#146: a meaning delivered during a wait.** The row listens for
 //! `child()` and `user()`, starts `/bin/sh -c 'sleep 0.3'`, and waits on a
 //! quiet pipe's read end with `child()` and a 10 s deadline: the child's
 //! end wakes the wait with `child()` and no entry, no sooner than 200 ms

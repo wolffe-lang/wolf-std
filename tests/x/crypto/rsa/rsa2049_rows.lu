@@ -2,13 +2,13 @@
 //! phase: run
 //! conforms: std.x.crypto.rsa
 //!
-//! sc79: a 2049-bit modulus, where RSASSA-PSS's encoded message is one
+//! #132: a 2049-bit modulus, where RSASSA-PSS's encoded message is one
 //! octet shorter than the modulus (RFC 8017 §8.1.2 step 2c: emBits =
 //! modBits − 1 = 2048, so emLen = k − 1 and RSAVP1's leading octet must
 //! be zero). No Wycheproof file carries this shape. The key and both
 //! signatures are the pinned OpenSSL binary's
 //! (`vendor/vectors/pki/sc79/rsa2049*`), over the 16 bytes
-//! `sc79 row message`. Each row prints `FAIL <name>` when its verdict is
+//! `#132 row message`. Each row prints `FAIL <name>` when its verdict is
 //! wrong and the program then exits 1.
 
 use std.hex

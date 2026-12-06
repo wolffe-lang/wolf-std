@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.fs, os.fs.open, os.fs.create.mode, err.row
 //!
-//! **sc69: the exclusive create** (`[os.fs.open]`'s mode 4; ruling #97
-//! R3: the toolchain's spelling is the mode, std's is `create_new`). A
+//! **#86: the exclusive create** (`[os.fs.open]`'s mode 4;
+//! the toolchain's spelling is the mode, std's is `create_new`). A
 //! fresh name is made and written; the same name again is `exists` and
 //! its bytes are untouched; a missing parent is `not_found`; the handle
 //! reads what it wrote after a seek back (open for reading and writing).
@@ -15,7 +15,7 @@
 //! **windows** has no permission bits: `create_new_with_mode` answers
 //! `unsupported` by name there and makes nothing, and the row prints its
 //! last four lines for that reason (the first four are every host's).
-//! lupin serves open mode 4 and `fs_open_perm` (s248 measured both on
+//! lupin serves open mode 4 and `fs_open_perm` (wolf-lang#804 measured both on
 //! lupin 0.1.54), so this row is three-lane.
 
 use std.fs

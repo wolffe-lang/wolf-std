@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.signal, os.signal.disp.one, err.row
 //!
-//! **sc66: the two fault meanings the runtime owns, ignored and reset**
-//! (ruling #88 R1). `segment_fault()` and `bus_error()` are the stack
+//! **#78: the two fault meanings the runtime owns, ignored and reset**
+//! . `segment_fault()` and `bus_error()` are the stack
 //! guard's: `ignore_one` leaves its handler installed and makes a SENT
 //! one do nothing, `reset_one` gives a sent one the host's default again,
 //! and a real fault stays the runtime's under either. The row sends
@@ -15,7 +15,7 @@
 //! `wolf` process's own guard's): `unsupported`. **windows** has no
 //! dispositions: the first call answers `unsupported` and the row prints
 //! its lines for that reason. **lupin** 0.1.55 refuses the first
-//! well-formed call by name (it has no `sigaction`; is77,
+//! well-formed call by name (it has no `sigaction`; wolf-interp#264,
 //! wolf-interp#261; 0.1.54 did not resolve it), except on windows, where
 //! the host's `unsupported` comes first and the row runs.
 

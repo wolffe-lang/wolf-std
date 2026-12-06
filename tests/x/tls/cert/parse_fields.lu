@@ -5,7 +5,7 @@
 //! RFC 5280 §4.1 field extraction, pinned against the authored test
 //! PKI (vendor/vectors/pki, authored by a from-scratch RFC 8032 +
 //! X.690 reference, cross-checked by openssl 3.6.3 — provenance in its
-//! README). Every field the ws05 seam reads is asserted exactly: the
+//! README). Every field the wolf-wws seam reads is asserted exactly: the
 //! leaf's version/serial/algorithm/DN CNs (PrintableString subject,
 //! UTF8String issuer)/UTCTime validity (compact yyyymmddhhmmss)/Ed25519
 //! SPKI/basicConstraints CA:FALSE/keyUsage digitalSignature/SAN

@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.signal, std.fs, std.process, os.signal.wait.write, os.signal.wait.fds, os.fs.nonblock, os.proc.pipe, err.row
 //!
-//! **sc72: `signal.WAIT_WRITE`, the clipboard's loop** (wolf 0.2.35's
-//! s254, wolf-lang#818, `[os.signal.wait.write]`, `[os.fs.nonblock]`). A
+//! **#96: `signal.WAIT_WRITE`, the clipboard's loop** (wolf 0.2.35's
+//! wolf-lang#848, wolf-lang#818, `[os.signal.wait.write]`, `[os.fs.nonblock]`). A
 //! pipe's write end, waited on with `WAIT_WRITE`, has room (`Wake {0, 0}`).
 //! Made non-blocking, `write_some` of 4096-byte lists takes bytes until it
 //! answers `busy` (the pipe is full: 65536 bytes on linux, the host's

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: conf.trap.set, str.slice
 //!
-//! D25's checked slicing, half one: an offset past the end traps `bounds`,
+//! the byte-offset rule's checked slicing, half one: an offset past the end traps `bounds`,
 //! deterministically, in every profile. No import — the surface under test
 //! is the language's, and an unused import is E0305 in both
 //! implementations. std.str's header documents this as the trap every

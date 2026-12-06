@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.term, std.signal
 //!
-//! **sc62b (ruling #82): `term.wait_input` is gone.** The wait on a
+//! **#69: `term.wait_input` is gone.** The wait on a
 //! descriptor and a signal set moved to `signal.wait_fd`, the signal
 //! family's (any descriptor serves, not only a terminal). A program that
 //! still names the old spelling does not resolve: E0301 on the compiler,

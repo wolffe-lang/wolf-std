@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.lock, err.row
 //!
-//! **sc72: `fs.lock` and `fs.unlock`** (wolf 0.2.35's s254, wolf-lang#820,
+//! **#96: `fs.lock` and `fs.unlock`** (wolf 0.2.35's wolf-lang#848, wolf-lang#820,
 //! `[os.fs.lock]`). Three opens of one file, `a`, `b` and `c`, in this one
 //! process — the lock belongs to the OPEN FILE (`flock(2)`'s rule), so
 //! they conflict with each other. `a` exclusive; `b` shared and exclusive

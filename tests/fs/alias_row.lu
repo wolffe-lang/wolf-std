@@ -3,8 +3,8 @@
 //! conforms: std.fs, type.err.alias, type.err.alias.transparent, type.err.alias.diag, err.row, err.propagate, err.else
 //!
 //! **The io tier's alias, witnessed against std.fs's own row and not
-//! yet written into it.** `[type.err.alias]` (s158, wolf-lang#36 — the
-//! filing sc06 measured the case for as F-0041) makes `error IoErrors =
+//! yet written into it.** `[type.err.alias]` (wolf-lang#357, wolf-lang#36 — the
+//! filing `da3fe1b` measured the case for as F-0041) makes `error IoErrors =
 //! {not_found, denied, io}` a SPELLING of the row fifteen `std.fs`
 //! signatures carry, the same type in both directions with no
 //! conversion. Both directions are what this file pins: a function
@@ -18,15 +18,15 @@
 //! honest `not_found` for a path under a directory that does not exist.
 //!
 //! **The alias now lives in `std/fs/fs.lu`, and this row witnesses it
-//! from outside (sc51).** At the 0.2.14 / lupin 0.1.36 pin the alias
+//! from outside (#45).** At the 0.2.14 / lupin 0.1.36 pin the alias
 //! could not be written into the module: lupin conformed to `a7f517e`
 //! (v0.2.12), refused `error IoErrors = {…}` at PARSE, and a parse
 //! refusal is not lazy — one `error` line in `std/fs/fs.lu` turned every
 //! lupin importer of the module red, `fs/path_helpers.lu` included, a row
-//! that never names the alias. So sc48 witnessed the clause here with a
+//! that never names the alias. So #38 witnessed the clause here with a
 //! LOCAL declaration, at the cost of one row instead of eighteen.
 //!
-//! Re-measured at lupin 0.1.37 (sc51): the parse refusal is GONE. With the
+//! Re-measured at lupin 0.1.37 (#45): the parse refusal is GONE. With the
 //! alias inside the module, all nineteen lupin importers of `std.fs` reach
 //! RESOLVE and decline for the ordinary reason (no `fs_*` builtins on that
 //! declaration is KEPT, and here is why, measured: naming the module's

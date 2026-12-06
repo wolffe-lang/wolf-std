@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, os.proc.ids.set, err.row
 //!
-//! **s236: `process.set_ids` — the shape rows, and nothing else.** No
+//! **wolf-interp#244: `process.set_ids` — the shape rows, and nothing else.** No
 //! test may change who it runs as on a host, so this one asks only for
 //! what is refused before the host is asked: a user id of -1 (there is
 //! no "leave" word here), a group id one past the largest id, and a

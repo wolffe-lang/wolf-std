@@ -2,12 +2,12 @@
 //! phase: run
 //! conforms: std.signal, os.signal.text, os.signal.platform, err.row
 //!
-//! **sc66 (wolf-std#76): the words of 0 at wolf 0.2.33, the host's and
-//! nothing else.** From wolf 0.2.33 (s246, wolf-lang#787) 0 is signal 0
+//! **#78 (wolf-std#76): the words of 0 at wolf 0.2.33, the host's and
+//! nothing else.** From wolf 0.2.33 (wolf-lang#789, wolf-lang#787) 0 is signal 0
 //! and `text(0)` answers the host's words: glibc's `Unknown signal 0`
 //! (where `text(kill())` is "Killed"), macOS's `Unknown signal: 0`
 //! (where it is "Killed: 9"), and `unsupported` on windows (where
-//! `text(kill())` is `unsupported` too). sc65 let `signal/group_rows.lu`
+//! `text(kill())` is `unsupported` too). #75 let `signal/group_rows.lu`
 //! also take `invalid`, 0.2.32's answer, while this repository was pinned
 //! there; at the 0.2.33 pin the compiled tiers' `invalid` alternative is
 //! retired and the line lives here, so that a compiler that went back to
@@ -15,10 +15,10 @@
 //!
 //! **lupin** 0.1.54 answered `invalid` (wolf-interp#262) and the row
 //! printed `text_zero=false` there (`divergent(stdout)`); lupin 0.1.55
-//! (is77) passes 0's shape and refuses it by name, as every well-formed
+//! (wolf-interp#264) passes 0's shape and refuses it by name, as every well-formed
 //! `text` ("std has no `strsignal`"), so the row is `unsupported` on
 //! linux and macOS and runs on windows, where the host's `unsupported`
-//! comes first (sc68's flip). musl's words are unmeasured: no release
+//! comes first (#83's flip). musl's words are unmeasured: no release
 //! archive targets musl, so a musl host prints `false` until they are.
 
 use std.signal

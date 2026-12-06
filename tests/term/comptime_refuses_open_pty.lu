@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.term, comptime.sandbox, comptime.sandbox.exec
 //!
-//! **D33 for `term.open_pty` (sc81), held one level down at
+//! **The comptime refusal of `term.open_pty` (#143), held one level down at
 //! `os_term_open_pty`**: a pty is made to run a program on (`exec`, with
 //! `os_pipe`), and a compile may not make one on the machine that
 //! compiles it. The row is handled locally (F-0069); the pure `pack` runs

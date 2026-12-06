@@ -4,36 +4,36 @@
 //!
 //! The scalar tier against std's own decoder — two independent readings
 //! of UTF-8 that must agree element by element, the `bytes.is_utf8`
-//! pattern applied one tier up. `str.to_list_chars` (sc24, a delegation
-//! to the builtin `s.chars()`) yields D58's `char`s; `str.code_points`
-//! (sc09) is std's one-pass state machine over the byte view, in the
+//! pattern applied one tier up. `str.to_list_chars` (`6550ed6`, a delegation
+//! to the builtin `s.chars()`) yields `[type.char]`'s `char`s; `str.code_points`
+//! (`d132ce6`) is std's one-pass state machine over the byte view, in the
 //! `int` currency. `c as int` — total by `[type.char.cast]` — is the
 //! bridge, and every element must match, in order, along with the
 //! `[mem.str.chars]` width-walk identity: offsets computed from the
 //! scalars land exactly where std's lead-byte reader said the code
 //! points start.
 //!
-//! A history note this file EARNED during its own sprint: it was first
+//! A history note this file EARNED during its own change: it was first
 //! written against a pre-s121 wolf whose `chars()` spoke the v0
 //! `List[int]` currency, with a header promising to go red at the
 //! binary that ruled the type. The provisioner delivered that binary
-//! MID-SPRINT (the second sc24 wolf acquisition), the int-currency
+//! MID-CHANGE (the second `6550ed6` wolf acquisition), the int-currency
 //! version went red on schedule within hours, and this is the rewrite
 //! the red demanded — the claim-holding mechanism working at the
 //! shortest interval it ever has.
 //!
-//! Three-lane as of sc25: lupin 0.1.15 (is26, the scalar release) runs
+//! Three-lane as of `54764c1`: lupin 0.1.15 (the scalar release) runs
 //! `chars()` and `char`, so the two independent readings finally
 //! compare CROSS-MACHINE — the interpreter's builtin against std's
 //! decoder — which is the comparison this file was written to hold.
-//! The lupin column was honestly `unsupported` for exactly one sprint
+//! The lupin column was honestly `unsupported` for exactly one change
 //! (0.1.14: the clean method refusal, reached before any cast) and
 //! flipped at the release its header promised.
 
 use std.str
 
 fn main() -> !int {
-    // Mixed widths: 1-byte a, 2-byte é, 3-byte 中, 4-byte 🐺 — s120's own
+    // Mixed widths: 1-byte a, 2-byte é, 3-byte 中, 4-byte 🐺 — the builtin's own
     // witness fixture (chars_walk.lu).
     let s = "aé中🐺"
     let want = str.code_points(s)

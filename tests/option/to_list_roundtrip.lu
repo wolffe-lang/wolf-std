@@ -5,13 +5,13 @@
 //! `option.to_list` — absence as a container: one element on a hit, none
 //! on a miss, so `for x in option.to_list(v)` is the loop that runs zero
 //! times or once. The list is allocated in the ambient region; no region
-//! annotation appears in the helper or here (D10).
+//! annotation appears in the helper or here.
 //!
 //! Both lengths are read BEFORE the loop: `for x in present` MOVES the
 //! list under wolfc's mem tier, so a later `present.len` is E1001. The
 //! fix-it names `for x in copy present`, and at these pins that operator
-//! EXISTS and runs in both implementations (sc06's measurement — it was
-//! "not in the pinned grammar" as recently as sc02); reading the length
+//! EXISTS and runs in both implementations (`da3fe1b`'s measurement — it was
+//! "not in the pinned grammar" as recently as `3762a3c`); reading the length
 //! first needs no new syntax, so that is what this file does.
 
 use std.option

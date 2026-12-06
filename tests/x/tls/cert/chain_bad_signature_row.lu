@@ -5,7 +5,7 @@
 //! BAD SIGNATURE, by name: the pinned leaf with its LAST signature
 //! byte flipped — the DER still parses (the mutation is inside the
 //! signature BIT STRING's content), every structural check passes,
-//! and sc18's Ed25519 verification answers false, so the chain
+//! and `22c9021`'s Ed25519 verification answers false, so the chain
 //! rejects `bad_signature`. Two verifications run (the else-witness
 //! half and the riding half) — the heaviest negative by design.
 

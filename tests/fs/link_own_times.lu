@@ -2,14 +2,14 @@
 //! phase: run
 //! conforms: std.fs, err.row, err.propagate, os.fs.times, os.fs.symlink
 //!
-//! s230 (wolf-lang#700): `fs.set_link_times` sets a symbolic link's OWN
+//! wolf-interp#236 (wolf-lang#700): `fs.set_link_times` sets a symbolic link's OWN
 //! times (`follow` false, `touch -h`), read back through `fs.lstat`,
 //! and leaves the file it names alone, read back through `fs.stat`.
 //! Where the host makes no unprivileged link (windows, `unsupported` by
 //! name) the same call is made on the file itself, where the two are
 //! one call ([os.fs.times]), and the file takes the time. A missing
 //! path is `not_found`. lupin declines a link's own times by name
-//! (ruling #67 R10): this row is that refusal's witness here. The rig
+//! : this row is that refusal's witness here. The rig
 //! runs every lane in one staged directory and lupin's refusal ends its
 //! run after the link is made, so the row first clears both names
 //! (measured: without it the next lane found the dangling link and its

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.scrypt
 //!
-//! sc80: RFC 7914 §11's first PBKDF2-HMAC-SHA-256 vector, P = "passwd",
+//! #138: RFC 7914 §11's first PBKDF2-HMAC-SHA-256 vector, P = "passwd",
 //! S = "salt", c = 1, 64 octets (two PRF blocks), quoted from
 //! `vendor/vectors/rfc/rfc7914.txt`. RFC 8018 §5.2 is the algorithm.
 //! THREE-LANE. The second vector (c = 80000) is

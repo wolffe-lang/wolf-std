@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.owner, err.row
 //!
-//! **s236: `fs.set_owner`, `fs.set_link_owner`, `fs.set_file_owner` —
+//! **wolf-interp#244: `fs.set_owner`, `fs.set_link_owner`, `fs.set_file_owner` —
 //! the rows that change nothing.** No test may change a file's owner on
 //! a host, so this one asks only what leaves it alone: an id that is no
 //! id (`invalid`, before the host: nothing is asked of it and no host

@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.process, comptime.sandbox, comptime.sandbox.exec
 //!
-//! **D33 for `process.lead_session` (sc81), held one level down at
+//! **The comptime refusal of `process.lead_session` (#143), held one level down at
 //! `os_setsid`**: moving a process into a session of its own is process
 //! control (`exec`, with `os_set_pgid`), and a compile may not move the
 //! compiler. The row is handled locally (F-0069); the pure `status_from`

@@ -12,7 +12,7 @@
 //! byte-oriented MCT: M(i) = MD(i-3) || MD(i-2) || MD(i-1), the
 //! checkpoint is MD(1002), and each checkpoint seeds the next
 //! sequence) — 100000 digest computations against 100 published
-//! values. The interpreter column is `slow` (sc16): the same MCT
+//! values. The interpreter column is `slow` (`1d7f630`): the same MCT
 //! would take hours on a tree-walk, and the short-message file
 //! already measures that lane's semantics.
 

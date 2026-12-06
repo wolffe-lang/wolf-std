@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.p384
 //!
-//! sc79: the group self-test through the module's own arithmetic — the
+//! #132: the group self-test through the module's own arithmetic — the
 //! base point satisfies y^2 = x^3 - 3x + b, and the joint scalar
 //! multiplication takes [n]G to the point at infinity (the last addition
 //! is [n-1]G + G, the P + (-P) case). NATIVE-ONLY: one 384-bit scalar

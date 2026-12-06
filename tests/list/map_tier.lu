@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, type.fn.value, generics.mono
 //!
-//! sc50's `map` over fn VALUES, on every lane: the element type changes
+//! #43's `map` over fn VALUES, on every lane: the element type changes
 //! (`int` to `str`, `str` to `int`), the order is kept, the operand is
 //! left alone, and the empty list maps to the empty list. The fns live
 //! at top level so the checked machine runs this file; the module's

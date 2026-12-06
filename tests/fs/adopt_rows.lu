@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.proc.adopt, err.row
 //!
-//! **sc72: `fs.adopt`'s rows** (wolf 0.2.35's s253, wolf-lang#815,
+//! **#96: `fs.adopt`'s rows** (wolf 0.2.35's wolf-lang#847, wolf-lang#815,
 //! `[os.proc.adopt]`). The standard streams 0, 1 and 2 (handles already),
 //! a negative number and one past `i32` are `invalid`, before the host.
 //! A number below that bound which this row never opened is `io` (`EBADF`

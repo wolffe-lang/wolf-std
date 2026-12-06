@@ -4,7 +4,7 @@
 //!
 //! The record AEAD, seal AND open, over ChaCha20-Poly1305 (the
 //! MTI, §9.1). RFC 8448's records are AES-128-GCM (a separate
-//! rung), so — the sc17 independent-reference discipline — these
+//! rung), so — the `9f8f042` independent-reference discipline — these
 //! fixtures derive a 32-byte ChaCha key + 12-byte IV from RFC
 //! 8448's REAL server-handshake-traffic secret via Expand-Label
 //! and seal RFC 8448's real handshake plaintexts as TLS 1.3

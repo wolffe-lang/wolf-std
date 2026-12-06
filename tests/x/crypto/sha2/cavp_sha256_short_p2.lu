@@ -9,7 +9,7 @@
 //!
 //! NIST CAVP SHS byte-oriented short-message set for SHA-256,
 //! part 2 of 2 (32 vectors of the set's 65): 32 vectors here (Len = 264..512 bits),
-//! each asserted through the one-shot `sum256` against its
+//! each asserted through the one-shot `keep` against its
 //! published digest.
 
 use std.hex

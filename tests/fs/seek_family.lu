@@ -2,10 +2,10 @@
 //! phase: run
 //! conforms: std.fs, os.fs.seek, os.fs.tell, err.row, err.propagate
 //!
-//! `[os.fs.seek]` and `[os.fs.tell]` through `std.fs` (s199,
+//! `[os.fs.seek]` and `[os.fs.tell]` through `std.fs` (#48,
 //! wolf-lang#426): `seek` counts from the start, `seek_by` from the
 //! position, `seek_end` from the end, and `tell` reads the position
-//! without moving it. Before s199 nothing in wolf named an offset, so a
+//! without moving it. Before #48 nothing in wolf named an offset, so a
 //! program that wanted the last bytes of a file read all of it.
 //!
 //! The relations, on every lane that executes the fs tier: reads of 3

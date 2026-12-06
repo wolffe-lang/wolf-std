@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, std.fs, std.process, std.time, os.signal.wait.fds, os.signal.set, os.signal.raise, err.row
 //!
-//! **sc69: `signal.wait_fds`** (s248, ruling #93 R2 A; ruling #97 R2).
+//! **#86: `signal.wait_fds`** (wolf-lang#804).
 //! The shape first, the same on every host and machine: an empty set, a
 //! send-only meaning (`kill()`) and a bit past the table are `io`, the
 //! set before the deadline; then a deadline below -1 is `invalid`. Then,

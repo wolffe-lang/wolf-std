@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.p256, arith.checked
 //!
-//! THE EARLY-REJECT WITNESSES, THREE-LANE (the sc17 per-executed-path
+//! THE EARLY-REJECT WITNESSES, THREE-LANE (the `9f8f042` per-executed-path
 //! lesson): `verify` answers FALSE — never a trap, and BEFORE any
 //! scalar multiplication — for the rejections that decide before the
 //! verification equation, so their executed path never reaches a

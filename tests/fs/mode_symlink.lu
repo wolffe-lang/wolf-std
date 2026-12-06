@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, err.row, err.propagate, os.fs.mode, os.fs.create.mode, os.fs.symlink
 //!
-//! s230 (wolf-lang#346, #698): `fs.set_mode`, `fs.create_private`,
+//! wolf-interp#236 (wolf-lang#346, #698): `fs.set_mode`, `fs.create_private`,
 //! `fs.create_dir_mode` and `fs.symlink` — each a host CAPABILITY, so
 //! each line is asserted on both sides: where the host serves the call
 //! its effect is read back through `fs.stat`/`fs.lstat` (the exact

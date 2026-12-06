@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.env, os.fs.chdir, os.fs.path, err.row, err.propagate
 //!
-//! **s215: `env.set_cwd` then a relative read.** After the change a
+//! **wolf-interp#213: `env.set_cwd` then a relative read.** After the change a
 //! relative path names a file under the new directory, `env.cwd()` answers
 //! it, and changing back to the first answer restores it exactly. A
 //! missing directory is `not_found`; a path naming a FILE is `io` (the

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.fstat, err.row, err.propagate
 //!
-//! `[os.fs.fstat]` on a handle (sc40, s142's builtin at wolf-lang
+//! `[os.fs.fstat]` on a handle (#12, wolf-lang#269's builtin at wolf-lang
 //! v0.2.8): one metadata read answering the `[kind, size, modified_ms]`
 //! triple, wrapped as `fs.Stat` so the positions have names.
 //!
@@ -28,7 +28,7 @@
 //! Lanes: both compiler rungs. lupin is `unsupported`, and the reason is
 //! this module's oldest one rather than anything about `fstat`: the
 //! reference machine has no filesystem by design, so the fs tier is
-//! declined there rather than mocked. sc40 PREDICTED all three lanes for
+//! declined there rather than mocked. #12 PREDICTED all three lanes for
 //! all three of its wrappers, on the strength of a zero pairing gap. The
 //! two `std.net` ones are three-lane; this one is not, and the prediction
 //! is recorded with the miss — a matched pin buys reach only where the

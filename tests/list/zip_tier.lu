@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, generics.mono
 //!
-//! sc50's `zip`, on every lane: pairs by position, the shorter operand
+//! #43's `zip`, on every lane: pairs by position, the shorter operand
 //! decides the length from either side, an empty operand yields the
 //! empty list, and the pair carries two different element types.
 

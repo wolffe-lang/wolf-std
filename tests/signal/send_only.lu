@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, os.signal.set, os.signal.set.stable, os.signal.disp, os.signal.poll, err.row
 //!
-//! **sc60: the eight send-only meanings, each at its published bit, and
+//! **#64: the eight send-only meanings, each at its published bit, and
 //! refused by every call that takes a set.** `[os.signal.set]` gives
 //! `KILL`, `STOP` and the six fault signals bits 20..27: a program may
 //! send one (`signal.send`) and ask its number, and may not listen for,

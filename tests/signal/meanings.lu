@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, os.signal.set, os.signal.set.stable
 //!
-//! **sc60: the twenty listenable meanings, each at its published bit.**
+//! **#64: the twenty listenable meanings, each at its published bit.**
 //! `[os.signal.set]` at wolf 0.2.29 gives every signal POSIX lets a
 //! program catch a bit (0..19), and `[os.signal.set.stable]` makes each
 //! permanent: a released bit is never reassigned. This row is that rule

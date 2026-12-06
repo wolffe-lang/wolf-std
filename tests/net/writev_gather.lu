@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.net, os.net.writev, err.row, err.propagate
 //!
-//! The gathered write, `[os.net.writev]` (sc40, s141's builtin at
+//! The gathered write, `[os.net.writev]` (#12, wolf-lang#262's builtin at
 //! wolf-lang v0.2.8). Three properties in one program, and every one of
 //! them is a thing a caller may build on:
 //!
@@ -23,9 +23,9 @@
 //!
 //! Lanes: all three. The wrapper delegates to `net_writev`, which lands
 //! on every tier-1 host and every tier at v0.2.8, and lupin 0.1.28
-//! mirrors it (is40) at the same pin this repository holds — so this
+//! mirrors it (wolf-interp#70) at the same pin this repository holds — so this
 //! witness carries no `unsupported` for a release date, which is the
-//! first sprint that has been true of a brand-new os-tier call.
+//! first change that has been true of a brand-new os-tier call.
 
 use std.net
 

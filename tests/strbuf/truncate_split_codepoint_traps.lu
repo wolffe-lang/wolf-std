@@ -4,7 +4,7 @@
 //!
 //! `truncate` inherits the language's checked slicing: a length that falls
 //! INSIDE a code point traps `bounds`, exactly as `s[..n]` does. That is
-//! the "checked boundary" the sprint contract asks of `truncate`, `insert`
+//! the "checked boundary" the change contract asks of `truncate`, `insert`
 //! and `remove` — the recoverable form waits on `str.get` (F-0018), which
 //! is the only thing that could answer the boundary question without
 //! trapping it.

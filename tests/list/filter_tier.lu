@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, type.fn.value, generics.mono
 //!
-//! sc50's `filter` over fn VALUES, on every lane: order kept, operand
+//! #43's `filter` over fn VALUES, on every lane: order kept, operand
 //! untouched, all-pass and none-pass both exact, and a second element
 //! type. Top-level predicates, so the checked machine runs it.
 

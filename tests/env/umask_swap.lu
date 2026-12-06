@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.env, err.row, err.propagate, os.fs.umask
 //!
-//! s230 (wolf-lang#704): `env.umask` sets the process's file mode
+//! wolf-interp#236 (wolf-lang#704): `env.umask` sets the process's file mode
 //! creation mask and answers the one it replaced, so a read is two
 //! calls. The masks used keep every owner bit (0o027 and the one
 //! found), and the test puts back what it found. windows has no mask

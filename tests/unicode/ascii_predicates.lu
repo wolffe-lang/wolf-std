@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.unicode, type.char.order
 //!
-//! The ASCII-true classification set over D58's `char` (sc25 — the
-//! retype the module header carried as reviewed signatures since sc24,
-//! executed the sprint after lupin's is26 release made it cost no
+//! The ASCII-true classification set over `[type.char]`'s `char` (`54764c1` — the
+//! retype the module header carried as reviewed signatures since `6550ed6`,
+//! executed the change after lupin's lupin 0.1.15 release made it cost no
 //! lane). Every predicate COMPARES its argument against `char` literals
 //! under the scalar order (`[type.char.order]`) — none computes — and
 //! every boundary of every class is probed from both sides, spelled as
@@ -13,7 +13,7 @@
 //! negative-argument probes are gone WITH the interim: a `char` below
 //! `'\0'` cannot exist, so the border they guarded is now the type's.
 //!
-//! `str.is_ascii` and `unicode.is_ascii` share a name by design (sc09's
+//! `str.is_ascii` and `unicode.is_ascii` share a name by design (`d132ce6`'s
 //! shared-name rule), so a unicode test never imports std.str.
 
 use std.unicode

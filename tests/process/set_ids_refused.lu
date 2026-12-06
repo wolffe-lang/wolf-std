@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, std.env, os.proc.ids, os.proc.ids.set, err.row
 //!
-//! **s236: `process.set_ids` asked by a user.** A process without the
+//! **wolf-interp#244: `process.set_ids` asked by a user.** A process without the
 //! privilege asks to be who it already is, and asks to be the
 //! super-user, and is told the same thing both times: `denied` where
 //! the call is served (linux — its first step is refused, so nothing

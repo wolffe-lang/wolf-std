@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.sync
 //!
-//! **D33 for `fs.sync_dir` (sc69), held one level down at
+//! **The comptime refusal of `fs.sync_dir` (#86), held one level down at
 //! `fs_sync_dir`**: a compile may not open a directory or flush it. The
 //! row is handled locally (F-0069); `fs.sync_dir` named in `main` keeps
 //! the import used (it never runs: the row stops at typecheck).

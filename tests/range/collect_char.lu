@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.range, type.char
 //!
-//! sc50's `collect` over `range[char]`, the clause's second element type,
+//! #43's `collect` over `range[char]`, the clause's second element type,
 //! through the same generic function: both ends of `..=`, the exclusive
 //! `..`, and the empty range.
 

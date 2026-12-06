@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.read_at, os.fs.tell, err.row, err.propagate
 //!
-//! `[os.fs.read_at]` through `std.fs` (s199, wolf-lang#426): the bytes
+//! `[os.fs.read_at]` through `std.fs` (#48, wolf-lang#426): the bytes
 //! at an offset, and the handle's own position left exactly where it
 //! was. Two bytes read forward, three read at offset 5, and the
 //! position still says 2 — the next forward read is bytes 2 and 3. A

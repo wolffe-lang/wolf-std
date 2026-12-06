@@ -7,7 +7,7 @@
 //! which is the whole difference between the two families and the only
 //! thing a chain needs from them.
 //!
-//! Line 3 is the chain the Wolf Book's §5.2 has promised since bs00,
+//! Line 3 is the chain the Wolf Book's §5.2 has promised since its first draft,
 //! with the prefix spelled the way the language spells it — `[..2]`, a
 //! slice, not a `take`. `fn take` is `E0008` on both machines (the
 //! ownership verb owns the word), and the slice runs on all three lanes,

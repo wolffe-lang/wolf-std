@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.signal, std.process, os.signal.disp.one, os.signal.exit, os.signal.send, err.row
 //!
-//! **sc66: one meaning's disposition and the end by a signal, the rows
-//! decided by their SHAPE** (ruling #88 R1, R2), before any host is
+//! **#78: one meaning's disposition and the end by a signal, the rows
+//! decided by their SHAPE** (R2), before any host is
 //! asked: one truth on every host and every compiled machine, and nothing
 //! changes. A meaning is one bit of the table or a host number `-N`,
 //! never 0; `kill()` and `stop()`, which no process can catch or ignore,
@@ -11,10 +11,10 @@
 //! and a bit past the table (1 << 28) are `invalid` for all three. A host
 //! number far past any host's last signal is `invalid` where the host has
 //! numbers and `unsupported` on windows, which has none, and the three
-//! calls agree. s246's `corpus/os/signal_one_rows.lu`, through std.
+//! calls agree. wolf-lang#789's `corpus/os/signal_one_rows.lu`, through std.
 //! lupin answers every shape row too: 0.1.54 did not resolve the calls,
-//! and is77's 0.1.55 answers them before its refusal of a well-formed
-//! call by name (wolf-interp#261; the ledger's flip, sc68).
+//! and wolf-interp#264's 0.1.55 answers them before its refusal of a well-formed
+//! call by name (wolf-interp#261; the ledger's flip, #83).
 
 use std.process
 use std.signal

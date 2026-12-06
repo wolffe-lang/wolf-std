@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.jose
 //!
-//! The ACME request envelope (RFC 8555 §6.2), the FROZEN fixture ws06
+//! The ACME request envelope (RFC 8555 §6.2), the FROZEN fixture wolf-wws
 //! (wws's `cert auto`) asserts against. Two protected-header shapes —
 //! the `jwk` form that inlines the account key for newAccount, and the
 //! `kid` form that names the account URL for every request thereafter —
@@ -15,9 +15,9 @@
 //! thing from any signature entropy (there is none). One signature is ~1
 //! scalar multiplication, so this stays three-lane.
 //!
-//! The seam: ws06 builds a header with `acme_protected_jwk`/
-//! `acme_protected_kid`, calls `acme_body`, and POSTs the result; sc19
-//! owns exactly the body, ws06 owns the conversation. This fixture is
+//! The seam: wolf-wws builds a header with `acme_protected_jwk`/
+//! `acme_protected_kid`, calls `acme_body`, and POSTs the result; `288ce81`
+//! owns exactly the body, wolf-wws owns the conversation. This fixture is
 //! the contract between them.
 
 use std.hex

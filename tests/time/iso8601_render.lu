@@ -53,7 +53,7 @@ fn main() -> !int {
     // A year outside 0..9999 is the documented deviation: the digits it
     // has, and a leading `-` when negative — NOT ISO 8601's expanded
     // form. Recorded as a test so the sentence in the doc cannot rot
-    // (sc09's rule: a claim about what an implementation answers is a
+    // (`d132ce6`'s rule: a claim about what an implementation answers is a
     // test, or it is a rumour).
     if time.to_iso8601(-62167219200001) != "-1-12-31T23:59:59.999Z" { return 16 }
     if time.to_iso8601(253402300800000) != "10000-01-01T00:00:00.000Z" { return 17 }

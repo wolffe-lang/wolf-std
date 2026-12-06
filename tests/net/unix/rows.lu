@@ -14,7 +14,7 @@
 //! **These are the FOUR the clause rules, and the fifth shape is
 //! deliberately absent.** A dial of a path that is not a socket at all is
 //! neither of `[os.net.unix]`'s two dial cases and the hosts disagree
-//! about it — macOS `io`, linux `refused` (is36 measured it on a runner).
+//! about it — macOS `io`, linux `refused` (lupin 0.1.25 measured it on a runner).
 //! Pinning either here would make this file a red on the other host, so
 //! it pins what the clause rules and the module header carries the
 //! reading. That is the same posture wolf-interp's own `net_unix.rs`
@@ -26,7 +26,7 @@
 //! which costs the lupin lane. `denied` needs a directory the caller
 //! cannot write, and there is no `chmod` builtin at this pin — the row is
 //! measured out of band (a mode-000 directory answers `denied` at bind
-//! AND at dial, byte-identical on all three lanes; sc36's findings
+//! AND at dial, byte-identical on all three lanes; `6a317c5`'s findings
 //! register carries the reading) and is declared in both signatures
 //! because the vocabulary is the toolchain's, not std's (§14: a tag a
 //! program cannot reach here is documented, never omitted). `unsupported` is the windows

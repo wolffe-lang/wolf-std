@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.sha2, mem.region.cap.1, mem.region.cap.2
 //!
-//! sc76: 64 KiB of auxiliary region storage must suffice for a stream.
+//! #115: 64 KiB of auxiliary region storage must suffice for a stream.
 //! The same 64-byte chunk is borrowed on every call; input storage is
 //! outside the capped region. Trunk's fresh per-block schedules and
 //! buffers breach the cap. The Linux RSS witness tests 1 GiB separately.

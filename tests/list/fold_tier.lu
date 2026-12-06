@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, type.fn.value, generics.mono
 //!
-//! sc50's `fold` over fn VALUES, on every lane: left to right (a
+//! #43's `fold` over fn VALUES, on every lane: left to right (a
 //! non-commutative step shows the order), `init` answers the empty
 //! list, and the accumulator's type differs from the element's.
 

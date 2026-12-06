@@ -2,12 +2,12 @@
 //! phase: run
 //! conforms: std.process, os.proc.poll, os.proc.wait.note, err.row
 //!
-//! **sc64: the poll with no child.** A program that started nothing asks
+//! **#71: the poll with no child.** A program that started nothing asks
 //! and is told nothing changed and none is left: `(-1, 0)` from
-//! `os_wait_poll` (ruling #84 R5), which `Change` reads as `changed`
+//! `os_wait_poll` , which `Change` reads as `changed`
 //! false with `live` 0, a `child` that names nothing and a status of no
 //! kind. Asked twice, the same. Decided without the host on lupin
-//! (ruling #84 R9: its one shape row), so every machine on every host
+//! (its one shape row), so every machine on every host
 //! runs it.
 
 use std.process

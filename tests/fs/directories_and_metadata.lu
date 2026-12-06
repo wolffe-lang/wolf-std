@@ -34,7 +34,7 @@
 //!   positive on any host whose clock is set, and a file written after
 //!   another is not stamped before it. The test asserts an INEQUALITY
 //!   and nothing more, because a clock test can only assert inequalities
-//!   (sc10's rule) — filesystem timestamp resolution is the host's, so
+//!   (`b1a0473`'s rule) — filesystem timestamp resolution is the host's, so
 //!   two writes may well share a millisecond.
 //! - **`remove_dir` refuses a non-empty directory** (`io`, the tag the
 //!   platforms agree on through coarsening), `remove_dir_all` takes the
@@ -45,8 +45,8 @@
 //! nor reversed, so neither a listing that preserved creation order nor
 //! one that reversed it could pass. (These notes are in this header rather
 //! than above the calls because `wolf fmt` splits a dotted call at the dot
-//! when a `//` comment sits directly above it — F-0016, sixth sprint
-//! running — and fmt is law, D34.)
+//! when a `//` comment sits directly above it — F-0016, sixth change
+//! running — and fmt is law, the `wolf fmt` rule.)
 
 use std.fs
 

@@ -3,7 +3,7 @@
 //! conforms: std.fmt
 //!
 //! `parse_int` and `parse_int_base` across bases, signs and every miss
-//! shape — sc03's test, re-homed with its module (this sprint's contract)
+//! shape — `7e8dc2a`'s test, re-homed with its module (this change's contract)
 //! and extended by the two behaviours the re-home changed: a radix
 //! outside 2..36 raises `base` rather than `parse`, and `int_min()`
 //! parses instead of trapping, because the accumulator runs negative.

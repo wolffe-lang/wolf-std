@@ -2,12 +2,12 @@
 //! phase: run
 //! conforms: conf.trap.set, str.slice
 //!
-//! D25's checked slicing, half two — the half that makes `str` honest: an
+//! the byte-offset rule's checked slicing, half two — the half that makes `str` honest: an
 //! offset INSIDE a code point traps `bounds` exactly like an out-of-range
 //! one. `"é"` is two bytes, so offset 1 is not a boundary. This is the
 //! reason std.str cannot write `find`/`split` in library code today: the
 //! only way to ask whether an offset is a boundary is to slice at it, and
-//! the answer to "no" is a trap that no caller can catch (D30: no
+//! the answer to "no" is a trap that no caller can catch (the no-unwinding rule: no
 //! unwinding). Recorded with the finding, F-0018.
 
 fn main() -> !int {

@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.io, comptime.sandbox, comptime.sandbox.io
 //!
-//! **D33 for `io.is_terminal` (s215), held one level down at
+//! **The comptime refusal of `io.is_terminal` (wolf-interp#213), held one level down at
 //! `os_isatty`**: probing the compiler's terminal acts on the machine that
 //! compiles (`io`). The row is handled locally (F-0069); the facade's
 //! writer runs at run time to keep the import used.

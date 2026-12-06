@@ -6,7 +6,7 @@
 //! verify_data with ONE byte flipped (last octet `18` -> `19`) fails the
 //! constant-time-shaped compare, and `accept_finished` answers the
 //! `decrypt_error` alert row — the handshake aborts by name with NO key
-//! material derived onward. Two halves (the sc07/sc20 row-test shape): an
+//! material derived onward. Two halves (the `1750278` and `a3798b1` row-test shape): an
 //! `else` proves the miss path is taken, then a `?` rides the alert out
 //! of `main` (`error: decrypt_error`, exit 1). The correct MAC is
 //! asserted in finished.lu; only the last byte differs here.

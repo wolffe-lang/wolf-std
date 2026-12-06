@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, generics.mono, err.row
 //!
-//! The predicate half of sc13's callable tier: `any`, `all`,
+//! The predicate half of `aad9939`'s callable tier: `any`, `all`,
 //! `count_where`, `index_where`, `find_where` over fn VALUES — the c22
 //! `call.ind` surface, on every lane. The predicates live at top level
 //! in THIS file because that is where a fn value can come from today:

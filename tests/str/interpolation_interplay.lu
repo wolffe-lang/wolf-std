@@ -2,13 +2,13 @@
 //! phase: run
 //! conforms: gram.lex.str, gram.amb.fmtcolon, gram.lex.str.multi, gram.lex.str.escape
 //!
-//! Where strings meet interpolation — smoke-tested here, OWNED by sc05
-//! (this sprint promises only that the two features do not interfere).
-//! Every literal is an f-string (D26/X9), so a slice expression inside
+//! Where strings meet interpolation — smoke-tested here, OWNED by `77bb253`
+//! (this change promises only that the two features do not interfere).
+//! Every literal is an f-string (X9), so a slice expression inside
 //! braces, a format spec after the first top-level `:`
 //! (`[gram.amb.fmtcolon]`), `{{`/`}}` escapes and a `"""` block dedented by
 //! its closing delimiter's column all have to work together. The stdout
-//! hash is pinned in the directive: this is the one test in the sprint
+//! hash is pinned in the directive: this is the one test in the change
 //! whose evidence IS its output.
 
 use std.str

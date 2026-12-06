@@ -3,7 +3,7 @@
 //! conforms: std.net, os.net.nodelay, err.row, err.propagate, err.else
 //!
 //! `[os.net.nodelay]`'s SURFACE, which is the half a program can assert
-//! (sc40). What cannot be asserted from inside a wolf program is the
+//! (#12). What cannot be asserted from inside a wolf program is the
 //! DEFAULT: `TCP_NODELAY` is on for every accepted or dialed stream, and
 //! the only difference it makes that a program can observe is 40ms of
 //! delayed-ACK stall on a two-write server — a latency measurement, on a
@@ -22,7 +22,7 @@
 //!     the close and a twin value is built around it, because the mode
 //!     system makes the direct spelling a compile error.
 //!
-//! Lanes: all three, lupin 0.1.28 included (is40 mirrors `net_nodelay`
+//! Lanes: all three, lupin 0.1.28 included (wolf-interp#70 mirrors `net_nodelay`
 //! at the same pin this repository holds).
 
 use std.net

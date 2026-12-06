@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.term, std.fs, os.term.mode, err.row
 //!
-//! **sc69: a mode with bits 5–7 passes `set_mode`'s shape** (wolf
-//! 0.2.34, s248, wolf-lang#802; ruling #97 R7). `raw_bytes` of a cooked
+//! **#86: a mode with bits 5–7 passes `set_mode`'s shape** (wolf
+//! 0.2.34, wolf-lang#804, wolf-lang#802). `raw_bytes` of a cooked
 //! mode carries `raw_cr` and `raw_output` (bits 5 and 6); set on a forged
 //! handle, it is refused by the handle (`io`) on linux and macOS and by
 //! the host on windows (`unsupported`, after the shape) — never
@@ -12,10 +12,10 @@
 //! **lupin** 0.1.55's shape refused bits 5–7 (`invalid`,
 //! wolf-interp#268), so the row printed `false` there and the ledger
 //! spelled that `divergent(stdout)`. 0.1.56's shape learns the three bits
-//! (is79) and then refuses `os_term_set_mode` by name — it asks the
+//! (wolf-interp#276) and then refuses `os_term_set_mode` by name — it asks the
 //! terminal, and the machine admits no `unsafe` — so the cell is
-//! `unsupported` from sc72, the flip is79's note predicted. The row runs
-//! on lupin from 0.1.60 (wolf-std#125; sc81 at lupin 0.1.61).
+//! `unsupported` from #96, the flip wolf-interp#276's note predicted. The row runs
+//! on lupin from 0.1.60 (wolf-std#125; #143 at lupin 0.1.61).
 
 use std.fs
 use std.term

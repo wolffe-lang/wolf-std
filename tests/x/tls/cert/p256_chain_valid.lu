@@ -1,13 +1,13 @@
-//! check: run(exit=0, stdout="witness: P-256 (ECDSA) certificate validates through sc22")
+//! check: run(exit=0, stdout="witness: P-256 (ECDSA) certificate validates through `b326f09`")
 //! phase: run
 //! conforms: std.x.tls.cert, std.x.crypto.p256
 //!
-//! THE sc23 INTEGRATION WITNESS (the sprint's flagship): an ECDSA-P256
+//! THE `c8c0c28` INTEGRATION WITNESS (the change's flagship): an ECDSA-P256
 //! certificate — the algorithm real-world CAs issue — VALIDATES through
-//! sc22's chain validator, where sc22 answered `unsupported_alg`. The
+//! `b326f09`'s chain validator, where `b326f09` answered `unsupported_alg`. The
 //! self-signed prime256v1 / ecdsa-with-SHA256 cert (openssl-generated,
 //! `vendor/vectors/pki/ecdsa.hex`, `openssl verify` OK) is used as leaf
-//! and trust anchor; `validate_chain` runs sc23's `p256.verify_der`
+//! and trust anchor; `validate_chain` runs `c8c0c28`'s `p256.verify_der`
 //! over the TBS bytes and returns the parsed leaf. NATIVE-ONLY: the
 //! verification is two table-free P-256 ladders, past lupin's 50M step
 //! budget and the checked tier's (the ledger records both

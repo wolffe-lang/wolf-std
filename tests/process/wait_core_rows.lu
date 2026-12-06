@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.process, os.proc.status, os.proc.poll, os.proc.spawn, err.row
 //!
-//! **sc66: the core siblings on children that dump no core** (ruling #88
-//! R3 = D). A forged handle is `io` from `wait_status_core`. A
+//! **#78: the core siblings on children that dump no core**.
+//! A forged handle is `io` from `wait_status_core`. A
 //! `/bin/sh -c 'kill -s TERM $$'` child ends by `TERM`, whose default
 //! writes no core on any host, so `wait_status_core` answers `-15` (the
 //! released wait's answer) and `dumped_core` is false; a child that
@@ -18,7 +18,7 @@
 //! **windows** has no `/bin/sh` (`not_found`): the forged line is the
 //! host's and the others are printed for that reason. **lupin** 0.1.55
 //! answers the forged handle and the two waits, then refuses the poll of
-//! a live child by name (std's `try_wait` sees no stop; is77,
+//! a live child by name (std's `try_wait` sees no stop; wolf-interp#264,
 //! wolf-interp#263; 0.1.54 did not resolve the siblings), except on
 //! windows, where `/bin/sh`'s `not_found` comes first and the row runs.
 

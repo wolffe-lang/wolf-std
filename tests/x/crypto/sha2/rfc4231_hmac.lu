@@ -6,7 +6,7 @@
 //! -512): all seven test cases, sections 4.2-4.8, for the three digests
 //! this module ships — 21 vectors, hex quoted verbatim from
 //! `vendor/vectors/rfc/rfc4231.txt`. The HMAC-SHA-224 column is omitted
-//! by name: SHA-224 is outside D53's ladder. Test case 5 publishes a
+//! by name: SHA-224 is outside the crypto ladder. Test case 5 publishes a
 //! 128-bit TRUNCATED output, so its assertions compare the first 32 hex
 //! digits (`[0..32]` of the rendering); the RFC's own heading says
 //! "with a truncation of output to 128 bits". Cases 6 and 7 use

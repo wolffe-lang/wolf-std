@@ -7,7 +7,7 @@
 //! primitive checks".
 //!
 //! `std.bytes.to_str` is one line over the prelude's `str_from_utf8`
-//! (s81, wolf-lang#58, F-0057 closed). A delegation that widens a
+//! (wolf-lang `e794ea7`, wolf-lang#58, F-0057 closed). A delegation that widens a
 //! contract is the classic way a facade goes wrong: the caller reads
 //! std's doc, the doc promises validation, and the wrapper quietly
 //! accepts something the primitive rejects — or the primitive rejects and
@@ -88,7 +88,7 @@ fn accepts(b: List[byte]) -> bool {
 /// Written as a branch and not as `is_utf8(b) == accepts(b)`, which is
 /// the natural spelling and costs this file its native lane: a `bool`
 /// comparison is `unsupported — comparison outside integers/floats` on
-/// the native rung, where `int`, `f64` and (since s81) `str` comparisons
+/// the native rung, where `int`, `f64` and (since wolf-lang `e794ea7`) `str` comparisons
 /// all lower (F-0076).
 fn agree(b: List[byte]) -> bool {
     if bytes.is_utf8(b) {
@@ -127,7 +127,7 @@ fn main() -> !int {
     if !accepts(seq1(193)) {} else { return 20 }
     if !accepts(seq1(255)) {} else { return 21 }
     // The two non-byte cases that used to sit here — 300 and -1 — RETIRE
-    // at sc35: `to_str`'s parameter is `List[byte]`, so neither value can
+    // at `b0df3f3`: `to_str`'s parameter is `List[byte]`, so neither value can
     // be offered, and a test that spelled one would not compile (E0401).
     // What they proved (bytes are DATA: an impossible element is a MISS,
     // never a trap) is now the type's, one phase earlier. The static

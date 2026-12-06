@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.range, type.range, type.range.accessor
 //!
-//! `is_empty` was `std.range`'s one function for eleven sprints, because
+//! `is_empty` was `std.range`'s one function for eleven changes, because
 //! emptiness is decidable from iteration alone; at wolf 0.2.14 it is
 //! `r.start >= r.end` like the other three (`[type.range.accessor]`,
 //! F-0030 closed). The relations here did not move with the body: a

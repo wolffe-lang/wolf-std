@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, std.fs, os.term.pty, os.term.session, os.fs.stat, err.row
 //!
-//! **sc81: `term.open_controlling`'s rows that take no terminal.** A name
+//! **#143: `term.open_controlling`'s rows that take no terminal.** A name
 //! that does not exist is `not_found`, and nothing is created for it (an
 //! open for reading and writing would have made a regular file); a
 //! regular file and a directory are `io`, refused before any open, and

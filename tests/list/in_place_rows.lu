@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.list, mem.region.outer-write
 //!
-//! **sc72: `std.list`'s mutators change the caller's list in place, inside
-//! a region block of the caller's too** (wolf-std#92; wolf 0.2.35's s255,
+//! **#96: `std.list`'s mutators change the caller's list in place, inside
+//! a region block of the caller's too** (wolf-std#92; wolf 0.2.35's wolf-lang#859,
 //! `[mem.region.outer-write]`). A list of `int` and a list of `str` are
 //! declared OUTSIDE a `region turn { … }` block and changed inside it by
 //! `set`, `insert`, `remove`, `swap_remove`, `swap`, `reverse`, `fill`,
@@ -11,7 +11,7 @@
 //! ambient-clean, so the block compiles, and every value the block stored
 //! is read after the block ends — a `str` built inside it (`turn-4`)
 //! included, because the store `copy`s it into the list's own region.
-//! Until sc72 each of these rebuilt a fresh `List[T]()` in the block's
+//! Until #96 each of these rebuilt a fresh `List[T]()` in the block's
 //! region and assigned it back, which the clause refuses by name (E1010:
 //! the list "still holds a value allocated in region `turn`"). A struct
 //! element swaps by value.

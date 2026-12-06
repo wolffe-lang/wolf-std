@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, os.signal.number, os.signal.set, err.row
 //!
-//! **sc60: `signal.number` for every meaning of the table.** A number is
+//! **#64: `signal.number` for every meaning of the table.** A number is
 //! the HOST's (`USER` is 10 on linux and 30 on macOS), so this row prints
 //! none: it asserts what every unix host shares — all twenty-eight
 //! meanings have a number, the numbers are distinct and above 0, and the
@@ -12,7 +12,7 @@
 //! and none; there the last two lines are true of an empty answer, and
 //! the second line is the one that says which host this is NOT: some
 //! numbered, some not. lupin serves the linux and macOS numberings
-//! (ruling #70 R9) and runs this on every host.
+//!  and runs this on every host.
 
 use std.signal
 

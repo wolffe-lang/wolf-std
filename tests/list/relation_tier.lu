@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, generics.mono
 //!
-//! The relation half of sc13's callable tier: `min_by`/`max_by` under a
+//! The relation half of `aad9939`'s callable tier: `min_by`/`max_by` under a
 //! caller-owned `better: fn(T, T) -> bool`, and `is_sorted_by` — the
 //! witness `sort_by` will be judged by when wolf-lang#23 frees the
 //! `Ordering` comparator. Bool relations by measurement, not taste:

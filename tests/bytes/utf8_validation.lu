@@ -4,8 +4,8 @@
 //!
 //! `is_utf8` — the predicate half of `to_str`, and the only function in std
 //! that reads bytes as text in wolf source. It was the border post's
-//! question without the border post's answer for four sprints; the answer
-//! landed at sc13 (`to_str`, over s81's `str_from_utf8`) and the predicate
+//! question without the border post's answer for four changes; the answer
+//! landed at `aad9939` (`to_str`, over wolf-lang `e794ea7`'s `str_from_utf8`) and the predicate
 //! stayed hand-written, because it keeps a third lane the primitive has
 //! not got (F-0075). `to_str_border.lu` is where the two are held to the
 //! same answers; this file is where the wolf-source decoder is held to
@@ -45,7 +45,7 @@ fn seq4(a: int, b: int, c: int, d: int) -> List[byte] {
 }
 
 fn main() -> !int {
-    // Everything a `str` can hold is valid, by construction (D24).
+    // Everything a `str` can hold is valid, by construction.
     if bytes.is_utf8(bytes.from_str("")) {} else { return 1 }
     if bytes.is_utf8(bytes.from_str("wolf")) {} else { return 2 }
     if bytes.is_utf8(bytes.from_str("héllo 🐺")) {} else { return 3 }
@@ -94,7 +94,7 @@ fn main() -> !int {
     (mut also_never).push(254 as byte)
     if bytes.is_utf8(also_never) { return 28 }
     // The two cases that used to sit here — an element above 255 and a
-    // negative one — RETIRE at sc35 and their retirement is the point.
+    // negative one — RETIRE at `b0df3f3` and their retirement is the point.
     // `is_utf8` answered `false` for a non-byte rather than trapping,
     // because a predicate a caller must guard is not a predicate. Its
     // parameter is `List[byte]` now, so there is no such element to

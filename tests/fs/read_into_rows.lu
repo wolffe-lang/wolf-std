@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, std.mem.budget, os.fs, mem.region.outer-write, mem.region.account.2, type.list.reset, err.row
 //!
-//! **sc72: `fs.read_into`, wolf-std#94** — a read into a caller's
+//! **#96: `fs.read_into`, wolf-std#94** — a read into a caller's
 //! `List[byte]` with nothing kept per call. A file of 2,000 bytes read one
 //! byte at a time: the first call answers 1 and `buf` holds 1. Then 1,500
 //! more one-byte reads with `budget.live()` read before and after: equal
@@ -18,7 +18,7 @@
 //! `buf` keeps the bytes past it.
 //!
 //! **lupin** runs it from 0.1.57, whose 0.2.35 mirror resolves `List.reset`
-//! (wolf-interp#289, is81); 0.1.56 did not (sc75 flipped the cell).
+//! (wolf-interp#289, wolf-interp#296 and wolf-interp#303); 0.1.56 did not (#110 flipped the cell).
 
 use std.fs
 use std.mem.budget

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.env, os.env.unset, err.row, err.else, err.propagate
 //!
-//! `unset` beside `set` (wolf-lang s225, `[os.env.unset]`): a variable
+//! `unset` beside `set` (wolf-lang wolf-interp#224, `[os.env.unset]`): a variable
 //! set then removed is `missing` to `get` and false to `has`; removing a
 //! variable that was never there succeeds; the names `set` refuses are
 //! `invalid` here too; and removing is not `set(name, "")` — an empty

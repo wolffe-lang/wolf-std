@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, generics.mono
 //!
-//! sc50's `enumerate`, on every lane: indices from 0 in walk order, the
+//! #43's `enumerate`, on every lane: indices from 0 in walk order, the
 //! pair read both by destructuring and by field, the empty list, and a
 //! second element type.
 

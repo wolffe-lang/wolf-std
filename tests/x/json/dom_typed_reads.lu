@@ -23,7 +23,7 @@
 //! which is also how this half meets `std.json`'s writer at the text
 //! level (one program cannot import both modules, F-0058).
 //!
-//! Two lanes at this sprint's pin; lupin flips on a pin, not an edit
+//! Two lanes at this change's pin; lupin flips on a pin, not an edit
 //! (see dom_navigation.lu).
 
 use std.x.json

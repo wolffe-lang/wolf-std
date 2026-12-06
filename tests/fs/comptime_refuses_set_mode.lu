@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.mode
 //!
-//! **D33 for `fs.set_mode` (wolf-lang s230), held one level down at
+//! **The comptime refusal of `fs.set_mode` (wolf-lang wolf-interp#236), held one level down at
 //! `fs_set_mode`**: a compile may not change a file's mode, any more than
 //! it may read or write the file. The row is handled locally (F-0069)
 //! and a pure `std.fs` helper runs at run time to keep the import used.

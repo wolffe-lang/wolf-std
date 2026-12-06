@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.os, comptime.sandbox
 //!
-//! **D33, held as a rejection: the machine's size is not a compile-time
+//! **the comptime sandbox, held as a rejection: the machine's size is not a compile-time
 //! constant.** `os_cpus` carries the `env` capability — the same one
 //! `os_cwd` and `os_exe` carry — and the clause is explicit about why it
 //! is refused in the comptime sandbox rather than merely discouraged:

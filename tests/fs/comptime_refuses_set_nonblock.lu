@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.nonblock
 //!
-//! **D33 for `fs.set_nonblock` (sc72, wolf 0.2.35), held one level down
+//! **The comptime refusal of `fs.set_nonblock` (#96, wolf 0.2.35), held one level down
 //! at `fs_set_nonblock`**: a handle's flag is an open file's state, `fs`.
 //! The row is handled locally (F-0069).
 

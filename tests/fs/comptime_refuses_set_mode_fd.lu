@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.mode.fd
 //!
-//! **D33 for `fs.set_file_mode` (wolf-std#141), held one level down at
+//! **The comptime refusal of `fs.set_file_mode` (wolf-std#141), held one level down at
 //! `fs_set_mode_fd`**: a compile may not change a held file's mode. The
 //! row is handled locally (F-0069). `main` calls the wrapper with a mode
 //! past `0o7777`, which is refused before any host is asked, to keep the

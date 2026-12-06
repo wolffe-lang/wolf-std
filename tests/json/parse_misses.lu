@@ -10,15 +10,15 @@
 //! (a comment, a trailing comma, a bare key, `NaN`, a leading `+`) is here
 //! as a miss rather than as a silence.
 //!
-//! The last two assertions are sc07's two-part row shape: an `else` proves
+//! The last two assertions are `1750278`'s two-part row shape: an `else` proves
 //! the miss path was taken and produced a value, and a final `?` lets the
 //! tag ride out of `main`, where `error: syntax` and exit 1 are the
 //! toolchain's own words rather than this repository's reading.
 //!
 //! All three tags live in ONE multi-arm handler over the module-crossing
-//! row — the shape F-0079 forbade for two sprints. lupin 0.1.13's
+//! row — the shape F-0079 forbade for two changes. lupin 0.1.13's
 //! arm-selection pass fixed it (wolf-interp#29; the split this file used
-//! to explain retired with the sc13-file pin bump, measured: the probe
+//! to explain retired with the `b980cc7` pin bump, measured: the probe
 //! that answered its first arm for every tag under 0.1.12 discriminates
 //! both arm orders under 0.1.13). The `deep` boundary (64 legal, 80 a
 //! raise, never a stack trap — the whole security argument for the

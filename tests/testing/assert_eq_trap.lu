@@ -4,7 +4,7 @@
 //!
 //! `assert_eq` under `cmp.Eq`: the equal pair passes silently, the
 //! unequal pair traps `assert`. Neither lane executes trait dispatch
-//! at the sc01 pins (F-0002): wolfc proves the instantiation through
+//! at the `39b2b37` pins (F-0002): wolfc proves the instantiation through
 //! mem then refuses honestly, lupin refuses at `Eq.eq` — ledgered; the
 //! file starts trapping on the pin bump that lands dispatch. Typed
 //! bindings dodge the i32-literal paper cut (F-0004).

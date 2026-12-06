@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.fs, os.fs.nonblock, os.fs.std, err.row
 //!
-//! **sc72: `fs.set_nonblock` and `fs.write_some`'s rows** (wolf 0.2.35's
-//! s254, wolf-lang#818, `[os.fs.nonblock]`). The standard streams are
+//! **#96: `fs.set_nonblock` and `fs.write_some`'s rows** (wolf 0.2.35's
+//! wolf-lang#848, wolf-lang#818, `[os.fs.nonblock]`). The standard streams are
 //! `invalid` by name (their open file is shared with whoever started the
 //! process); a forged and a closed handle are `io`; a file this row opened
 //! takes the flag and gives it back. `write_some` to a regular file takes

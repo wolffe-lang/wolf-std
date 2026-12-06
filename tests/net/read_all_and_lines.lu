@@ -2,12 +2,12 @@
 //! phase: run
 //! conforms: std.net, err.row, err.else
 //!
-//! The two operations sc08 refused to write, and the sending half that pairs
+//! The two operations `6338fec` refused to write, and the sending half that pairs
 //! with them: `read_all` reads to the peer's close, `write_line` adds exactly
 //! one terminator, `read_lines` splits what arrived. The loop they need can
 //! stop on `closed` and re-raise `timeout`/`utf8`/`io` unchanged now that a
-//! handler discriminates on every lane (F-0052 closed at s70, F-0043's
-//! payload half at s71).
+//! handler discriminates on every lane (F-0052 closed at wolf-lang `feb29b8`, F-0043's
+//! payload half at wolf-lang `3d5cee6`).
 //!
 //! **Dial first, then accept** — the module's law (F-0049: nothing here has a
 //! deadline, so an accept with no peer coming hangs until the rig's ceiling

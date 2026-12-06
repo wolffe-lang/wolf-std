@@ -5,7 +5,7 @@
 //! BAD P-256 SIGNATURE, by name: the openssl ECDSA-P256 cert with its
 //! LAST signature byte flipped — the DER still parses (the mutation is
 //! inside the signatureValue BIT STRING content), every structural
-//! check passes, and sc23's `p256.verify_der` answers false, so the
+//! check passes, and `c8c0c28`'s `p256.verify_der` answers false, so the
 //! chain rejects `bad_signature` (NOT `unsupported_alg` — the algorithm
 //! IS supported now; the signature is wrong). NATIVE-ONLY (two P-256
 //! ladders, past the non-native step budgets).

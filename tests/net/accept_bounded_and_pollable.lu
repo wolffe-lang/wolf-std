@@ -4,10 +4,10 @@
 //!
 //! **The three sentences wolf-std#8 says `accept`'s clause got wrong**,
 //! held as a test so the clause and `[os.net.accept]` cannot drift apart
-//! again. Until sc38 the clause read "There is no non-blocking accept and
+//! again. Until `fe997c1` the clause read "There is no non-blocking accept and
 //! no way to poll, so a program that accepts before anyone dials waits
-//! forever" — written at sc08, true then, and false on both halves by the
-//! time lobo's ws18 read it: sc37 landed `net.wait` thirty lines further
+//! forever" — written at `6338fec`, true then, and false on both halves by the
+//! time lobo read it: `42a0a4a` landed `net.wait` thirty lines further
 //! down this module, and wolf-lang#242 (`[os.net.accept]`, v0.2.6) bounded
 //! the park.
 //!

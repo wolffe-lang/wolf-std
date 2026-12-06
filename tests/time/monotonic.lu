@@ -14,7 +14,7 @@
 //!
 //! Two notes that would sit above their call sites if `wolf fmt` allowed
 //! it — a `//` comment directly above a dotted call still splits the call
-//! at the dot (F-0016, fifth sprint running), so they live here: a
+//! at the dot (F-0016, fifth change running), so they live here: a
 //! non-positive sleep returns immediately and is not an error, and the
 //! wall-clock assertion is the one `corpus/time/monotonic.lu` makes.
 //!

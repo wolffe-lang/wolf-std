@@ -11,7 +11,7 @@
 //!
 //! Every offset asserted here is a code-point boundary, and the multi-byte
 //! fixtures are the point: `find("héllo", "l")` is 3, not 2, because the
-//! answer is a BYTE offset (D25) — a function that returned 2 would be
+//! answer is a BYTE offset — a function that returned 2 would be
 //! counting characters and lying about the unit.
 
 use std.str

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, std.process, os.term.pty, os.term.size.set, os.term.attr, os.proc.session, os.proc.fds, err.row
 //!
-//! **sc81: a program on a pseudo-terminal, started by
+//! **#143: a program on a pseudo-terminal, started by
 //! `process.start_session`**, on both compiler machines. The pty is sized
 //! 30 by 100 and its echo and output processing are turned off on the
 //! master (ops 53 and 70) before the spawn; the slave is the child's 0, 1

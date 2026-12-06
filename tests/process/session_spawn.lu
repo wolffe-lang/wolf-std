@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, std.signal, os.proc.session, os.term.session, os.proc.job, os.signal.send.group, err.row
 //!
-//! **sc81: a child started by `process.start_session` leads a group that
+//! **#143: a child started by `process.start_session` leads a group that
 //! lies in another session**, held from outside, on both compiler
 //! machines. The child is `/bin/sh` (an interpreter's `os_exe` names the
 //! interpreter, so a self-spawn witness is native-only:

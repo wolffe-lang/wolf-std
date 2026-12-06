@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, err.row, err.propagate, os.fs.link, os.fs.truncate, os.fs.times
 //!
-//! s230 (wolf-lang#699, #702, #700): `fs.link`, `fs.truncate` and
+//! wolf-interp#236 (wolf-lang#699, #702, #700): `fs.link`, `fs.truncate` and
 //! `fs.set_times`, on files the program makes, on every host. A hard
 //! link is a second name of one file and never replaces; a truncation
 //! sets the length; `set_times` sets one time, keeps the other
@@ -11,7 +11,7 @@
 //! windows keeps 100 ns steps. The truncation is on a handle opened for
 //! writing (`fs.create`, the text written back): an append handle
 //! (`fs.open_append`) truncated on linux and exited 1 on every windows
-//! lane (sc59, CI run 38212337440), as `[os.fs.truncate]`'s windows
+//! lane (#63, CI run 38212337440), as `[os.fs.truncate]`'s windows
 //! posture reads — a handle that may only append is not one the host
 //! lets set a length.
 

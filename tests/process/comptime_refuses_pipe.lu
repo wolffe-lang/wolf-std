@@ -2,11 +2,11 @@
 //! phase: typecheck
 //! conforms: std.process, comptime.sandbox, comptime.sandbox.exec
 //!
-//! **D33 for `process.pipe` (s215), held one level down at `os_pipe`** —
+//! **The comptime refusal of `process.pipe` (wolf-interp#213), held one level down at `os_pipe`** —
 //! `comptime_refuses.lu`'s reasons, unchanged: a `comptime fn` cannot call
 //! across a module boundary at this pin (F-0051), and the row is handled
 //! locally because `?` in a `comptime fn` is outside the engine's subset
-//! (F-0069). `os_pipe` is `exec` in the sandbox table (ruling #54: a pipe
+//! (F-0069). `os_pipe` is `exec` in the sandbox table (a pipe
 //! exists to wire a child, so it is charged with the spawn family; this
 //! row said `io` until the pin carried the ruling, wolf 0.2.26).
 //! `os_spawn_fds` (`exec` too) is not witnessed here: its `List` arguments are outside the engine's subset
@@ -14,7 +14,7 @@
 //! `comptime_refuses.lu` uses `os_kill`; wolf-lang pins its `exec` entry
 //! in `crates/wolf_sema/tests/sandbox_s215.rs`. The pair is read as
 //! `p.0`, not destructured: a tuple PATTERN in a `let` is outside the
-//! engine's subset too and answered `unsupported` (measured at the s215
+//! engine's subset too and answered `unsupported` (measured at the wolf-interp#213
 //! heads, `std-heads-2f389a7f+wip.log` 18e9a236…).
 
 use std.process

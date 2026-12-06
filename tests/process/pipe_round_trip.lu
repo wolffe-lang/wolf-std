@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, os.proc.pipe, err.row, err.propagate
 //!
-//! **s215: `process.pipe()` is two `std.fs` files.** Written to through
+//! **wolf-interp#213: `process.pipe()` is two `std.fs` files.** Written to through
 //! `fs.write`, closed through `fs.close`, read through `fs.read` — no
 //! child, so the test is deterministic on every host and every lane. The
 //! read after the writer's close is `eof`: that is what tells a reader of

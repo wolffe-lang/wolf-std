@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, std.env, os.proc.session, os.term.session, os.proc.fork, os.proc.pipe, err.row
 //!
-//! **sc81: a session read from inside the child**, both ways a server
+//! **#143: a session read from inside the child**, both ways a server
 //! makes one, natively. **The fork's child** reads the parent's session,
 //! calls `lead_session` (served: a fork's child leads no group), then
 //! reads its session id and its group id each equal to its own process

@@ -13,7 +13,7 @@
 //! the empty string changes nothing; and `clear` leaves the buffer
 //! usable rather than consumed. `wolf fmt` splits a dotted call at the
 //! dot when a `//` comment sits directly above it (F-0016) and fmt is
-//! law (D34), so the notes moved up here instead.
+//! law, so the notes moved up here instead.
 
 use std.strbuf
 

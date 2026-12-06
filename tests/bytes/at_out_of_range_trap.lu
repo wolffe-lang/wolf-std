@@ -4,7 +4,7 @@
 //!
 //! `bytes.at` out of range traps `bounds` — the LANGUAGE's fault, from the
 //! language's own indexing, because `at` is `b[i]` and nothing else. This
-//! is the half of D25 that says byte indexing is legal: the operation
+//! is the half of the byte-offset rule that says byte indexing is legal: the operation
 //! exists here, and it is checked here exactly as `s[a..b]` is checked over
 //! `str`.
 //!

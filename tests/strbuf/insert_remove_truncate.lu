@@ -13,7 +13,7 @@
 //! no-op and truncating to 0 empties; and multi-byte content is sliced
 //! only at boundaries (`é` is `[0, 2)`). `wolf fmt` splits a dotted call
 //! at the dot when a `//` comment sits directly above it (F-0016) and
-//! fmt is law (D34), so the notes moved up here instead.
+//! fmt is law, so the notes moved up here instead.
 
 use std.strbuf
 

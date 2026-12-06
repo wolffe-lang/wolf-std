@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.passwd, err.row, err.else
 //!
-//! sc80: `passwd.parse` refuses every shape it cannot check by name, and
+//! #138: `passwd.parse` refuses every shape it cannot check by name, and
 //! `verify` carries the same names. The `$7$` base string and the other
 //! methods' strings were made by Ubuntu 24.04's `crypt` and `mkpasswd`
 //! from random passwords that were then discarded (generated test data);

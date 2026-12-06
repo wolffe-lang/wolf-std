@@ -2,10 +2,10 @@
 //! phase: run
 //! conforms: str.slice, std.str
 //!
-//! The sprint's documented byte-length test, over the adversarial fixture
+//! The change's documented byte-length test, over the adversarial fixture
 //! set: empty, ASCII, a two-byte code point, a four-byte astral code
 //! point, a combining-mark sequence, and a mixed kitchen-sink line. `len`
-//! is BYTES (D25) — every one of these numbers is a byte count, and the
+//! is BYTES — every one of these numbers is a byte count, and the
 //! combining-mark case is the one that shows why "length" and "how many
 //! things a reader sees" are different questions.
 
@@ -18,7 +18,7 @@ fn main() -> !int {
     if str.len("🐺") == 4 {} else { return 4 }
     if str.len("\u{1F43A}") == 4 {} else { return 5 }
     // "e" + U+0301 COMBINING ACUTE ACCENT: one grapheme, two code points,
-    // three bytes — and it is NOT equal to the precomposed "é" (D24 ships
+    // three bytes — and it is NOT equal to the precomposed "é" (the `str` rule ships
     // no normalization; see std.unicode's posture).
     if str.len("e\u{301}") == 3 {} else { return 6 }
     if "e\u{301}" == "é" { return 7 }

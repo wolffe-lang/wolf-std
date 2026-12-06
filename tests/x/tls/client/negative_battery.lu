@@ -121,7 +121,7 @@ fn sentinel_random() -> List[byte] {
 }
 
 /// Judge a ServerHello, returning the refusing tag's name (or "ok") —
-/// both faces of sc31's naming pair, one line each (wolf-std#3). The
+/// both faces of `2d810dd`'s naming pair, one line each (wolf-std#3). The
 /// parse's row comes back as its own NAME through `named` (so the
 /// literal `"decode_error"` this used to carry is now the row's word,
 /// not a copy of it), and `row_name` marks the negotiation. Every site
@@ -295,7 +295,7 @@ fn tampered_record_name() -> str {
         i = i + 1
     }
     // This match STAYS, and the reason is worth stating beside the
-    // three sites sc31's helper took: `record.open` raises the RECORD
+    // three sites `2d810dd`'s helper took: `record.open` raises the RECORD
     // layer's own vocabulary (`tag`, `short`, `unexpected`) and this
     // is a TRANSLATION into the client's names, not a naming of the
     // client's rows. `client.row_name` would answer the wrong words
@@ -315,7 +315,7 @@ fn tampered_record_name() -> str {
 }
 
 /// A Finished whose verify_data is wrong: `accept_finished` answers
-/// `decrypt_error` (sc21's tag, which the client maps to the same).
+/// `decrypt_error` (`f52e208`'s tag, which the client maps to the same).
 fn bad_finished_name() -> str {
     let secret = zeros(32)
     let th = zeros(32)
@@ -326,7 +326,7 @@ fn bad_finished_name() -> str {
     "accepted (should have rejected)"
 }
 
-/// Validate the sc22 leaf/root chain for a given host and time,
+/// Validate the `b326f09` leaf/root chain for a given host and time,
 /// returning the refusing tag name.
 fn chain_name(host: str, now: int) -> str {
     let leaf = bytes_of(
@@ -335,7 +335,7 @@ fn chain_name(host: str, now: int) -> str {
     let root = bytes_of(
         "308201373081eaa003020102020101300506032b657030223120301e06035504030c17776f6c662d7374642073633232207465737420726f6f74301e170d3235303130313030303030305a170d3335313233313233353935395a30223120301e06035504030c17776f6c662d7374642073633232207465737420726f6f74302a300506032b6570032100df29ea96435aa95c2b6f9176b5e2bc532916525aa49207b10e6b8e3e5bdefb08a345304330120603551d130101ff040830060101ff020101300e0603551d0f0101ff040403020106301d0603551d0e04160414783463495867e2affe02ec7ffbcf86216bc59be7300506032b6570034100573764a0bb4fd69a98281bc428deea50474f8e1e12e719c83310312ac790da36ff45bfc88ae586bdb5a03ed8537e922d80b07c7e4da3325af92f90efa2f68a07",
     )
-    // sc22's NINE chain rows, named by sc31's helper rather than by a
+    // `b326f09`'s NINE chain rows, named by `2d810dd`'s helper rather than by a
     // nine-arm transcription of them: `std.x.tls.client` re-exports
     // cert's row vocabulary verbatim, so a `cert` value's row rides
     // into `client.row_name` by width subtyping — the cross-module

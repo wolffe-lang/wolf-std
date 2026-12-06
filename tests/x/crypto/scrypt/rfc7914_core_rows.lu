@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.scrypt
 //!
-//! sc80: RFC 7914's three building-block vectors, quoted from
+//! #138: RFC 7914's three building-block vectors, quoted from
 //! `vendor/vectors/rfc/rfc7914.txt`: §8 (the Salsa20/8 Core on one
 //! 64-octet block), §9 (scryptBlockMix with r = 1, B[0] || B[1] in,
 //! B'[0] || B'[1] out) and §10 (scryptROMix with r = 1 and N = 16). Each

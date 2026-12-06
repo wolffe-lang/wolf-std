@@ -3,7 +3,7 @@
 //! conforms: mem.str.get, std.str, str.slice
 //!
 //! `str.get` — the boundary primitive, from the caller's side. This is the
-//! file that proves the five-sprint blocker is gone: every offset a caller
+//! file that proves the five-change blocker is gone: every offset a caller
 //! can name gets an ANSWER, and the three ways a range can be wrong (out of
 //! order, out of range, inside a code point) are one honest `none` rather
 //! than the uncatchable `bounds` trap `s[a..b]` raises for the same input.
@@ -12,7 +12,7 @@
 //! offset 2 is the interior byte of a two-byte code point and offset 3 is
 //! the boundary after it. `tests/str/slice_split_codepoint_traps.lu` is the
 //! same offset through the LANGUAGE's slice, where it faults; the pair is
-//! the whole D25 story in two files.
+//! the whole the byte-offset rule story in two files.
 
 use std.str
 

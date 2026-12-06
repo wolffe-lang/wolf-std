@@ -4,7 +4,7 @@
 //!
 //! Freeze interaction, the half that is legal today: a region is frozen
 //! and the list allocated in the ambient region stays READABLE across
-//! the boundary — `len`, `get` and `for` all work on frozen data (D10,
+//! the boundary — `len`, `get` and `for` all work on frozen data (the zero-annotation rule,
 //! `freeze` makes a graph deeply immutable, never unreachable). Writing
 //! through a frozen path is E1012 statically and under-enforced
 //! dynamically (interp#2), so this test never attempts one.

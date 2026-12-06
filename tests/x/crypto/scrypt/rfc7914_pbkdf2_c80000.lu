@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.scrypt
 //!
-//! sc80: RFC 7914 §11's second PBKDF2-HMAC-SHA-256 vector, P =
+//! #138: RFC 7914 §11's second PBKDF2-HMAC-SHA-256 vector, P =
 //! "Password", S = "NaCl", c = 80000, 64 octets, quoted from
 //! `vendor/vectors/rfc/rfc7914.txt`. 160,000 HMAC calls: the row also
 //! holds the module's claim that iterating the PRF keeps a constant

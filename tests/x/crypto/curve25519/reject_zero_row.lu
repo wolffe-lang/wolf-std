@@ -6,7 +6,7 @@
 //! all-zero u-coordinate) drives X25519 to the all-zero shared secret,
 //! and RFC 8446 §7.4.2 requires a TLS 1.3 endpoint to ABORT rather than
 //! use it. The `zero` row is how the module answers, and NO secret
-//! escapes on that path. Two halves (the sc07 row-test shape): an
+//! escapes on that path. Two halves (the `1750278` row-test shape): an
 //! `else` proves the miss path is taken and the fallback the caller
 //! sees is EMPTY, and a final `?` rides `zero` out of `main` so the
 //! toolchain names it (`error: zero`, exit 1). Wycheproof's

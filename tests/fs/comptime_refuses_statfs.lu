@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.statfs
 //!
-//! **D33 for `fs.statfs` (wolf-std#141), held one level down at
+//! **The comptime refusal of `fs.statfs` (wolf-std#141), held one level down at
 //! `fs_statfs`**: a compile may not read the host's file systems. The row
 //! is handled locally (F-0069). `main` names `fs.statfs` in a call the
 //! typecheck phase never runs, to keep the import used.

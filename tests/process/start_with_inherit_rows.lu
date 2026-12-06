@@ -34,13 +34,13 @@
 //! `inherit` is a READ parameter (X1's default mode), so handing a
 //! listener down neither consumes nor closes it, and a master serving N
 //! workers hands the same set to each spawn in turn and re-spawns any one
-//! of them after a `kill -9`. That is lobo's ws18 argument — the listener
+//! of them after a `kill -9`. That is lobo's argument — the listener
 //! set is a property of the MASTER and each spawn is an event that
 //! BORROWS it — measured rather than asserted in prose, and it holds on
 //! the host that never spawns: declining the set does not touch it.
 //!
-//! **sc48: the witness stopped asserting the POSIX words (wolf-std#34).**
-//! From sc39 to sc47 (1) counted only `io` and (2) only `not_found`, so
+//! **#38: the witness stopped asserting the POSIX words (wolf-std#34).**
+//! From `551357e` to #35 (1) counted only `io` and (2) only `not_found`, so
 //! on `rig (windows-latest)` both calls took their `unsupported` arm and
 //! the row was `exit(1)` behind a `continue-on-error` marker (run
 //! 34686645924, `expected exit(0), observed exit(1)`). Each call now

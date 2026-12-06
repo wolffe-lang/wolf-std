@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process
 //!
-//! The PURE half of a capability module, in its own file (§14's sc10 rule):
+//! The PURE half of a capability module, in its own file (§14's `b1a0473` rule):
 //! building an argv, extending it, reading it back and judging an exit code
 //! touch no host at all. lupin resolves module bodies lazily, so this is
 //! the one `std.process` test that runs on the interpreter lane even though
