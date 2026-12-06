@@ -1,5 +1,0 @@
-fn main() -> !int {
-    let s = net_fetch("localhost")
-    print("net_fetch={s}")
-    0
-}
