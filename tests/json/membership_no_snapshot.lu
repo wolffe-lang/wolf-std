@@ -8,7 +8,9 @@
 use std.json
 
 fn main() -> !int {
-    let obj = json.parse("{{\"null\":null,\"false\":false,\"nested\":[1,{{\"x\":2}}],\"again\":0,\"again\":3}}") else return 1
+    let obj = json.parse(
+        "{{\"null\":null,\"false\":false,\"nested\":[1,{{\"x\":2}}],\"again\":0,\"again\":3}}",
+    ) else return 1
     for key in ["null", "false", "nested", "again", "absent", ""] {
         var scanned = false
         let entries = json.as_obj(obj) else return 2

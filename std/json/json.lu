@@ -418,20 +418,13 @@ pub fn has(v: Value, key: str) -> bool {
     }
 }
 
-/// The lookup itself. Private, and a linear scan for two recorded
-/// reasons: the builtin `Map` has no `has` and its absent-key read
-/// answers `()` rather than raising (F-0011), and `std.map.has` — the
-/// std function whose job this is — carries an `Eq` bound, so calling it
-/// is "`Eq` is a trait; traits, enums and type-level items have no
-/// dynamic semantics here" (F-0002). Comparing `str` keys with `==` runs;
-/// this body flips back to `map.has` the day trait dispatch does.
+/// Direct membership lookup. An absent Map read raises `none`; a present
+/// value of any JSON kind counts as membership, including null and false.
+/// This does not materialize a `pairs()` snapshot of every entry. The
+/// selected value may still be copied by the Map read.
 fn obj_has(m: Map[str, Value], key: str) -> bool {
-    for pair in m.pairs() {
-        if pair.0 == key {
-            return true
-        }
-    }
-    false
+    let _value = m[key] else { return false }
+    true
 }
 
 /// The value at `key`; `none` when the object has no entry there, `kind`
