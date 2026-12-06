@@ -154,6 +154,7 @@ RULES = [
     ("vendor/**", BOTH),
     ("upstream", BOTH),
     ("xtask/**", BOTH),
+    ("tools/**", BOTH),
     ("ci/**", BOTH),
     (".github/**", BOTH),
     (".cargo/**", BOTH),
