@@ -114,11 +114,6 @@ fn alphabet_url() -> str {
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 }
 
-/// The character for a 6-bit value. Private.
-fn char_of(v: int, alphabet: str) -> str {
-    alphabet[v..v + 1]
-}
-
 /// The 6-bit value of the character `s` starts with, or -1. Private: the
 /// probe runs against the owned alphabet, never a slice of the input.
 ///
@@ -170,39 +165,40 @@ fn byte_at(b: List[byte], i: int) -> int {
 /// `b` encoded with `alphabet`, padded with `=` when `padded`. Private:
 /// the shared body of `encode` and `url_encode`.
 fn encode_with(b: List[byte], alphabet: str, padded: bool) -> str {
-    var out = ""
+    // Bind the fixed 64-byte alphabet once, never the growing output.
+    let chars = alphabet.bytes()
+    var out = List[byte]()
     let n = b.len
     var i: int = 0
     while i + 3 <= n {
         let group = byte_at(b, i) * 65536 + byte_at(b, i + 1) * 256 + byte_at(b, i + 2)
-        let c0 = char_of(group / 262144, alphabet)
-        let c1 = char_of(group / 4096 % 64, alphabet)
-        let c2 = char_of(group / 64 % 64, alphabet)
-        let c3 = char_of(group % 64, alphabet)
-        out = "{out}{c0}{c1}{c2}{c3}"
+        (mut out).push(chars[group / 262144])
+        (mut out).push(chars[group / 4096 % 64])
+        (mut out).push(chars[group / 64 % 64])
+        (mut out).push(chars[group % 64])
         i = i + 3
     }
     let rest = n - i
     if rest == 1 {
         let group = byte_at(b, i) * 16
-        let c0 = char_of(group / 64, alphabet)
-        let c1 = char_of(group % 64, alphabet)
-        out = "{out}{c0}{c1}"
+        (mut out).push(chars[group / 64])
+        (mut out).push(chars[group % 64])
         if padded {
-            out = "{out}=="
+            (mut out).push(61 as byte)
+            (mut out).push(61 as byte)
         }
     }
     if rest == 2 {
         let group = byte_at(b, i) * 1024 + byte_at(b, i + 1) * 4
-        let c0 = char_of(group / 4096, alphabet)
-        let c1 = char_of(group / 64 % 64, alphabet)
-        let c2 = char_of(group % 64, alphabet)
-        out = "{out}{c0}{c1}{c2}"
+        (mut out).push(chars[group / 4096])
+        (mut out).push(chars[group / 64 % 64])
+        (mut out).push(chars[group % 64])
         if padded {
-            out = "{out}="
+            (mut out).push(61 as byte)
         }
     }
-    out
+    // Both alphabets and padding are ASCII, so validation cannot fail.
+    str_from_utf8(out) else ""
 }
 
 /// `s` decoded with `alphabet`; `strict` demands a length that is a
