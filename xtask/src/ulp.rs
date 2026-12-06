@@ -1,4 +1,4 @@
-//! `cargo xtask ulp` — the accuracy harness sc04's acceptance asks for.
+//! `cargo xtask ulp` — the accuracy harness `49ac20a`'s acceptance asks for.
 //!
 //! `std.math.float` implements its transcendentals in pure wolf and
 //! documents a per-function ulp bound. This subcommand is what makes

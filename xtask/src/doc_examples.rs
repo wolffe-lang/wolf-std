@@ -1,10 +1,10 @@
 //! `cargo xtask doc-examples` — the API-CONVENTIONS §4 extractor, live
-//! from sc01 on: every fenced ```wolf-doc-example``` block in the std
+//! from `39b2b37` on: every fenced ```wolf-doc-example``` block in the std
 //! tree is executable, always. Each block becomes a staged entry file
 //! importing the documented module (`use std.<dotted path>`, nested
 //! modules included) and runs under both lanes.
 //!
-//! Line classification is §4's sc02 amendment, implemented in
+//! Line classification is §4's `3762a3c` amendment, implemented in
 //! `is_assertion`/`validate_line`: a line carrying a relational operator
 //! is an ASSERTION and becomes `if LINE { } else { return N }` (N = the
 //! 1-based line index); every other line is a STATEMENT and passes
@@ -15,7 +15,7 @@
 //! The doc-truth gate: lupin must reach `exit(0)` — a documented
 //! example the reference machine cannot execute truthfully is a doc
 //! bug, and an unrunnable example belongs in prose (§4). The compiler's
-//! two rungs (checked and, from sc04, native) must reach `exit(0)` or
+//! two rungs (checked and, from `49ac20a`, native) must reach `exit(0)` or
 //! refuse honestly (`unsupported`); a static rejection (`fail(E…)`) is a
 //! doc bug too. The one exception to the lupin half is the ledger's own
 //! word, `mirror-lag` (`LUPIN_MIRROR_LAG`, wolf-std#37): an example the
@@ -23,7 +23,7 @@
 //! named code or sentence, and red the day it runs. Keyed by the call it
 //! names, so a module may hold lagging blocks and running ones at once.
 //!
-//! sc01 left "fold examples into tests/ledger.toml" to sc02; sc02's
+//! `39b2b37` left "fold examples into tests/ledger.toml" to `3762a3c`; `3762a3c`'s
 //! answer, for the closeout to confirm: NO. The ledger's value is
 //! recording a per-implementation *depth* that may legitimately be
 //! shallow, while an example has exactly one legitimate depth on the
@@ -45,7 +45,7 @@ use std::time::Duration;
 /// Waivers for wolfc rejections caused by FILED upstream bugs, not by
 /// the example: (module, error code, finding). A waiver is loud in the
 /// output and dies with the pin bump that fixes its finding.
-/// Empty at the sc03 pin, and that is the point: sc02's one waiver
+/// Empty at the `7e8dc2a` pin, and that is the point: `3762a3c`'s one waiver
 /// (`iter` / `E1001` / F-0005 — the pinned mem tier's List
 /// reads-as-moves) died with the pin bump that closed wolf-lang#6, exactly
 /// as the comment above it promised. A waiver is a debt with a name, not a
@@ -62,26 +62,26 @@ const WOLFC_WAIVERS: &[(&str, &str, &str)] = &[];
 /// something an implementation may not have, never to excuse one
 /// function.
 ///
-/// Two reasons put a module here, and sc10 added the second.
+/// Two reasons put a module here, and `b1a0473` added the second.
 ///
 /// 1. **An OS CAPABILITY (I13) an implementation may honestly not have**
-///    (sc07): `fs`, `io`, `net`, `time` (`Clock`), `env` (`env`) and — from
-///    sc11 — `process` (`Exec`). At the sc11 pin lupin has the `time_*`
+///    (`1750278`): `fs`, `io`, `net`, `time` (`Clock`), `env` (`env`) and — from
+///    `f1f7c5a` — `process` (`Exec`). At the `f1f7c5a` pin lupin has the `time_*`
 ///    and `env_*` tiers and declines `fs`, `net`, `json` and the process
 ///    trio, each with a sentence in its refusal; the list stays as it is
 ///    because a lane an implementation may honestly not have is what the
 ///    entry records, not the lane it happens to have today.
-/// 2. **A builtin tier only one rung has landed** (sc10): `x.json`
+/// 2. **A builtin tier only one rung has landed** (`b1a0473`): `x.json`
 ///    reaches no capability at all — the `json_*` family is the one PURE
 ///    builtin family, no I13 tag, no sandbox category — and its kernels
-///    execute on the checked tier alone at s40, because the native mirror
+///    execute on the checked tier alone at wolf-lang `73ea338`, because the native mirror
 ///    and the interpreter's own are unwritten. `process` is in this class
 ///    too, from the other direction: the native rung refuses the trio by
 ///    name, so its examples run on the checked lane alone. The honesty this
 ///    list encodes is the same either way: the example ran somewhere, and
 ///    the lanes that refused said so.
 ///
-/// sc83 adds `poll`: its readiness-set operations are Exec, deliberately
+/// #150 adds `poll`: its readiness-set operations are Exec, deliberately
 /// refused by the reference machine. Pure constructor/constants still run;
 /// every individual example must execute on at least one serving lane.
 const CAPABILITY_MODULES: &[&str] = &[
@@ -112,35 +112,35 @@ const CAPABILITY_MODULES: &[&str] = &[
 /// here is a debt with a name — this one died at the lupin release that
 /// resolved the primitive.
 ///
-/// **EMPTY at the sc14 pin, one sprint after it was added, and that is the
+/// **EMPTY at the `1448604` pin, one change after it was added, and that is the
 /// mechanism working rather than the mechanism being unnecessary.** The one
 /// entry was `("bytes", "bytes.to_str", "F-0075 — lupin 0.1.11 has no
 /// `str_from_utf8`")`; lupin 0.1.12 resolves the name, the example runs on
 /// three lanes, and the waiver went out in the same commit as the
 /// measurement. A waiver list that never empties is a list of excuses;
-/// this one emptied on schedule, exactly as `WOLFC_WAIVERS` did at sc03.
+/// this one emptied on schedule, exactly as `WOLFC_WAIVERS` did at `7e8dc2a`.
 ///
-/// **THREE ENTRIES at the sc24 pin, one debt with one name shared by
-/// all: is26.** The char surface landed on the wolf lanes (D58,
+/// **THREE ENTRIES at the `6550ed6` pin, one debt with one name shared by
+/// all: lupin 0.1.15.** The char surface landed on the wolf lanes (`[type.char]`,
 /// `[type.char]`) while lupin 0.1.14 had no `chars()` and no `char` —
-/// the interpreter's char tier was is26, running concurrently — so the
+/// the interpreter's char tier was lupin 0.1.15, running concurrently — so the
 /// three char-surface examples ran on two lanes and were honestly
 /// `unsupported` on the third. Each needle keyed the CALL whose refusal
 /// was waived.
 ///
-/// **EMPTY AGAIN at the sc25 pin, on schedule.** lupin 0.1.15 — the
-/// is26 scalar release — runs all three char-surface examples
+/// **EMPTY AGAIN at the `54764c1` pin, on schedule.** lupin 0.1.15 — the
+/// lupin 0.1.15 scalar release — runs all three char-surface examples
 /// (re-measured under `doc-examples` at the bump before the entries
-/// left), so the sc24 set died in the same commit as the measurement,
+/// left), so the `6550ed6` set died in the same commit as the measurement,
 /// exactly as its own doc promised. That is the mechanism working a
-/// second time (sc13 armed it, sc14 emptied it, sc24 re-armed it), and
+/// second time (`aad9939` armed it, `1448604` emptied it, `6550ed6` re-armed it), and
 /// the mechanism itself deliberately stays: a std surface will land on
 /// the wolf lanes ahead of a lupin release again, and the next entry
 /// costs a finding name, not plumbing.
-/// **THREE ENTRIES at the sc37 pin, one debt with one name shared by
+/// **THREE ENTRIES at the `42a0a4a` pin, one debt with one name shared by
 /// all: F-0110** — and this is the case the paragraph above predicted
 /// in so many words ("a std surface will land on the wolf lanes ahead
-/// of a lupin release again"). s137's builtins arrive in wolf-lang
+/// of a lupin release again"). wolf-lang#240's builtins arrive in wolf-lang
 /// v0.2.5 (`6ade878`); lupin 0.1.26, the newest release there is,
 /// conforms to `982f857` = v0.2.4. So `net_listen_with`, `net_wait` and
 /// `os_cpus` do not RESOLVE on the reference machine — it does not
@@ -151,10 +151,10 @@ const CAPABILITY_MODULES: &[&str] = &[
 /// (which is pure std code and runs everywhere), stay gated on all
 /// three lanes. Dies at the first lupin conforming past `6ade878`,
 /// re-measured at that bump before the entries leave.
-/// **EMPTIED A THIRD TIME at sc38**, and one release earlier than the
-/// letter above predicted. lupin **0.1.27** (is38, "the cores in the
+/// **EMPTIED A THIRD TIME at `fe997c1`**, and one release earlier than the
+/// letter above predicted. lupin **0.1.27** (lupin 0.1.27, "the cores in the
 /// mirror") conforms AT `6ade878`, not past it — and that is enough,
-/// because `6ade878` IS v0.2.5, the release s137's builtins land in.
+/// because `6ade878` IS v0.2.5, the release wolf-lang#240's builtins land in.
 /// The letter was a proxy for the condition that actually mattered
 /// (has the reference machine been SHOWN these calls), and re-measuring
 /// beat re-reading it: all three needles reach `exit(0)` under lupin
@@ -164,10 +164,10 @@ const CAPABILITY_MODULES: &[&str] = &[
 /// that a waiver had gone inert.
 const LUPIN_TIER_WAIVERS: &[(&str, &str, &str)] = &[];
 
-/// **The ledger's `mirror-lag` word, for examples** (sc49, wolf-std#37).
+/// **The ledger's `mirror-lag` word, for examples** (#40, wolf-std#37).
 ///
 /// `tests/ledger.toml` has spelled "the reference machine is short of a
-/// clause the compiler lanes run" as `mirror-lag(E…)` since sc46
+/// clause the compiler lanes run" as `mirror-lag(E…)` since #33
 /// (F-0121, wolf-std#27). This extractor had no such word, so a module
 /// the mirror refuses could not fence an example at all: the capability
 /// list is per-module-FOREVER, the tier waiver is per-CALL-per-finding,
@@ -199,17 +199,17 @@ const LUPIN_TIER_WAIVERS: &[(&str, &str, &str)] = &[];
 ///
 /// `(module, the call that must appear in the block, the refusal, the
 /// issue)`. Keyed by the CALL, not by the module alone, for the reason
-/// `LUPIN_TIER_WAIVERS` is: a module is not all one lane. sc49 wrote
+/// `LUPIN_TIER_WAIVERS` is: a module is not all one lane. #40 wrote
 /// these per module, which was true while every `std.range` block went
-/// through an accessor; sc50's `range.collect` is a `std.range` block
+/// through an accessor; #43's `range.collect` is a `std.range` block
 /// that names no accessor and RUNS on the reference machine, and a
 /// module-keyed entry called that "the mirror moved" — the gate firing
 /// correctly on a key too coarse to say what it meant. One entry per
 /// example keeps the promise this word exists to make: each dies on the
 /// release that runs ITS block, and no sibling block is excused with it.
 pub(crate) const LUPIN_MIRROR_LAG: &[(&str, &str, &str, &str)] = &[
-    // EMPTY at sc51. The four `std.range` accessor entries sc49 wrote and
-    // sc50 re-keyed per call are RETIRED here: lupin 0.1.37 mirrors
+    // EMPTY at #45. The four `std.range` accessor entries #40 wrote and
+    // #43 re-keyed per call are RETIRED here: lupin 0.1.37 mirrors
     // `[type.range.accessor]`, so `range.is_empty(`, `range.contains(`,
     // `range.len(` and `range.clamp_to(` all reach `exit(0)` on the
     // reference lane and every one of the four reported "never fired —
@@ -217,22 +217,22 @@ pub(crate) const LUPIN_MIRROR_LAG: &[(&str, &str, &str, &str)] = &[
     // flip, which is wolf-lang#177's lesson and the reason the gate
     // refuses a waiver that has stopped being true.
     //
-    // sc66 (wolf 0.2.33 / lupin 0.1.54) wrote two entries, one debt with
-    // one name, wolf-interp#261: s246's `os_signal_ignore_one` and
+    // #78 (wolf 0.2.33 / lupin 0.1.54) wrote two entries, one debt with
+    // one name, wolf-interp#261: wolf-lang#789's `os_signal_ignore_one` and
     // `os_signal_default_one` arrived in wolf 0.2.33 and lupin 0.1.54 had
     // never been shown them, so `std.signal`'s `ignore_one` and
     // `reset_one` examples ran on both compiler rungs and were refused by
-    // name on the reference lane. sc68 (lupin 0.1.55) RETIRES both, in
-    // the commit that lets the two blocks run on three lanes: is77
+    // name on the reference lane. #83 (lupin 0.1.55) RETIRES both, in
+    // the commit that lets the two blocks run on three lanes: wolf-interp#264
     // resolves the calls and answers the sending shape both examples ask
     // (`kill()`, two meanings: `invalid`), so each reaches `exit(0)` on
     // lupin and the gate said "the mirror moved" at `signal.lu:272` and
     // `:297` and "never fired" for both entries (r39's `std-r39.log`, and
-    // sc68's own run beside the published 0.1.55). EMPTY again, as at
-    // sc51.
+    // #83's own run beside the published 0.1.55). EMPTY again, as at
+    // #45.
     //
-    // sc72 (wolf 0.2.35 / lupin 0.1.56): two entries, one debt with one
-    // name, wolf-interp#277. s253's `os_name` and `os_arch` arrive in wolf
+    // #96 (wolf 0.2.35 / lupin 0.1.56): two entries, one debt with one
+    // name, wolf-interp#277. wolf-lang#847's `os_name` and `os_arch` arrive in wolf
     // 0.2.35 and lupin 0.1.56 has never been shown them, so `std.os`'s
     // `name` and `arch` examples run on both compiler rungs and are refused
     // by name on the reference lane. `std.os` is not a capability module
@@ -240,12 +240,12 @@ pub(crate) const LUPIN_MIRROR_LAG: &[(&str, &str, &str, &str)] = &[
     // call and the module's other example stays gated on three lanes. Both
     // go red the day the pinned lupin runs them, and leave in that commit.
     //
-    // sc81 (wolf 0.2.39 / lupin 0.1.61) RETIRES both, in the commit that
+    // #143 (wolf 0.2.39 / lupin 0.1.61) RETIRES both, in the commit that
     // flips `os/host_rows`: lupin resolves `os_name` and `os_arch` from
     // 0.1.59 (wolf-interp#277), the gate said "the mirror moved" at
     // `os.lu:101` and `:121` and "never fired" for both entries
     // (wolf-std#125, measured again at this pin), and the two examples run
-    // on three lanes. EMPTY again, as at sc51 and sc68.
+    // on three lanes. EMPTY again, as at #45 and #83.
 ];
 
 /// Does the reference lane's answer hold a mirror-lag entry's refusal?
@@ -306,14 +306,14 @@ pub fn doc_examples() -> Result<(), String> {
     }
     let ceiling = Duration::from_secs(exec::timeout_secs());
     let mut reds: Vec<String> = Vec::new();
-    // wolf-lang#177's lesson, mechanized on this side too (is38 built the
+    // wolf-lang#177's lesson, mechanized on this side too (lupin 0.1.27 built the
     // same gate for `differ::retired_waivers`): a waiver that outlives
     // its refusal is a HOLE exactly where a gate used to be. Nothing
     // below can notice on its own — `tier_waived` fires only on
     // `Unsupported`, so a lane that starts RUNNING makes the entry
     // silently inert while the list goes on asserting a refusal that no
-    // longer happens. Both times this list emptied (sc14, sc25) a HUMAN
-    // noticed at a bump; sc38 is the third and it is a gate instead.
+    // longer happens. Both times this list emptied (`1448604`, `54764c1`) a HUMAN
+    // noticed at a bump; `fe997c1` is the third and it is a gate instead.
     let mut waiver_fired = vec![false; LUPIN_TIER_WAIVERS.len()];
     let mut lag_fired = vec![false; LUPIN_MIRROR_LAG.len()];
     let mut lag_ledger: Vec<String> = Vec::new();
@@ -515,7 +515,7 @@ fn run_lane(
     ceiling: Duration,
 ) -> Result<(Verdict, Vec<String>, Option<String>), String> {
     let mut cmd = Command::new(bin);
-    // The staged package root is the working directory (sc07), so an
+    // The staged package root is the working directory (`1750278`), so an
     // os-facing example writes its scratch files there and nowhere else.
     cmd.current_dir(&staged.root);
     cmd.arg("conform-run");
@@ -544,14 +544,14 @@ fn run_lane(
     }
     let rec = record::parse(&got.stdout, imp.ledger_name())?;
     // The verdict AND the warnings: the gate applies to documentation too
-    // (sc09), and a warning is reported like any other doc bug — collected,
+    // (`d132ce6`), and a warning is reported like any other doc bug — collected,
     // named, and never allowed to stop the sweep, so one bad example does
     // not hide the next one. See `runner`'s gate and F-0046/F-0053.
     Ok((rec.verdict, rec.warnings, rec.unsupported_reason))
 }
 
 /// Relational operators an assertion line must carry (§4 amendment,
-/// sc02): an example line is an ASSERTION when it relates two
+/// `3762a3c`): an example line is an ASSERTION when it relates two
 /// expressions, and a STATEMENT otherwise. Without the rule a
 /// unit-returning call (`list.push(mut xs, 1)`) could not appear in an
 /// example at all, and a bare predicate call would silently stop being
@@ -564,7 +564,7 @@ fn is_assertion(line: &str) -> bool {
 }
 
 /// The line with every string literal's CONTENTS blanked out, so that an
-/// operator inside a literal cannot decide the line's kind. sc05 found
+/// operator inside a literal cannot decide the line's kind. `77bb253` found
 /// this the hard way: `let bad = base64.decode("T!==") else List[int]()`
 /// is a statement whose payload contains `!=`, and classifying it as an
 /// assertion wrapped a `let` in an `if` (E0201). Escapes are honoured so
@@ -638,7 +638,7 @@ fn validate_line(line: &str, origin: &str) -> Result<(), String> {
         || l.contains(" = ")
         || l.ends_with(')')
         // a propagating call (`fs.write_text(p, t)?`) — the whole shape of
-        // an os-facing statement (sc07): the operation returns a row, the
+        // an os-facing statement (`1750278`): the operation returns a row, the
         // example's generated `main` is `-> !int`, and `?` is how a
         // statement that can fail is written honestly. Without this a
         // fallible statement could only be spelled with an `else`, which
@@ -779,7 +779,7 @@ mod tests {
 
     #[test]
     fn a_propagating_statement_is_a_statement() {
-        // sc07: the os-facing statement shape. `?` ends the line, the
+        // `1750278`: the os-facing statement shape. `?` ends the line, the
         // generated `main` is `-> !int`, and the example documents the
         // propagation the caller actually writes.
         assert!(validate_line("fs.write_text(\"a.tmp\", \"x\")?", "t").is_ok());
@@ -792,16 +792,16 @@ mod tests {
     fn capability_modules_are_the_unequal_lane_facades() {
         // The list is a review surface: it must stay tiny, and a module
         // joins it only when a lane can honestly refuse ANY of its
-        // examples. `net` joined in sc08 (its two address helpers are pure,
+        // examples. `net` joined in `6338fec` (its two address helpers are pure,
         // but the seven socket functions can be refused); `time` and `env`
-        // joined in sc10 for the same reason at the `Clock` and `env`
-        // tiers; `x.json` joined in sc10 for a DIFFERENT reason, which is
+        // joined in `b1a0473` for the same reason at the `Clock` and `env`
+        // tiers; `x.json` joined in `b1a0473` for a DIFFERENT reason, which is
         // why the constant's doc names two — it reaches no capability at
-        // all and its builtin tier has one rung. `process` joined in sc11
+        // all and its builtin tier has one rung. `process` joined in `f1f7c5a`
         // for BOTH reasons at once: `Exec` is a capability an
         // implementation may decline entirely (lupin does, by design) and
         // the trio's native rung is unwritten, so its examples run on the
-        // checked lane alone. sc83 adds poll: its owned descriptor wait
+        // checked lane alone. #150 adds poll: its owned descriptor wait
         // is an Exec capability, deliberately refused by the interpreter.
         // Constants and the pure constructor still execute; every block
         // retains the requirement that at least one lane actually runs it.
@@ -813,11 +813,11 @@ mod tests {
 
     #[test]
     fn a_tier_waiver_names_one_call_and_not_a_module() {
-        // sc13 added the mechanism with one entry; sc14 emptied it, because
-        // lupin 0.1.12 resolves `str_from_utf8` (F-0075 closed). sc24
+        // `aad9939` added the mechanism with one entry; `1448604` emptied it, because
+        // lupin 0.1.12 resolves `str_from_utf8` (F-0075 closed). `6550ed6`
         // re-armed it with the three char-surface examples (the wolf lanes
-        // ran D58's char, lupin's char tier was is26); sc25 emptied it
-        // again, because lupin 0.1.15 — the is26 release — runs all three
+        // ran `[type.char]`'s char, lupin's char tier was lupin 0.1.15); `54764c1` emptied it
+        // again, because lupin 0.1.15 — the lupin 0.1.15 release — runs all three
         // (re-measured at the bump). The test keeps BOTH halves: the list
         // is empty now, and the matcher it is read through still keys on
         // the CALL rather than on the module, so the next entry cannot
@@ -833,10 +833,10 @@ mod tests {
                 "a needle keys a CALL, never a module ({m}: {needle})"
             );
         }
-        // sc37 RE-ARMED the list for the third time, with the case the
+        // `42a0a4a` RE-ARMED the list for the third time, with the case the
         // constant's own doc predicted: three calls, one finding name
         // (F-0110), a release-ordering debt rather than a semantic one.
-        // sc38 EMPTIED it again at lupin 0.1.27, measured before the
+        // `fe997c1` EMPTIED it again at lupin 0.1.27, measured before the
         // entries left (all three needles reach exit(0) there). The
         // invariants above bind every FUTURE entry — each names a
         // finding, each needle keys a CALL — and they are the half of
@@ -954,7 +954,7 @@ mod classifier_tests {
 
     #[test]
     fn a_relation_inside_a_string_literal_does_not_make_an_assertion() {
-        // sc05's base64 example: a STATEMENT whose payload carries `!=`.
+        // `77bb253`'s base64 example: a STATEMENT whose payload carries `!=`.
         let line = r#"let bad = base64.decode("T!==") else List[int]()"#;
         assert!(!is_assertion(line));
         // The real relation, outside any literal, still decides.

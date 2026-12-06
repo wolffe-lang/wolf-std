@@ -2,7 +2,7 @@
 //! a DATA pin: `upstream/` is the submodule (sparse: `spec/` + `corpus/`),
 //! `vendor/upstream/` is the tracked snapshot (PIN + anchors.json) that
 //! keeps CI working where the private submodule cannot clone (org policy
-//! disables deploy keys — the lesson ls00 §3 already paid for).
+//! disables deploy keys — a lesson already paid for).
 //! Snapshot == submodule whenever the submodule is present; PIN
 //! well-formed always.
 
@@ -37,7 +37,7 @@ pub fn sync_pin() -> Result<(), String> {
         .map_err(|e| format!("vendor/upstream/anchors.json: corrupt snapshot: {e}"))?;
     println!("sync-pin: anchors.json snapshot parses (registry v1)");
 
-    // The CLAUSE ships as snapshot data too, since sc40: `anchors.json`
+    // The CLAUSE ships as snapshot data too, since #12: `anchors.json`
     // answers what the pin PUBLISHES and `05-conformance.md` answers what
     // it REGISTERS, and the admission gates need both to read
     // `[conf.anchor.ns.admit]` in the direction the registry cannot see.

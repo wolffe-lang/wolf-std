@@ -1,4 +1,4 @@
-//! sc70: a native witness against the host date binary, on both Unix hosts.
+//! #90: a native witness against the host date binary, on both Unix hosts.
 use crate::{bins, exec, repo_root};
 use std::process::Command;
 use std::time::Duration;

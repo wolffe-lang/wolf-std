@@ -4,13 +4,13 @@
 //! package root and runs there — byte-identical copies, sorted
 //! `read_dir`, no symlinks (windows tier-1 keeps us honest).
 //!
-//! **The std tree is staged AS `std/`** (sc02): the wolf lane is invoked
+//! **The std tree is staged AS `std/`** (`3762a3c`): the wolf lane is invoked
 //! with `--std-root <scratch>/std`, so `use std.cmp` resolves against
 //! this repository's tree exactly as it will in a released toolchain —
 //! the F-0001 interim is retired compiler-side (wolf-lang#1 closed by
-//! s26's `--std-root`/`WOLF_STD` loader).
+//! the compiler's `--std-root`/`WOLF_STD` loader).
 //!
-//! THE MIRROR IS RETIRED (sc04, lupin 0.1.2 / wolf-interp#6 closed).
+//! THE MIRROR IS RETIRED (`49ac20a`, lupin 0.1.2 / wolf-interp#6 closed).
 //! Until this pin the scratch root also carried a flat copy of every
 //! module directory (`std/cmp/` as `cmp/`) because lupin bound a
 //! `use std.cmp` to the path's LAST segment and looked for a package
@@ -32,13 +32,13 @@ pub struct Staged {
     /// The staged std tree's root (absolute) — `--std-root`'s argument.
     pub std_root: PathBuf,
     /// The staged package root (absolute), and the WORKING DIRECTORY every
-    /// lane is invoked in (sc07). It is the per-test scratch directory the
+    /// lane is invoked in (`1750278`). It is the per-test scratch directory the
     /// filesystem tier needs: a relative path in a wolf literal
     /// (`"probe.tmp"`) lands here, one test cannot see another's files, the
     /// staging step wipes it before every run, and nothing is ever written
     /// into the source tree. Relative-and-forward-slashed is also the only
     /// spelling that survives a windows temp path inside a wolf string
-    /// literal, where a backslash is an escape (the s38 lesson).
+    /// literal, where a backslash is an escape (the wolf-lang `5be3dd2` lesson).
     pub root: PathBuf,
 }
 
@@ -55,7 +55,7 @@ pub fn stage_test(entry: &Path, std_root: &Path, scratch: &Path) -> Result<Stage
         .ok_or_else(|| format!("stage: entry has no file name: {}", show(entry)))?;
     copy_file(entry, &scratch.join(file_name))?;
 
-    // sc70: fixtures belong to the entry's directory, not to std/. A sibling
+    // #90: fixtures belong to the entry's directory, not to std/. A sibling
     // fixtures tree is data, copied byte-for-byte with the same symlink ban.
     let fixtures = entry
         .parent()
@@ -155,7 +155,7 @@ mod tests {
         let member = root.join("stage/std/prelude/prelude.lu");
         assert_eq!(fs::read(member).unwrap(), b"//! member: true\n");
         assert!(root.join("stage/std/x/deque_int/d.lu").is_file());
-        // Nothing is mirrored any more (sc04): every lane takes
+        // Nothing is mirrored any more (`49ac20a`): every lane takes
         // `--std-root`, so the staged root holds the entry and `std/`.
         assert!(!root.join("stage/prelude").exists());
         assert!(!root.join("stage/deque_int").exists());

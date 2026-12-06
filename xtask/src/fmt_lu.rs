@@ -1,10 +1,10 @@
-//! `cargo xtask fmt-lu` — D34's gate (sc45, F-0117, wolf-std#21).
+//! `cargo xtask fmt-lu` — the `wolf fmt` rule's gate (#29, F-0117, wolf-std#21).
 //!
 //! "`wolf fmt` is law for every committed `.lu` here" has been asserted
-//! in commit messages since sc02 and enforced by nobody. `cargo fmt
+//! in commit messages since `3762a3c` and enforced by nobody. `cargo fmt
 //! --all --check` gates the RUST; until this module there was no step in
 //! `cargo xtask ci` or in `.github/workflows/ci.yml` that gated the
-//! WOLF. Measured at sc43 (wolf 0.2.10), re-measured at sc45 (wolf
+//! WOLF. Measured at #22 (wolf 0.2.10), re-measured at #29 (wolf
 //! 0.2.11) and at 0.2.9 before either: the SAME thirty-two committed
 //! files were not fixed points of the formatter, at three pins, sorted
 //! lists equal line for line. Standing drift, never introduced by a
@@ -18,7 +18,7 @@
 //! policy.** wolf-lang's own corpus gate carries one — `//! fmt: relaid`
 //! (`[gram.fmt.canon]`'s single declared exception, wolf-lang#276), for
 //! corpus files that deliberately pin a spelling the formatter re-lays.
-//! No file in THIS tree needs it: after sc45's re-lay every one of the
+//! No file in THIS tree needs it: after #29's re-lay every one of the
 //! 452 committed `.lu` files is a fixed point, `wolf fmt` is idempotent
 //! over the tree in one pass, and the set of exempt files is empty. The
 //! day a file here must pin a non-canonical layout, the mechanism to
@@ -27,7 +27,7 @@
 //! The tree walk is deliberately the rig's own (the same shape
 //! `runner::collect_lu` uses) rather than handing `wolf fmt` the two
 //! directory names: the step then knows, and prints, HOW MANY files it
-//! stood over. A gate that cannot say what it covered is how D34 got
+//! stood over. A gate that cannot say what it covered is how the `wolf fmt` rule got
 //! here.
 
 use crate::bins::{self, Impl};
@@ -39,7 +39,7 @@ use std::process::Command;
 use std::time::Duration;
 
 /// The two roots every committed `.lu` file in this repository lives
-/// under. Checked against `git ls-files '*.lu'` at sc45: 51 under
+/// under. Checked against `git ls-files '*.lu'` at #29: 51 under
 /// `std/`, 401 under `tests/`, none anywhere else.
 const ROOTS: [&str; 2] = ["std", "tests"];
 
@@ -47,7 +47,7 @@ const ROOTS: [&str; 2] = ["std", "tests"];
 /// command line on this host today (452 paths, ~14 KB), but windows caps
 /// a command line at 32,767 characters and this list only grows — so the
 /// step batches, and the batch size is the reason it will not be a
-/// mystery failure three sprints from now. Six invocations at 0.2 s each
+/// mystery failure three changes from now. Six invocations at 0.2 s each
 /// is not a cost worth optimizing against a cliff.
 const BATCH: usize = 64;
 
@@ -89,7 +89,7 @@ pub fn fmt_lu() -> Result<(), String> {
             Some(0) => {}
             // 1: at least one is not, and the tool names each on its own
             // line. Collected rather than returned, so ONE run reports
-            // the whole tree the way sc43's measurement did.
+            // the whole tree the way #22's measurement did.
             Some(1) => drift.extend(
                 got.stdout
                     .lines()

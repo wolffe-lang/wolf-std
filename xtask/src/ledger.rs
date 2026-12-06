@@ -1,17 +1,17 @@
 //! `tests/ledger.toml` — per-test, per-implementation expectations (the
-//! is00 corpus-overlay pattern). The two implementations diverge by
+//! wolf-interp `7e13896` corpus-overlay pattern). The two implementations diverge by
 //! design (lupin runs what wolfc refuses, and vice versa), so each test
 //! records what each implementation is expected to do *today*:
 //! `lupin = "run" | "unsupported" | "slow" | "divergent(…)" | "mirror-lag(E…)"`,
 //! `wolfc = "run" | "unsupported" | "fail(E…)"`,
 //! `native = "run" | "unsupported" | "fail(E…)"` — the compiler's second
-//! rung (sc04: `conform-run --native`, s28's compile-link-execute), which
+//! rung (`49ac20a`: `conform-run --native`, the compile-link-execute rung), which
 //! refuses a different set of shapes than the checked tier and therefore
 //! earns its own column rather than hiding inside `wolfc`.
 //! A test passing deeper than its ledger claims fails CI — advancement
 //! is deliberate, in its own commit.
 //!
-//! **A host-scoped cell** (sc53): `lupin-windows`, `wolfc-windows` or
+//! **A host-scoped cell** (#50): `lupin-windows`, `wolfc-windows` or
 //! `native-windows` beside a lane's key replaces that lane's expectation
 //! on a windows host and is ignored on every other host. It exists for a
 //! lane whose answer a CLAUSE makes depend on the host — the first
@@ -35,12 +35,12 @@ pub enum Expect {
     /// Statically rejected with exactly this code (wolfc only).
     Fail(String),
     /// **The pin answers nondeterministically** — spelled
-    /// `unstable(run|unsupported)` (sc07). The listed outcomes are the ones
+    /// `unstable(run|unsupported)` (`1750278`). The listed outcomes are the ones
     /// observed for the SAME program, same binary, same inputs, and any of
     /// them is accepted; anything else is red.
     ///
     /// **The lane's semantics reach it, its SPEED does not** — spelled
-    /// `slow`, lupin-only (sc16, the digest ladder's honest-slow-skip).
+    /// `slow`, lupin-only (`1d7f630`, the digest ladder's honest-slow-skip).
     /// The runner does not invoke the lane at all: the program is inside
     /// the interpreter's modelled surface (the same module's short-vector
     /// files are `run` there, which is what keeps the claim honest), but a
@@ -54,7 +54,7 @@ pub enum Expect {
     Slow,
     /// **The lane EXECUTES the program and its honest observation cannot
     /// satisfy the directive** — spelled `divergent(trap(kind))`,
-    /// `divergent(exit(N))` or `divergent(stdout)`, lupin-only (sc24, the
+    /// `divergent(exit(N))` or `divergent(stdout)`, lupin-only (`6550ed6`, the
     /// first release whose interpreter carries the net/process tiers).
     /// Two shapes forced the word, both filed upstream the day they were
     /// measured: a handler over a BUILTIN-raised row takes its first arm
@@ -77,10 +77,10 @@ pub enum Expect {
     /// finding.
     Divergent(DivObs),
     /// **The reference machine refuses STATICALLY where the compiler
-    /// lanes RUN** — spelled `mirror-lag(E…)`, lupin-only (sc46,
+    /// lanes RUN** — spelled `mirror-lag(E…)`, lupin-only (#33,
     /// F-0121, wolf-std#27). The mirror-lag row.
     ///
-    /// `divergent(…)` above was built at sc24 for the OPPOSITE
+    /// `divergent(…)` above was built at `6550ed6` for the OPPOSITE
     /// direction — the compilers reject statically and the interpreter
     /// executes — and its vocabulary (`stdout | exit(N) | trap(kind)`)
     /// describes what lupin DOES. There was no word at all for what it
@@ -90,7 +90,7 @@ pub enum Expect {
     /// short of a grammar), and `divergent(…)` cannot spell a phase
     /// that never reached run. So a row whose lupin verdict was
     /// `fail(E…)` had NO legal spelling and was a red no ledger edit
-    /// could green — measured at sc44, where it cost `trait Num` a
+    /// could green — measured at #28, where it cost `trait Num` a
     /// whole release, and recorded as F-0121.
     ///
     /// The word carries the CODE on purpose. A mirror-lag row is not
@@ -113,12 +113,12 @@ pub enum Expect {
     /// IMPORT expands no bound there — while the byte-identical alias
     /// declared in the entry file runs.
     MirrorLag(String),
-    /// This is not a relaxation, it is a truthful record: at the sc07 pin
+    /// This is not a relaxation, it is a truthful record: at the `1750278` pin
     /// two `str`-heavy tests get `run` or
     /// `unsupported — place projection outside the modelled surface` from
     /// the checked lane at random (measured 5/12 versus 7/12 on one file),
     /// and a ledger that claimed either one would fail CI at random too.
-    /// F-0048 was the finding and it CLOSED at the sc08 pin: both rows were
+    /// F-0048 was the finding and it CLOSED at the `6338fec` pin: both rows were
     /// re-measured deterministic (14 consecutive runs each) and narrowed to
     /// `run`, so this variant is used by nothing in `tests/ledger.toml` today.
     /// It stays because the honest record of a nondeterministic pin is worth
@@ -218,7 +218,7 @@ pub struct Entry {
     pub lupin: Expect,
     pub wolfc: Expect,
     pub native: Expect,
-    /// The `-windows` cells, by lane, where a row has them (sc53).
+    /// The `-windows` cells, by lane, where a row has them (#50).
     pub windows: HostCells,
 }
 
@@ -553,7 +553,7 @@ mod tests {
 
     #[test]
     fn slow_is_lupin_only_and_never_unstable() {
-        // The sc16 honest-slow-skip: `slow` parses for the interpreter
+        // The `1d7f630` honest-slow-skip: `slow` parses for the interpreter
         // lane, claims run-depth, and is refused everywhere else — a
         // compiled lane is measured or it is `unsupported`, and an
         // unstable set may not hide a skip.
@@ -580,7 +580,7 @@ mod tests {
 
     #[test]
     fn mirror_lag_is_lupin_only_and_carries_a_code() {
-        // The sc46 word (F-0121, wolf-std#27): the REFERENCE machine
+        // The #33 word (F-0121, wolf-std#27): the REFERENCE machine
         // refuses statically where the compiler lanes run. Accepted on
         // the lupin column, and only there.
         let l = parse(
@@ -655,7 +655,7 @@ mod tests {
     fn lupin_still_refuses_the_word_that_is_not_its_own() {
         // The complement of the test above, kept separate because it is
         // the sentence F-0121 is about: `fail(…)` stays a WOLFC word.
-        // sc46 gave the lupin column a spelling for a static refusal and
+        // #33 gave the lupin column a spelling for a static refusal and
         // deliberately did NOT give it this one — `fail(E…)` on a
         // compiler column means "the directive is what this lane
         // refuses"; on the lupin column it would mean nothing at all,
@@ -670,7 +670,7 @@ mod tests {
 
     #[test]
     fn divergent_is_lupin_only_and_exact() {
-        // The sc24 word: the lane executes, its honest observation cannot
+        // The `6550ed6` word: the lane executes, its honest observation cannot
         // satisfy the directive, and the row demands EXACTLY the named
         // observation (F-0097/F-0098's four rows).
         let l = parse(

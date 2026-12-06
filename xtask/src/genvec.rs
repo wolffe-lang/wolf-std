@@ -1,4 +1,4 @@
-//! `gen-vectors` — the sc16 crypto vector generator (the committed-
+//! `gen-vectors` — the `1d7f630` crypto vector generator (the committed-
 //! generated-source pattern §10 ruled for unicode tables, applied to
 //! test vectors): reads the vendored public corpora under
 //! `vendor/vectors/` and emits the `tests/x/crypto/sha2/` vector files.
@@ -12,7 +12,7 @@
 //! - NIST CAVP SHS byte-oriented vectors (`cavp/*.rsp`): the SHA-256/
 //!   384/512 ShortMsg, LongMsg and Monte files, EVERY vector. The
 //!   SHA-1/SHA-224/SHA-512_224/SHA-512_256 files are not vendored: the
-//!   algorithms are outside D53's ladder.
+//!   algorithms are outside the crypto ladder.
 //! - Wycheproof v1 HKDF (`wycheproof/hkdf_sha{256,384,512}_test.json`):
 //!   every `result: "valid"` vector, split into a small differential
 //!   smoke file and the full native file. The nine `invalid` vectors
@@ -22,7 +22,7 @@
 //! - RFC 4231 / RFC 5869 vector files are hand-written tests (the RFC
 //!   text is the vendored source), not generated — their hex is quoted
 //!   from `vendor/vectors/rfc/*.txt` with the test-case numbers cited.
-//! - Wycheproof v1 ChaCha20-Poly1305 (sc17,
+//! - Wycheproof v1 ChaCha20-Poly1305 (`9f8f042`,
 //!   `wycheproof/chacha20_poly1305_test.json`, into
 //!   `tests/x/crypto/chacha20/`): every `valid` vector (sealed AND
 //!   opened) and every `invalid` vector (open must answer the `tag`
@@ -36,7 +36,7 @@
 //!   RFC 8439's own vectors are hand-written tests beside the
 //!   generated ones (`known_answers.lu`, `rfc8439_a*.lu`), hex quoted
 //!   from `vendor/vectors/rfc/rfc8439.txt`.
-//! - Wycheproof v1 RSA (sc79, `wycheproof/rsa_signature_*` and
+//! - Wycheproof v1 RSA (#132, `wycheproof/rsa_signature_*` and
 //!   `rsa_pss_*`, into `tests/x/crypto/rsa/`): every case of the nine
 //!   RSASSA-PKCS1-v1_5 and eight RSASSA-PSS files, one row file each,
 //!   plus a four-case smoke file for the interpreter and checked tiers.
@@ -44,7 +44,7 @@
 //!   flavour, `MissingNull`, rejects (RFC 8017 §8.2.2 compares the whole
 //!   encoding); anything else is a hard error. PSS groups must be MGF1
 //!   over the message hash.
-//! - Wycheproof v1 ECDSA P-384 (sc79, `wycheproof/ecdsa_secp384r1_*`, into
+//! - Wycheproof v1 ECDSA P-384 (#132, `wycheproof/ecdsa_secp384r1_*`, into
 //!   `tests/x/crypto/p384/`): every case of the SHA-384 DER and P1363
 //!   files and the SHA-256 and SHA-512 DER files, in parts.
 
@@ -67,7 +67,7 @@ const SMOKE_MAX_OKM: u64 = 96;
 /// per-test ceiling on the interpreter lane.
 const SHORT_CHUNK: usize = 33;
 
-/// ChaCha20-Poly1305 chunking and smoke rules (sc17). The full set
+/// ChaCha20-Poly1305 chunking and smoke rules (`9f8f042`). The full set
 /// rides the native lane in chunks (the interpreter column is `slow`:
 /// 32 seal+open pairs measure 98s under lupin 0.1.13 against the rig's
 /// 60s ceiling — F-0093's program-age curve, re-measured for this
@@ -83,7 +83,7 @@ const AEAD_SMOKE_COUNT: usize = 10;
 const AEAD_SMOKE_MAX_MSG: usize = 48;
 const AEAD_SMOKE_MAX_AAD: usize = 16;
 
-/// X25519 chunking and smoke rules (sc18). Each x25519 call is a full
+/// X25519 chunking and smoke rules (`22c9021`). Each x25519 call is a full
 /// Montgomery ladder (~6.5s under lupin 0.1.13 — 255 field-heavy ladder
 /// steps on a tree-walk), so the full shared set rides the native lane
 /// in chunks (`slow` under lupin, the F-0093 program-age curve) while a
@@ -94,7 +94,7 @@ const AEAD_SMOKE_MAX_AAD: usize = 16;
 const XDH_SHARED_CHUNK: usize = 40;
 const XDH_SMOKE_COUNT: usize = 5;
 
-/// Ed25519 verify chunking and smoke rules (sc18). Verify is two scalar
+/// Ed25519 verify chunking and smoke rules (`22c9021`). Verify is two scalar
 /// multiplications (~7-8s under lupin 0.1.13), so the full set rides the
 /// native lane in chunks (`slow` under lupin) while a tiny mixed smoke
 /// (a few valid AND a few invalid) keeps the interpreter's differential
@@ -103,7 +103,7 @@ const EDDSA_CHUNK: usize = 40;
 const EDDSA_SMOKE_VALID: usize = 1;
 const EDDSA_SMOKE_INVALID: usize = 1;
 
-/// ECDSA-P256 chunking (sc23). A P-256 verify is TWO table-free
+/// ECDSA-P256 chunking (`c8c0c28`). A P-256 verify is TWO table-free
 /// complete-formula scalar multiplications, which exceed lupin's 50M
 /// evaluation-step budget AND the checked tier's step budget — so
 /// every vector file is NATIVE-ONLY (lupin/wolfc `unsupported`, not
@@ -114,7 +114,7 @@ const EDDSA_SMOKE_INVALID: usize = 1;
 /// native program's runtime moderate.
 const ECDSA_CHUNK: usize = 64;
 
-/// sc79: the Wycheproof RSA files, one generated row file each. An RSA
+/// #132: the Wycheproof RSA files, one generated row file each. An RSA
 /// verify with e = 65537 is nineteen Montgomery multiplications, so a
 /// whole file (at most 260 cases at 4096 bits) runs natively in seconds;
 /// the interpreter and the checked tier run the four-case smoke file.
@@ -140,7 +140,7 @@ const RSA_PSS_FILES: &[&str] = &[
     "rsa_pss_4096_sha512_mgf1_64",
 ];
 
-/// sc79: the Wycheproof ECDSA P-384 files and the signature form each
+/// #132: the Wycheproof ECDSA P-384 files and the signature form each
 /// carries. A P-384 verify is a joint scalar multiplication over 384
 /// bits, so the files ride the native lane in parts of `P384_CHUNK`.
 const P384_FILES: &[(&str, &str)] = &[
@@ -151,10 +151,10 @@ const P384_FILES: &[(&str, &str)] = &[
 ];
 const P384_CHUNK: usize = 120;
 
-/// What `place` does with each generated file (sc41).
+/// What `place` does with each generated file (#14).
 ///
 /// `CheckPresence` is the dark-formatter check: `wolf fmt` is what makes
-/// the emitter's output comparable to the committed text (D34), so with
+/// the emitter's output comparable to the committed text, so with
 /// no `wolf` on any resolution rung the byte comparison has nothing to
 /// compare and only the inventory is checkable. It is a weaker check
 /// that says so, which is the point — the alternative this replaced was
@@ -171,12 +171,12 @@ pub fn gen_vectors(check_only: bool) -> Result<(), String> {
     let repo = crate::repo_root();
     let vec_dir = repo.join("vendor/vectors");
     let out_dir = repo.join("tests/x/crypto/sha2");
-    // `wolf fmt` is law (D34) for every committed `.lu`, generated files
+    // `wolf fmt` is law for every committed `.lu`, generated files
     // included: the emitter's output is passed through the pinned
     // formatter before it is written or compared, so the committed files
     // are canonical and the drift check compares canonical to canonical.
     //
-    // sc41: absence of the binary is LEGAL AND LOUD in `--check`, and a
+    // #14: absence of the binary is LEGAL AND LOUD in `--check`, and a
     // hard error only when WRITING. This step was the first red the new
     // CI lane produced, identically on ubuntu, macOS and windows: it was
     // the one binary-dependent step in the rig that treated a dark lane
@@ -292,7 +292,7 @@ pub fn gen_vectors(check_only: bool) -> Result<(), String> {
         place(&out, &text, mode, &mut drift, &mut written)?;
     }
 
-    // ---- sc17: Wycheproof ChaCha20-Poly1305 (the AEAD rung). ----
+    // ---- `9f8f042`: Wycheproof ChaCha20-Poly1305 (the AEAD rung). ----
     {
         let out_dir = repo.join("tests/x/crypto/chacha20");
         let wp = vec_dir.join("wycheproof/chacha20_poly1305_test.json");
@@ -373,7 +373,7 @@ pub fn gen_vectors(check_only: bool) -> Result<(), String> {
         place(&out, &text, mode, &mut drift, &mut written)?;
     }
 
-    // ---- sc18: Wycheproof X25519 (the curve rung). ----
+    // ---- `22c9021`: Wycheproof X25519 (the curve rung). ----
     {
         let out_dir = repo.join("tests/x/crypto/curve25519");
         let wp = vec_dir.join("wycheproof/x25519_test.json");
@@ -415,7 +415,7 @@ pub fn gen_vectors(check_only: bool) -> Result<(), String> {
         place(&out, &text, mode, &mut drift, &mut written)?;
     }
 
-    // ---- sc18: Wycheproof Ed25519 (the signature rung). ----
+    // ---- `22c9021`: Wycheproof Ed25519 (the signature rung). ----
     {
         let out_dir = repo.join("tests/x/crypto/curve25519");
         let wp = vec_dir.join("wycheproof/ed25519_test.json");
@@ -450,7 +450,7 @@ pub fn gen_vectors(check_only: bool) -> Result<(), String> {
         place(&out, &text, mode, &mut drift, &mut written)?;
     }
 
-    // ---- sc23: ECDSA-P256 — CAVP SigVer/SigGen + Wycheproof. ----
+    // ---- `c8c0c28`: ECDSA-P256 — CAVP SigVer/SigGen + Wycheproof. ----
     {
         let out_dir = repo.join("tests/x/crypto/p256");
         let sv = vec_dir.join("cavp/SigVer.rsp");
@@ -478,7 +478,7 @@ pub fn gen_vectors(check_only: bool) -> Result<(), String> {
         }
     }
 
-    // ---- sc79: RSA (PKCS#1 v1.5 and PSS) and ECDSA P-384, Wycheproof. ----
+    // ---- #132: RSA (PKCS#1 v1.5 and PSS) and ECDSA P-384, Wycheproof. ----
     {
         let out_dir = repo.join("tests/x/crypto/rsa");
         let mut smoke: Vec<(String, WpRsaGroup, Vec<WpRsaCase>)> = Vec::new();
@@ -685,7 +685,7 @@ struct AeadCorpus {
     nonce_omitted: usize,
 }
 
-/// The ChaCha20-Poly1305 rules (sc17): every `valid` case runs, every
+/// The ChaCha20-Poly1305 rules (`9f8f042`): every `valid` case runs, every
 /// `invalid` case must be one of the two flavours this module has
 /// DECIDED — `ModifiedTag` at the standard 96-bit nonce (asserted: open
 /// answers the `tag` row) or `InvalidNonceSize` off it (omitted by
@@ -788,7 +788,7 @@ struct XdhCorpus {
     zero: Vec<XdhCase>,
 }
 
-/// The X25519 rules (sc18): every vector is `valid` or `acceptable`
+/// The X25519 rules (`22c9021`): every vector is `valid` or `acceptable`
 /// (the file has no `invalid`), and the split is by the
 /// `ZeroSharedSecret` flag — which the parser cross-checks against the
 /// actual shared value (a flagged case whose `shared` is not all-zero,
@@ -857,7 +857,7 @@ struct EddsaCase {
     valid: bool,
 }
 
-/// The Ed25519 rules (sc18): every vector is `valid` or `invalid` (the
+/// The Ed25519 rules (`22c9021`): every vector is `valid` or `invalid` (the
 /// file has no `acceptable`), and the public key is the GROUP's
 /// `publicKey.pk`. `valid` -> verify must answer true; `invalid` ->
 /// verify must answer false (a wrong length, non-canonical encoding,
@@ -903,7 +903,7 @@ fn parse_wycheproof_eddsa(text: &str, what: &str) -> Result<Vec<EddsaCase>, Stri
     Ok(out)
 }
 
-// ------------------------------------------------------- sc23: ECDSA-P256
+// ------------------------------------------------------- `c8c0c28`: ECDSA-P256
 
 /// One CAVP SigVer P-256 case: a public key (Qx || Qy), a message, an
 /// (r, s) signature and the expected pass/fail verdict.
@@ -1002,7 +1002,7 @@ struct WpEcdsaCase {
     valid: bool,
 }
 
-/// The Wycheproof ECDSA rules (sc23): each group carries an uncompressed
+/// The Wycheproof ECDSA rules (`c8c0c28`): each group carries an uncompressed
 /// public key (`publicKey.uncompressed`); every test is `valid` or
 /// `invalid` (this file has no `acceptable`), and `verify_der` must
 /// answer true / false respectively — the DER manipulations, r/s edge
@@ -1199,7 +1199,7 @@ fn emit_wycheproof_ecdsa(cases: &[WpEcdsaCase], part: usize, parts: usize, total
     s
 }
 
-/// One Wycheproof RSA test group (sc79): the RSAPublicKey DER the
+/// One Wycheproof RSA test group (#132): the RSAPublicKey DER the
 /// rows parse, the hash, and for PSS the salt length.
 #[derive(Clone)]
 struct WpRsaGroup {
@@ -1228,7 +1228,7 @@ fn rsa_hash(name: &str, what: &str) -> Result<u32, String> {
     }
 }
 
-/// The Wycheproof RSA rules (sc79): `valid` accepts, `invalid` rejects,
+/// The Wycheproof RSA rules (#132): `valid` accepts, `invalid` rejects,
 /// and `acceptable` is decided by its flags. The one acceptable flavour
 /// the vendored files carry is `MissingNull` (a DigestInfo without the
 /// NULL parameters), which RFC 8017 §8.2.2's encode-and-compare REJECTS.
@@ -1304,7 +1304,7 @@ struct WpP384Case {
     valid: bool,
 }
 
-/// The Wycheproof ECDSA P-384 rules (sc79): valid/invalid only, any
+/// The Wycheproof ECDSA P-384 rules (#132): valid/invalid only, any
 /// other result a hard error; `tests/x/crypto/p384/p384_check.py`
 /// decides every case again from FIPS 186-5 and SP 800-186.
 fn parse_wycheproof_p384(text: &str, what: &str) -> Result<Vec<WpP384Case>, String> {
@@ -1548,7 +1548,7 @@ fn emit_cavp_msgs(
         let _ = write!(
             s,
             "//!\n\
-             //! The interpreter column is `slow` (the sc16 ledger word): the\n\
+             //! The interpreter column is `slow` (the `1d7f630` ledger word): the\n\
              //! same module's short-message file is `run` there, so the lane's\n\
              //! SEMANTICS are measured; a tree-walk of {kb} KB of message at\n\
              //! ~40 ms per block would blow the rig's ceiling by minutes, and\n\
@@ -1590,7 +1590,7 @@ fn emit_cavp_monte(stem: &str, suffix: &str, seed: &str, checkpoints: &[String])
          //! byte-oriented MCT: M(i) = MD(i-3) || MD(i-2) || MD(i-1), the\n\
          //! checkpoint is MD(1002), and each checkpoint seeds the next\n\
          //! sequence) — 100000 digest computations against 100 published\n\
-         //! values. The interpreter column is `slow` (sc16): the same MCT\n\
+         //! values. The interpreter column is `slow` (`1d7f630`): the same MCT\n\
          //! would take hours on a tree-walk, and the short-message file\n\
          //! already measures that lane's semantics.\n",
         dash = dashed(stem),
@@ -1665,7 +1665,7 @@ fn emit_wycheproof(suffix: &str, cases: &[&WpCase], smoke: bool, total_valid: us
              //! digests are every non-valid entry — all `SizeTooLarge`,\n\
              //! L = 255 * HashLen + 1 — which this API answers with the\n\
              //! documented `assert` trap held by `hkdf_expand_cap_trap.lu`.\n\
-             //! The interpreter column is `slow` (sc16): ~0.15 s per HMAC on a\n\
+             //! The interpreter column is `slow` (`1d7f630`): ~0.15 s per HMAC on a\n\
              //! tree-walk puts the full set minutes past the ceiling, and the\n\
              //! `..._smoke.lu` subset keeps the differential column.\n",
             total = total_valid,
@@ -1715,7 +1715,7 @@ fn emit_wycheproof_aead(
              //! {parts} ({n} vectors of the set's {total}): each case seals to the\n\
              //! published ciphertext||tag AND opens back to the message —\n\
              //! Ktv, pseudorandom, and the edge-case Poly1305/keystream\n\
-             //! constructions. The interpreter column is `slow` (the sc16\n\
+             //! constructions. The interpreter column is `slow` (the `1d7f630`\n\
              //! ledger word): 32 seal+open pairs measure 98s under lupin\n\
              //! 0.1.13 against the rig's 60s ceiling (F-0093's program-age\n\
              //! curve), the `..._smoke.lu` subset keeps the differential\n\
@@ -1840,11 +1840,11 @@ fn emit_wycheproof_xdh(
              //! byte. The `acceptable` twist and non-canonical-public cases are\n\
              //! here because RFC 7748 masks the high bit and requires no twist\n\
              //! or canonicity rejection, so the ladder's answer is conformant.\n\
-             //! The interpreter column is `slow` (the sc16 word): each vector\n\
+             //! The interpreter column is `slow` (the `1d7f630` word): each vector\n\
              //! is a full ladder (~6.5s under lupin 0.1.13, F-0093's curve\n\
              //! makes a {n}-call program blow the ceiling), the shared_smoke\n\
              //! file keeps the differential column, and the chunk flips back\n\
-             //! to `run` when a lupin release carries is20.\n",
+             //! to `run` when a lupin release carries lupin 0.1.14.\n",
             n = cases.len(),
         );
     } else if shared {
@@ -2067,7 +2067,7 @@ fn place(
 mod tests {
     use super::*;
 
-    /// sc41 / F-0114: with the formatter dark, `place` checks the
+    /// #14 / F-0114: with the formatter dark, `place` checks the
     /// INVENTORY and never the bytes — a present non-empty file is fine,
     /// an absent one is drift, and the emitter's uncanonicalized text is
     /// never compared to anything (it would differ from every committed

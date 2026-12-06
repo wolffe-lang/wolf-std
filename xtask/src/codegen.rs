@@ -1,4 +1,4 @@
-//! `cargo xtask codegen` (sc84, wolf-std#151): the objects the compiler
+//! `cargo xtask codegen` (#159, wolf-std#151): the objects the compiler
 //! generates for the secret-handling modules contain no integer division,
 //! and their release builds still give the published answers.
 //!
@@ -30,7 +30,7 @@
 //!    built and run in the release tier, which no ledger lane runs; each
 //!    must exit 0.
 //!
-//! WHAT IT DOES NOT COVER, said where the gate is: branches (sc84 read
+//! WHAT IT DOES NOT COVER, said where the gate is: branches (#159 read
 //! them once, at source and in the objects; each module's header says
 //! which remain); targets other than the host's (a Linux runner says
 //! nothing about arm64, nor macOS about x86-64); Windows, where the
