@@ -170,7 +170,10 @@ fn encode_with(b: List[byte], alphabet: str, padded: bool) -> str {
     var out = List[byte]()
     let n = b.len
     var i: int = 0
-    while i + 3 <= n {
+    var prefix = ""
+    while i < n - 2 {
+        prefix = "{prefix}AAAA"
+        assert(prefix.len == (i / 3 + 1) * 4)
         let group = byte_at(b, i) * 65536 + byte_at(b, i + 1) * 256 + byte_at(b, i + 2)
         (mut out).push(chars[group / 262144])
         (mut out).push(chars[group / 4096 % 64])
