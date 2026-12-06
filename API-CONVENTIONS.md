@@ -1,13 +1,13 @@
 # API-CONVENTIONS: the one-author document
 
-Status: **sc00 deliverable, pending recorded human review** (the sc00
+Status: **`e39f8cf` deliverable, pending recorded human review** (the `e39f8cf`
 acceptance gate). Once reviewed, this document is binding: every scNN review
 cites it, every `pub` item conforms to it, and a deviation is either a bug
 or a reviewed amendment to this file; a local style counts as neither of
-those. Decisions in force: D30 (rows, no unwinding), D31 (facade + nursery),
-D32 (directory = module), X1 (receiver modes), X3 (checked arithmetic), D10
-(regions are the allocators). The sc01 sprint extends §2 (absence tags) and
-the sc06 sprint extends §2 (tag naming and payloads), and both do it as an
+those. Rules in force: errors are rows, with no unwinding; a facade and a nursery;
+a directory is a module, X1 (receiver modes), X3 (checked arithmetic), the zero-annotation rule
+(regions are the allocators). The `39b2b37` change extends §2 (absence tags) and
+the `da3fe1b` change extends §2 (tag naming and payloads), and both do it as an
 amendment recorded in this file.
 
 ## 1. Naming
@@ -32,25 +32,25 @@ amendment recorded in this file.
 ## 2. Error-row discipline (`!T`)
 
 - Every `pub` signature states its error row explicitly or names a
-  reviewed alias. The sc01 and sc06 sprints own the alias inventory. The
-  sealing rule (s15, house law) is that a `pub` item never exports an
+  reviewed alias. The `39b2b37` and `da3fe1b` changes own the alias inventory. The
+  sealing rule (house law) is that a `pub` item never exports an
   unnamed inferred row.
 - Absence is a row tag, not a sentinel. The default absence tag is
   `none` (`fn find(…) -> int ! {none}`), consumed by `else` and `?`.
   Domain-specific tags (`eof`, `gone`) are legal where the noun earns it;
-  sc01 records the inventory.
+  `39b2b37` records the inventory.
 - Coarsening (collapsing a precise row into a broader one) is a named
   `impl`/function the caller opts into. A std signature does not do it
   on the caller's behalf.
 - Row tags are `CapCase` when they carry payloads (`Tag(Payload)`),
   lowercase bare words when they are pure marks (`none`, `eof`, `gone`).
-  Payload conventions land with sc06; until then a new payload-bearing
+  Payload conventions land with `da3fe1b`; until then a new payload-bearing
   tag needs a review comment citing this section.
 - No trap where a row will do: traps are for contract violations the
   caller could not check (`[conf.trap.set]` kinds); recoverable outcomes
   ride the row.
 
-**§2 amendment (sc01): the absence inventory.** The default absence tag
+**§2 amendment (`39b2b37`): the absence inventory.** The default absence tag
 is `none` and the consuming forms are the language's: `else` for
 defaults and handling, `?` for propagation. Domain tags in force:
 `gone` (dead weak upgrade, `[mem.shared.rc.3]`), and `eof`, reserved for
@@ -67,34 +67,34 @@ flipped with the pin bump that fixes it (`docs/findings.md`):
   language forms are the idiom and `std.option`'s module doc + tests
   are their worked home (F-0002). Lazy variants additionally wait on
   closures (c05); `Option[T]`/`Result[T, E]` as data wait on s16.
-  That was resolved at the sc06 pins. Rows parse and execute in parameter
+  That was resolved at the `da3fe1b` pins. Rows parse and execute in parameter
   position, all six are written, and four of them are in the facade
   (`expect` and `flatten` sit in the nursery behind F-0040 and F-0039).
   Both spellings above are retired: the tag is lowercase everywhere and
   the helpers exist. Lazy variants and the data forms still wait.
 
-**§2 amendment (sc03): the `parse` tag, and one interim retired the hard
+**§2 amendment (`7e8dc2a`): the `parse` tag, and one interim retired the hard
 way.** The absence inventory gains one domain tag, `parse`, the mark a
 text-to-value conversion raises when the text is not a value of that type
 (`std.str.parse_int`, `std.str.parse_float`). It earns its own noun
 instead of riding `none` because a caller distinguishes "no value here"
-from "these bytes are not a number", and sc05's `Parse` protocol wants
-the same tag. Reserved alongside it, for the sprint that ships them, is
+from "these bytes are not a number", and `77bb253`'s `Parse` protocol wants
+the same tag. Reserved alongside it, for the change that ships them, is
 `utf8`, for bytes that are not well-formed UTF-8 (`std.bytes.to_str`). Both
 are payload-free marks, so both are lowercase by this section's rule and
 both ride the `None`-spelling interim below.
 
-The interim itself now has a different owner. At the sc03 pin wolfc
+The interim itself now has a different owner. At the `7e8dc2a` pin wolfc
 resolves lowercase bare tags and lupin does not, the exact reverse of
-sc01's record (F-0003, F-0023). std keeps writing `None`/`Done`/`Parse`
+`39b2b37`'s record (F-0003, F-0023). std keeps writing `None`/`Done`/`Parse`
 for the same reason as before, against the other implementation. The
 register records the lesson: lupin resolves tags lazily on the taken
 path, so a raise site on an untaken branch proves nothing.
 
-*(As of sc06 this paragraph is history, not practice: the interim is
+*(As of `da3fe1b` this paragraph is history, not practice: the interim is
 RETIRED and the rename was applied tree-wide — §12, whose heading names
-it, and the Review record's sc06 entry. Marked 2026-09-08, wolf-std#11
-item 19; the sc03 record is left as written.)*
+it, and the Review record's `da3fe1b` entry. Marked 2026-09-08, wolf-std#11
+item 19; the `7e8dc2a` record is left as written.)*
 
 ## 3. Parameter modes (X1)
 
@@ -112,7 +112,7 @@ item 19; the sc03 record is left as written.)*
 ## 4. Doc format
 
 - Module header: the file opens with `//!`, carrying one sentence of
-  contract plus the stability tier: `core`, `penumbra`, or `x` (D31). In
+  contract plus the stability tier: `core`, `penumbra`, or `x`. In
   a member file the header follows the `member: true` directive line
   (`[conf.directive.member]`).
 - Every `pub` item carries `///` with, in order:
@@ -123,7 +123,7 @@ item 19; the sc03 record is left as written.)*
   4. at least one runnable example where the doctrine says (core-tier
      functions: always; see extraction format below).
 - Doc-example extraction format (defined here, consumed by the rig
-  from sc01 on): a fenced block tagged `wolf-doc-example` whose every
+  from `39b2b37` on): a fenced block tagged `wolf-doc-example` whose every
   line is a boolean expression over the documented API. The extractor
   wraps the lines into a staged entry file. Each line `EXPR` becomes
   `if EXPR { } else { return 1 }` in a generated `fn main() -> !int`
@@ -136,7 +136,7 @@ item 19; the sc03 record is left as written.)*
   interpreter track enforces mechanically; the extractor is this repo's
   mechanism).
 
-**§4 amendment (sc02): statements in examples.** A fenced example's
+**§4 amendment (`3762a3c`): statements in examples.** A fenced example's
 lines are classified mechanically, and every line stays real wolf:
 
 - a line containing a relational operator (`==`, `!=`, `<`, `<=`, `>`,
@@ -153,7 +153,7 @@ all. Its cost is one explicit spelling: a predicate is asserted as
 `list.is_empty(xs) == true`, never as a bare call, because a bare call
 is a statement.
 
-**§4 amendment (sc07): a propagating statement.** A fenced example
+**§4 amendment (`1750278`): a propagating statement.** A fenced example
 line may end in `?`, and it is emitted verbatim as a statement. The
 extractor's generated `main` is `-> !int`, so `?` widens into its sealed
 row and the line documents what a caller writes at that call site:
@@ -162,7 +162,7 @@ appear in an example only under an `else`, which would document handling
 the caller did not ask for. A statement that cannot fail is still
 spelled without a `?`, so the presence of one is information.
 
-**§4 note (sc02): one module per example.** The extractor imports just
+**§4 note (`3762a3c`): one module per example.** The extractor imports just
 the documented module (`use std.<path>`), so an example may only
 name that module plus the language itself. Examples that would need a
 sibling module are restructured or written as prose.
@@ -170,17 +170,17 @@ sibling module are restructured or written as prose.
 ## 5. Regions
 
 - Allocate in the ambient region by default; std code never demands a
-  region argument for ordinary use (D10: zero annotations in application
+  region argument for ordinary use (zero annotations in application
   code).
-- Types that own a buffer offer `.in(r)` variants (the s37 pattern:
+- Types that own a buffer offer `.in(r)` variants (the wolf-lang `01ab40c` pattern:
   `List.in(r)`, `StrBuf.in(r)`), and that is the *only* region-explicit
   surface. Algorithms stay region-silent and inherit their operands'
   homes.
 - Nothing in Phase A assumes runtime services beyond the language's own
-  allocation story (D15: rt-thin). A module that needs more waits for
+  allocation story (rt-thin). A module that needs more waits for
   stdc02. It does not shim.
 
-## 6. Ordering (sc01)
+## 6. Ordering (`39b2b37`)
 
 - `std.cmp.Ordering` (`Less | Equal | Greater`) is the one comparison
   verdict in std; no module invents an int-coded or bool-pair order.
@@ -204,7 +204,7 @@ sibling module are restructured or written as prose.
   is refused by wolfc. std code writes trait calls and leaves the
   bridge alone.
 
-## 7. Assert (sc01)
+## 7. Assert (`39b2b37`)
 
 - `assert(cond)` is an intrinsic, not a prelude function: one name in
   both tiers (comptime witness, s16; runtime trap `assert`,
@@ -216,10 +216,10 @@ sibling module are restructured or written as prose.
   shipped. Its interim spelling is `if !cond { testing.fail(msg) }`.
 - `testing.fail`/`unreachable`/`todo` all trap `assert` and never
   return normally. Helpers print at most one fixed line before
-  trapping and render no values until sc05's fmt trait (`assert_eq`/
+  trapping and render no values until `77bb253`'s fmt trait (`assert_eq`/
   `assert_ne` say only which side of the relation broke).
 
-## 8. Containers (sc02)
+## 8. Containers (`3762a3c`)
 
 - Every container module's header states which operations belong to
   the language and which to std, and no module assumes it: `List`/`Pool`
@@ -250,18 +250,18 @@ sibling module are restructured or written as prose.
   the builtin exposes no capacity at all: a no-op documented as a hint
   would be a lie (F-0011).
 - A builder is backed by the language's growable `List` of its contents'
-  bytes (sc75, R-sc75-1; the builder amendment below): an append is
+  bytes (#110; the builder amendment below): an append is
   amortized O(appended) and reading the result copies once. A builder
   never holds its contents in an immutable value it rebuilds per append.
 
-## 9. Strings (sc03)
+## 9. Strings (`7e8dc2a`)
 
 - Byte offsets are the one currency, and `len` is bytes. Every
   position-taking or position-returning function in std deals in byte
   offsets; `len` is a byte count, O(1), documented with the test that
   proves it (`"é".len == 2`). A function that wants to count code points
   says so in its name and is not called `len`. There is no `s[i]` and no
-  negative index (D25). The redirects (`s[..n]`, `chars()`, `s[^1]`) are
+  negative index. The redirects (`s[..n]`, `chars()`, `s[^1]`) are
   documented in `std.str`'s header, not invented around.
 - The three-way split, stated in the module header (§8's rule, applied
   to strings): the language owns literals and interpolation, `s.len`,
@@ -287,7 +287,7 @@ sibling module are restructured or written as prose.
   builtin already provides an operation, std delegates and documents. When
   std cannot implement an operation correctly for all inputs, it ships the
   reviewed contract and a filing instead of a version that is right on
-  ASCII and traps on text. sc03's fifteen blocked `std.str` functions are
+  ASCII and traps on text. `7e8dc2a`'s fifteen blocked `std.str` functions are
   that rule in force.
 - Case and whitespace are the implementation's sets, and std must
   agree. A std function whose behavior must match a builtin's set (as
@@ -295,8 +295,8 @@ sibling module are restructured or written as prose.
   agreement member by member, so a builtin change fails CI instead of
   drifting silently.
 
-**§9 amendment (sc09): the primitive landed, and four rules came with it.**
-`std.str` delegates to the whole s37 builtin set now and ships 37 functions;
+**§9 amendment (`d132ce6`): the primitive landed, and four rules came with it.**
+`std.str` delegates to the whole wolf-lang `01ab40c` builtin set now and ships 37 functions;
 `std.bytes` ships 9. Writing them settled four things §9 could only gesture at
 while the boundary primitive was missing.
 
@@ -320,7 +320,7 @@ while the boundary primitive was missing.
   such a bug instead of papering over it. A std function may never have three
   behaviours because it has three lanes.
 
-  The sc11 sprint completes the rule with its other half. s71 ruled the
+  The `f1f7c5a` change completes the rule with its other half. wolf-lang `3d5cee6` ruled the
   empty needle (`[mem.str.empty]`: count 0, one whole piece, identity) and
   every lane answers it, so the guards are deleted and the delegation is the
   contract again. That holds where the ruling disagreed with std's reviewed
@@ -334,9 +334,9 @@ while the boundary primitive was missing.
   all. The full rule is to guard where the lanes disagree, file it, and
   delete the guard the day the toolchain rules; the filing is what makes the
   second half happen.
-- A code point is a `char` (sc25; D58 `[type.char]`), and the doors
-  are two. `char` landed at the sc24 data pin, executed wolf-side at
-  sc24 and everywhere at sc25 (lupin 0.1.15/is26), and `std.unicode`
+- A code point is a `char` (`54764c1`; `[type.char]`), and the doors
+  are two. `char` landed at the `6550ed6` data pin, executed wolf-side at
+  `6550ed6` and everywhere at `54764c1` (lupin 0.1.15/is26), and `std.unicode`
   flipped whole at that release: `from_code(n: int) -> char ! {none}`
   and `code(c: char) -> int` are the only places in std where a number
   and a code point trade places; the classifiers take `char` and
@@ -349,7 +349,7 @@ while the boundary primitive was missing.
   decoders that must agree; a retype onto `chars()`'s currency would
   make that a tautology), and the offset trio's currency is byte
   offsets, which were never code points. Their descriptive names (the
-  sc03 rule: the blocked contract keeps its name) stay correct: none of
+  `7e8dc2a` rule: the blocked contract keeps its name) stay correct: none of
   them is `chars`, and `chars`, the `(offset, char)` pair, still
   waits on tuple lists.
 - Byte width is `List[int]` and monomorphic beats generic. `std.bytes`'
@@ -369,8 +369,8 @@ being asked. "Are these bytes text?" has an answer for a non-byte, and a
 predicate a caller must guard before calling is not a predicate. §11's
 rule is unchanged for the encoders it was written for.
 
-**§9 amendment (sc12): the byte view, and the rule a performance primitive
-needs.** The s77 wave made `s.bytes()` the receiver's own pointer and
+**§9 amendment (`7175949`): the byte view, and the rule a performance primitive
+needs.** The wolf-lang#80 wave made `s.bytes()` the receiver's own pointer and
 length, read in place wherever the call is consumed. Writing eight bodies
 against it settled three things.
 
@@ -396,19 +396,19 @@ against it settled three things.
   does not assert it, and saying so in the test header is how the next reader
   learns which half was measured.
 - A doc that explains a body's shape must name the constraint, not just the
-  wave. "Written as a `for` because s77 made iteration free" is half the
+  wave. "Written as a `for` because wolf-lang#80 made iteration free" is half the
   sentence; the other half is "and because indexing the view costs the checked
   lane". A reader who has only the first half will helpfully rewrite the loop.
 
-**§9 amendment (sc28): `+` joins, interpolation converts, strbuf
-builds.** D62 (`[type.str.concat]`) made `a + b` and `a += b` legal on
-two strs at the sc27 pin, and `[type.str.concat.cost]` prices them as
+**§9 amendment (`299df32`): `+` joins, interpolation converts, strbuf
+builds.** `[type.str.concat]` made `a + b` and `a += b` legal on
+two strs at the `ec4241a` pin, and `[type.str.concat.cost]` prices them as
 the same interpolation-append lowering as `"{a}{b}"`, so the choice is
 a reading and not a cost, and std spells it by role:
 
 - A pure two-str join is `+` (`pad + s`, `sign + out`, `base + name`); a
   self-append accumulation is `+=` (`out += piece`). The operator matches
-  the operation; a two-hole interpolation at such a site was the pre-D62
+  the operation; a two-hole interpolation at such a site was the pre-`[type.str.concat]`
   spelling and reads as formatting where none happens.
 - A hole that converts keeps interpolation: `"{b.s}{c}"` on a `char`
   (`[type.char.interp]`, where the appended bytes are the scalar's UTF-8
@@ -425,13 +425,13 @@ a reading and not a cost, and std spells it by role:
   endorsing them: each was already carrying that cost, and the operator
   now says so.
 
-The sc28 measure over std/: 27 two-hole interpolation sites; 23
+The `299df32` measure over std/: 27 two-hole interpolation sites; 23
 adopted (pure two-str joins and self-appends), 4 kept as conversion
 holes (`strbuf.push`'s char, `std.fmt.decimal`'s int digits), every
 3+-piece site kept. Zero verdict motion. The rig proved the whole
 family is style (`[type.str.concat.cost]`, measured).
 
-## 10. Numerics (sc04)
+## 10. Numerics (`49ac20a`)
 
 - Checked is the default, recoverable is the complement, and the docs
   say when each is right. `a + b` traps on overflow in every profile
@@ -445,7 +445,7 @@ family is style (`[type.str.concat.cost]`, measured).
 - §2's inventory gains two error tags: `overflow` (a result outside
   the type) and `div_zero` (a zero divisor). Both are payload-free marks,
   so both are lowercase by §2's rule. Both rode the `None`-spelling
-  interim: std wrote `Overflow` and `DivZero` from sc04 until the sc06
+  interim: std wrote `Overflow` and `DivZero` from `49ac20a` until the `da3fe1b`
   rename (F-0003 / F-0023), which §12 records as retired. They are
   *error* tags and do not join the `none`/`gone`/`eof`/`parse` family.
   `else` handles them the same way, and a caller still distinguishes
@@ -491,7 +491,7 @@ family is style (`[type.str.concat.cost]`, measured).
   *something* on unsorted input instead of trapping, because verifying costs
   more than the search. `is_sorted` is the check, and the docs name it.
 
-**§10 amendment (sc04): the iterator combinator is `limit(n)`, never
+**§10 amendment (`49ac20a`): the iterator combinator is `limit(n)`, never
 `take(n)`** (wolf-lang#16, ruled and closed). In wolf, `take` is a
 parameter mode that consumes its operand (X1). A combinator spelled
 `xs.take(2)` that left `xs` usable would be a false friend at the
@@ -503,7 +503,7 @@ inherits the same test: a combinator name may not collide with an
 ownership verb. `std.range`'s header records the ruling where the
 blocked `rev`/`step_by` contracts are written down.
 
-**§10 note (sc04): unicode tables are std-carried source.** wolf-lang#18
+**§10 note (`49ac20a`): unicode tables are std-carried source.** wolf-lang#18
 is ruled and closed. The category/case tables land as committed
 generated wolf source under `std.unicode.tables`, behind the facade,
 with a pinned Unicode version, a checked-in generator and a manual
@@ -516,7 +516,7 @@ matching a builtin's set carries a test pinning the agreement member by
 member stands, and `tests/str/trim_whitespace_set.lu` remains the
 worked example until the tables land.
 
-## 11. Formatting, text↔number, and encodings (sc05)
+## 11. Formatting, text↔number, and encodings (`77bb253`)
 
 - The format spec is a spelling; std owns the operations. Every
   meaning `{x:spec}` can carry exists here as a function:
@@ -553,8 +553,8 @@ worked example until the tables land.
   cannot be written (F-0018/F-0035), and an encoder cannot wait for the
   type it converts. Element-range violations trap `assert` (a caller
   contract, §2) instead of encoding something the caller did not mean.
-  Every signature keeps its shape when `Bytes` lands. At sc34 the
-  type it was waiting for exists (`byte`, D72 / wolf-lang s135: an 8-bit
+  Every signature keeps its shape when `Bytes` lands. At `e01bddd` the
+  type it was waiting for exists (`byte`, the `byte` type / wolf-lang wolf-lang#229: an 8-bit
   unsigned octet, `List[byte]` striding by 1, measured here at 2.0x
   native / 1.0x checked against `List[int]`'s 16.0x) while the interim
   stays, because no builtin in the language produces or consumes a
@@ -567,7 +567,7 @@ worked example until the tables land.
   nesting limit reached, which a serializer raises instead of exhausting
   the stack), and `boundary` (this pin cannot find the code-point
   boundary an operation needs; an interim tag that disappears with
-  F-0018). `boundary` is gone as of sc14 (the first tag std has ever
+  F-0018). `boundary` is gone as of `1448604` (the first tag std has ever
   removed) and it went the way an interim should: `json.escape` became
   total, its three sites went to zero in one commit, and `stringify`'s row
   narrowed with it. An interim tag that is documented as temporary and then
@@ -577,7 +577,7 @@ worked example until the tables land.
 - A row tag may not share a name with anything else in scope, and this
   is a house rule only because the implementation makes it one: a
   colliding tag resolves to the module, function or binding it collides
-  with and rides out as a value, silently (F-0036). Three of this sprint's
+  with and rides out as a value, silently (F-0036). Three of this change's
   tags were renamed for it (`hex`→`parse`, `range`→`overflow`, and
   `std.json`'s `kind` function became `type_name` so the tag could keep
   its name). Until the filing closes, every new tag gets grepped against
@@ -585,19 +585,19 @@ worked example until the tables land.
 - No std accessor returns an enum through an error row. The same
   shape was a silent wrong answer (F-0037), which is why `json.get`/`at`
   shipped as contracts. Return a total value, or a non-enum payload, or wait.
-  The rule is retired at the sc12 pin: it was written as an interim with
+  The rule is retired at the `7175949` pin: it was written as an interim with
   F-0037 as its exit, wolf-interp#16 closed at lupin 0.1.10 ("an enum variant
   is a value, not a raise"), and the one-line reproducer takes the value path
   on the lane that matters. The shape is legal now and the withdrawn functions
-  are writable; the sprint that writes them owes F-0039 and F-0029 a fresh
+  are writable; the change that writes them owes F-0039 and F-0029 a fresh
   measurement first, because "the blocker retired" is not "writable" until
-  every finding on the signature has been re-measured (§14's sc10 rule,
+  every finding on the signature has been re-measured (§14's `b1a0473` rule,
   applied to the finding that taught it).
 - Locale is never a parameter in core. Grouping separators are
   the caller's argument; digit-group size is fixed at three; no function
   reads an environment.
 
-**§11 note (sc05): the parse family is re-homed.** `parse_int` and
+**§11 note (`77bb253`): the parse family is re-homed.** `parse_int` and
 `parse_float` moved from `std.str` to `std.fmt` / `std.fmt.decimal`. The
 module that prints numbers owns the whole number↔text boundary, so the two
 directions can be read as inverses, and tested as inverses. The general
@@ -606,30 +606,30 @@ to the module that owns the target representation, not to the module that
 owns the source type. `std.str` keeps the string operations and no longer
 carries a digit table.
 
-## 12. The error taxonomy (sc06), and §2's interim retired
+## 12. The error taxonomy (`da3fe1b`), and §2's interim retired
 
 This section is the binding statement about what an error row carries.
 §2 remains the binding statement about when a row is used at all.
 `docs/error-taxonomy.md` is the audit behind it, holding every row
-shipped in sc01–sc05, its sites, and its verdict. `std.errors` is this
+shipped in `39b2b37` to `77bb253`, its sites, and its verdict. `std.errors` is this
 section's worked home, as `std.option` is §2's.
 
 - Marks are lowercase, payload-carrying tags are CapCase. A mark is a
   payload-free tag naming a failure mode: `none`, `gone`, `eof`, `done`,
   `parse`, `base`, `utf8`, `overflow`, `div_zero`, `deep`, ~~`boundary`~~
-  (retired at sc14, see below), `syntax` (sc14, `std.json`'s malformed
+  (retired at `1448604`, see below), `syntax` (`1448604`, `std.json`'s malformed
   document), and, from the os tier, `not_found`, `denied`, `io`, `missing`,
-  `invalid`, `refused`, `timeout`, `closed`, `signal`, and, from sc12
+  `invalid`, `refused`, `timeout`, `closed`, `signal`, and, from `7175949`
   (02-os)'s widened fs tier, `exists` and `cross_device`. A
   payload-carrying tag is CapCase and names its payload type:
   `Parse(ParseErr)`. The case is the reader's signal about whether there
   is anything to destructure.
 - §2's spelling interim is retired and the rename is applied. std
-  wrote `None`/`Done`/`Overflow`/`DivZero` from sc01 to sc05 because no
+  wrote `None`/`Done`/`Overflow`/`DivZero` from `39b2b37` to `77bb253` because no
   implementation resolved a lowercase bare tag at a raise site (F-0003,
-  whose ownership flipped implementations twice before dying at the sc05
+  whose ownership flipped implementations twice before dying at the `77bb253`
   pins). All 148 occurrences across 32 files are lowercase as of
-  sc06, at zero cost to the ledger: no row moved.
+  `da3fe1b`, at zero cost to the ledger: no row moved.
 - A payload is data, never a rendered string. `ParseErr {offset,
   kind}` is the pattern: where it failed, and which way. A payload that
   carried a sentence would force every caller to accept this library's
@@ -645,7 +645,7 @@ section's worked home, as `std.option` is §2's.
   are answered by different tags on purpose (§2).
 - Coarsening is a named call the caller writes. `errors.coarsen(e)` turns a
   `ParseErr` into a `Failure`; no std signature widens a row silently, and
-  there is no `From` conversion to make it implicit (D30). The precision
+  there is no `From` conversion to make it implicit. The precision
   given up is the ability to branch on the kind, and giving it up should be
   visible in the caller's source.
 - The chain idiom is a field. wolf has no existentials and no
@@ -667,7 +667,7 @@ section's worked home, as `std.option` is §2's.
   diagnostic (F-0036). Grep std's module list and your own module's items
   before naming a tag.
 
-## 13. Test-authoring conventions (sc06), binding for every sc sprint
+## 13. Test-authoring conventions (`da3fe1b`), binding for every sc change
 
 `std.testing`'s module header carries the same list. This is its
 normative home, and `cargo xtask std-test --lint-conventions` enforces
@@ -675,7 +675,7 @@ the five rules that can be decided mechanically. The rest are judgement,
 and a lint that guessed at them would train authors to work around it.
 
 - A trap ends the process, so the rig is the catch mechanism. There
-  is no in-language trap catching, and D30 (no unwinding) rules it out.
+  is no in-language trap catching, and the no-unwinding rule rules it out.
   A trap expectation is a directive, `check: run(exit=trap(kind))`, never
   a `catch`.
 - Happy-path assertions group into one entry file per theme; grouping
@@ -705,13 +705,13 @@ and a lint that guessed at them would train authors to work around it.
 - Every test names its anchors with `conforms:` (§4), and the doc
   examples are tests too: fenced means executable, always.
 
-**§13 amendment (sc09): the rig denies warnings.** A non-empty `warnings` array
+**§13 amendment (`d132ce6`): the rig denies warnings.** A non-empty `warnings` array
 in the observation record (`[proto.record.warn]`) is a RED in
 `cargo xtask std-test` and in `doc-examples`, on every lane that reports one.
-`conform-run` still rejects `--deny-warnings` (F-0046, re-verified at the sc09
+`conform-run` still rejects `--deny-warnings` (F-0046, re-verified at the `d132ce6`
 pin), so the rig does it: the flag this repo asked for twice is approximated by
 the one signal the protocol does give, and both executing implementations
-populate it now (wolfc since s67, lupin since 0.1.6's lint wave). It paid on
+populate it now (wolfc since wolf-lang `5fb500e`, lupin since 0.1.6's lint wave). It paid on
 its first run: three doc examples carried `0.0 - x` sites that W0402 had been
 flagging into a void. There are two limits, stated so nobody reads more into a
 green rig than it says. The array covers the entry file only, so a warning
@@ -719,7 +719,7 @@ inside a std module body is invisible from here (F-0053's open half), and a
 lane with no lint tier reports nothing at all, which is not the same as
 reporting clean.
 
-## 14. The os tier (sc07): capabilities, rows, paths, handles
+## 14. The os tier (`1750278`): capabilities, rows, paths, handles
 
 Phase B's first two modules (`std.fs`, `std.io`) are the worked home of
 this section, as `std.option` is §2's and `std.errors` is §12's. Every
@@ -727,7 +727,7 @@ rule here is a rule for the modules that follow them (net, time, process).
 
 - Every os-facing `pub` item names its capability, in its own doc, by
   the I13 name (`fs`, `io`, `net`, `env`, `exec`, `ffi`, `unsafe`,
-  `comptime`), and says that comptime refuses it (D33). The module header
+  `comptime`), and says that comptime refuses it. The module header
   states the capability once for the module. The per-function note stays
   anyway, because a reader arrives at a function and a manifest audit
   reads functions. A function in an os module that reaches nothing (the
@@ -770,12 +770,12 @@ rule here is a rule for the modules that follow them (net, time, process).
 - What a capability module may not do to get a green lane: emulate the
   capability, degrade silently, or ship an operation whose failure mode it
   cannot distinguish. `std.io.input_all` was the worked refusal. A loop
-  over the line read could not tell `eof` from `io` at the sc07 pin
+  over the line read could not tell `eof` from `io` at the `1750278` pin
   (F-0043), so the function stayed a reviewed contract in the module
-  header instead of a silent truncation. The sc11 amendment below records
+  header instead of a silent truncation. The `f1f7c5a` amendment below records
   that it now ships.
 
-**§14 amendment (sc08): the net tier, and the refusal rule restated.**
+**§14 amendment (`6338fec`): the net tier, and the refusal rule restated.**
 `std.net` is the third module of this section and the first whose whole
 vocabulary is a network's. Everything above applies unchanged. Four additions,
 each earned by writing the module.
@@ -804,19 +804,19 @@ each earned by writing the module.
   module the pure function is the surprising one, so the exception is spelled
   out and never left to be inferred from a missing capability note.
 
-**§14's last rule, restated because the sc08 sprint paid it twice.** "What a
+**§14's last rule, restated because the `6338fec` change paid it twice.** "What a
 capability module may not do to get a green lane" now has two worked refusals,
 blocked by the same finding from opposite directions: `std.io.input_all`
-(sc07) and `std.net.read_all` (sc08, written and withdrawn inside the sprint).
+(`1750278`) and `std.net.read_all` (`6338fec`, written and withdrawn inside the change).
 A loop over a rowed read must stop on one tag and re-raise the others, and no
-handler can tell them apart. At the sc08 pin the shape that should
+handler can tell them apart. At the `6338fec` pin the shape that should
 discriminate (`else |e| match e { … }`) compiles, runs, and matches its first
 arm for every tag on the executing lane, while the other two lanes get it
 right (F-0052). The rule that decides both is that a capability module ships
 no operation whose failure mode it cannot distinguish, and the version that
 "works on the happy path" is the version that loses someone's data.
 
-**§14 amendment (sc10): time, env, and the tier that is not a capability.**
+**§14 amendment (`b1a0473`): time, env, and the tier that is not a capability.**
 `std.time` and `std.env` are the fourth and fifth modules of this section and
 the first whose builtin tiers both compiler rungs execute. Everything above
 applies unchanged. Four additions.
@@ -849,11 +849,11 @@ applies unchanged. Four additions.
   database and §10's unicode-tables ruling applies verbatim; "one month later"
   is a policy, not a function). The one deviation, years outside `0..9999`, is
   stated and then held as a test, because a sentence about what an
-  implementation answers is a test or it is a rumour (§13, sc09's rule).
+  implementation answers is a test or it is a rumour (§13, `d132ce6`'s rule).
 - A pure builtin family is not a capability, and it still does not get a
   free lane. The `json_*` four carry no I13 tag and no sandbox category by
   design, so a package using only them declares nothing, and they still
-  execute on one rung at s40. The doc-truth accommodation §14 wrote for
+  execute on one rung at wolf-lang `73ea338`. The doc-truth accommodation §14 wrote for
   capability modules ("at least one lane must reach `exit(0)`, and a stated
   refusal on the others is acceptable") is therefore about unequal lanes and
   not about capabilities, and the rig's list is named that way now. The
@@ -861,13 +861,13 @@ applies unchanged. Four additions.
   design (lupin has no sockets), where a tier lane is dark until someone
   writes the mirror.
 
-**§14 amendment (sc10): D31's nursery, its banner and its clock, stated
+**§14 amendment (`b1a0473`): the nursery, its banner and its clock, stated
 normatively.** `std/x/README.md` is the register and `std.x.json` is the
 worked home, as `std.option` is §2's and `std.errors` is §12's.
 
 - Every resident's module header carries the banner: that `std.x.*` is
   not `std.*`, that its path, names, rows and behaviour may change or vanish
-  in one sprint, that no other std module may depend on it (a resident may
+  in one change, that no other std module may depend on it (a resident may
   depend on the facade), and that the register is where its reason and its
   trigger are written down. One paragraph, in every resident, at the top.
 - The graduation clock ticks at campaign closeouts and has three
@@ -884,13 +884,13 @@ worked home, as `std.option` is §2's and `std.errors` is §12's.
   function. A resident often has one executing lane, and a delegate that is
   refused on exactly that lane leaves a function with no test and no fenceable
   example, which is a claim nothing backs. `std.x.json.float_at` was
-  written and withdrawn inside sc10 for that (F-0061).
+  written and withdrawn inside `b1a0473` for that (F-0061).
 - A resident and its facade successor cannot be imported by one program
   (F-0058): module identity is the last path segment, so `std.x.json` and
   `std.json` are both `json`. Until that is ruled, a resident that shadows a
   facade name divides the work with it strictly and says so in both headers.
 
-**§14 amendment (sc11): the process tier, and the four rules writing it
+**§14 amendment (`f1f7c5a`): the process tier, and the four rules writing it
 settled.** `std.process` is the sixth module of this section and the first
 whose capability can end another program. Everything above applies unchanged.
 Four additions.
@@ -917,7 +917,7 @@ Four additions.
   `command`/`from_argv`/`push_arg`/`argv`/`is_success` reach nothing, so they
   are comptime-safe and they are what gives the module its second lane under
   an implementation that declines the capability entirely (lupin resolves
-  module bodies lazily). §14's sc08 rule said the pure member of a capability
+  module bodies lazily). §14's `6338fec` rule said the pure member of a capability
   module is stated twice. The process tier adds that a pure builder is a
   design choice with a lane consequence: a facade whose construction touched
   the host would have had one lane and no fenceable example for its own
@@ -934,18 +934,18 @@ Four additions.
   to name the gap in three places instead of letting a green rig imply
   coverage it does not have.
 
-**§14 amendment (sc11): the refusal rule, and its first two retractions.**
+**§14 amendment (`f1f7c5a`): the refusal rule, and its first two retractions.**
 §14's "what a capability module may not do to get a green lane" had two worked
-refusals, `std.io.input_all` (sc07) and `std.net.read_all` (sc08, written and
-withdrawn inside the sprint). Both are shipped in sc11, and the rule is
+refusals, `std.io.input_all` (`1750278`) and `std.net.read_all` (`6338fec`, written and
+withdrawn inside the change). Both are shipped in `f1f7c5a`, and the rule is
 unchanged by that.
 
 Neither function became writable because std lowered its standard. Both needed
 a loop that stops on one tag and re-raises the others, both were blocked by
 handlers that could not discriminate (F-0043's binding catches everything;
 F-0052's `match` took its first arm on the executing lane), and both waited
-for the toolchain: s70's match tier and s71's payload-pattern ruling. The
-refusal was the mechanism that got them written. A version shipped in sc07
+for the toolchain: wolf-lang `feb29b8`'s match tier and wolf-lang `3d5cee6`'s payload-pattern ruling. The
+refusal was the mechanism that got them written. A version shipped in `1750278`
 would have treated a read error as the end of the stream, would have passed
 its tests, and would still be quietly truncating data at this pin. Nothing
 would have been filed, so nothing would have been fixed.
@@ -953,16 +953,16 @@ would have been filed, so nothing would have been fixed.
 The rule the pair now states, in full: a capability module ships no
 operation whose failure mode it cannot distinguish; it writes the contract
 into the module header with the finding that would unblock it; and it ships
-the function in the sprint after the finding closes. The third clause is
-new and it is a debt, not a courtesy. sc10's census had to name both
+the function in the change after the finding closes. The third clause is
+new and it is a debt, not a courtesy. `b1a0473`'s census had to name both
 functions as "no longer blocked, still unwritten" to keep them from sitting
-quietly, which is one sprint of grace and no more.
+quietly, which is one change of grace and no more.
 
-**§14 amendment (sc12, 02-os): what happens when the tier a module was
+**§14 amendment (`7175949`, 02-os): what happens when the tier a module was
 writing around finally lands.** *(Moved here 2026-09-08, wolf-std#11 item
-18: this block sat after the sc13 amendment and both sc14 amendments.
-Text unchanged; §14's amendments now run sc08, sc10, sc10, sc11, sc11,
-sc12, sc13, sc14, sc14, sc36.)* `std.fs` is the first module of this section
+18: this block sat after the `aad9939` amendment and both `1448604` amendments.
+Text unchanged; §14's amendments now run `6338fec`, `b1a0473`, `b1a0473`, `f1f7c5a`, `f1f7c5a`,
+`7175949`, `aad9939`, `1448604`, `1448604`, `6a317c5`.)* `std.fs` is the first module of this section
 to have its own contracts filled rather than a new module's written, and the
 five rules that came out of doing it are all about the second half of a
 capability's life.
@@ -1004,15 +1004,15 @@ capability's life.
   the tag is still documented and the gap is stated in three places.
   `cross_device` appears in no `std.fs` signature because `move_file`
   handles it, and its fallback therefore cannot be reached by any test in
-  this repository (it needs two filesystems). §14's sc11 posture applies
+  this repository (it needs two filesystems). §14's `f1f7c5a` posture applies
   unchanged: say so on the function, in the module header and in the report,
   and never let a green rig imply coverage. What did become witnessable gets
   the same treatment in reverse: `utf8` had been declared on
-  `fs.read_text` since sc07 and observed nowhere, and the moment
+  `fs.read_text` since `1750278` and observed nowhere, and the moment
   `write_bytes` existed it got the same standard of evidence as
   `not_found`: a tag ridden out of `main` where the record names it.
 - An optimization that lands does not license undoing the algorithm it
-  forced. §9's sc12 amendment ruled that a shape costing a lane is not a
+  forced. §9's `7175949` amendment ruled that a shape costing a lane is not a
   shape std writes, and the lane cost is gone (F-0071 closed at this pin:
   the checked tier models all seven byte-view positions). std's walks did
   not go back to indexing, because the one-pass forms are shorter than what
@@ -1020,38 +1020,38 @@ capability's life.
   a better body has paid for itself, and the closure buys the next body an
   option instead of obliging this one to change. Where the code stays, the
   doc must still move: a comment claiming a live refusal that has closed is
-  the sc13 failure mode, so each of the six sites now reads "was refused
-  when this was written, closed at the sc12 pin, kept because".
+  the `aad9939` failure mode, so each of the six sites now reads "was refused
+  when this was written, closed at the `7175949` pin, kept because".
 
-**§14 amendment (sc13): the debt clause, paid once and re-armed once.**
-The sc11 sprint added the third clause of the refusal rule: *a capability or
+**§14 amendment (`aad9939`): the debt clause, paid once and re-armed once.**
+The `f1f7c5a` change added the third clause of the refusal rule: *a capability or
 tier module writes its contract into the module header with the finding that
-would unblock it, and ships the function in the sprint after that finding
-closes.* sc13 is the first sprint to be on the receiving end of it twice, and
+would unblock it, and ships the function in the change after that finding
+closes.* `aad9939` is the first change to be on the receiving end of it twice, and
 both halves are recorded here because they show the clause working rather
 than being invoked.
 
 - Paid. F-0037 (an enum returned through an error row is always a miss)
-  closed at sc12's pin. `std.json.get` and `std.json.at` (written, tested and
-  withdrawn at sc05) ship here, in the next sprint, with the signatures the
+  closed at `7175949`'s pin. `std.json.get` and `std.json.at` (written, tested and
+  withdrawn at `77bb253`) ship here, in the next change, with the signatures the
   contract wrote and no amendment. The rule's value is visible in that last
   clause: a contract written while the function was unwritable turned out to
   be right, because it was written as a specification rather than as an
   apology.
 - Re-armed. F-0057 (nothing builds a `str` from a number) closes at this
-  sprint's pin, and `std.bytes.to_str`, the one function the sprint brief
+  change's pin, and `std.bytes.to_str`, the one function the change brief
   named, ships with it. Everything else that finding was blocking is now owed
-  at sc14 and says so in its own header: `std.json.unescape`, `std.json.parse`
+  at `1448604` and says so in its own header: `std.json.unescape`, `std.json.parse`
   behind it, `std.json.escape`'s totality (a signature change, because it
   removes `boundary` from `stringify`'s row), and `std.hex.decode_str` (§11's
-  encoder/decoder pairing, refused for four sprints). They are named in four
+  encoder/decoder pairing, refused for four changes). They are named in four
   headers instead of one closeout, so the debt lives where the function is
   missing.
 
 Two additions the pair earned, both about evidence rather than about surface.
 
 - A pure tier gets its row vocabulary adopted verbatim too. §14 wrote the
-  rule for capability tiers (fs, io, net, process) and the sc10 sprint
+  rule for capability tiers (fs, io, net, process) and the `b1a0473` change
   extended the lane-honesty half to pure ones (`json_*`). `to_str`'s `{utf8}`
   is the third case and the cleanest: the row is `str_from_utf8`'s, unrenamed
   and uncoarsened, and the test that proves it is not a handler asserting the
@@ -1069,9 +1069,9 @@ Two additions the pair earned, both about evidence rather than about surface.
   that must agree is a stronger arrangement than one, and this is the case
   that showed it.
 
-**§14 amendment (sc14): the debt clause paid in full, and what a contract
-is worth when it comes due.** The sc13 sprint re-armed the clause on four
-functions and named them in four headers. The sc14 sprint ships all four
+**§14 amendment (`1448604`): the debt clause paid in full, and what a contract
+is worth when it comes due.** The `aad9939` change re-armed the clause on four
+functions and named them in four headers. The `1448604` change ships all four
 (`json.parse`, `json.unescape`, `json.escape`'s totality, `hex.decode_str`)
 with no extension and no renegotiation, which makes this the clause's first
 complete cycle: armed, named where the function was missing, and paid on the
@@ -1079,7 +1079,7 @@ date. Four rules came out of the payment.
 
 - A contract written as a specification survives its wait; a contract
   written as an apology does not. Every signature written for these four at
-  sc05 and sc10 was still right, except where a measurement had moved under
+  `77bb253` and `b1a0473` was still right, except where a measurement had moved under
   it, and both movements matter. `unescape`'s tag changed from `parse`
   to `syntax` because the module gained a `pub fn parse` and F-0036 makes a
   tag that shares a name with anything in scope resolve to that thing, so
@@ -1091,11 +1091,11 @@ date. Four rules came out of the payment.
   malformed" and "this number has no `f64`" are different sentences and a
   parser that conflates them lies about the caller's data.
 - Re-ask what the function needs, not whether its named blocker closed.
-  `json.escape`'s refusal was documented for five sprints as waiting on
+  `json.escape`'s refusal was documented for five changes as waiting on
   `str.code_points`, a code-point walk to step over a character it must not
   escape. It needed no primitive: the characters JSON escapes are all ASCII,
   no byte of a multi-byte code point is ASCII, so a byte walk never has to
-  know it is inside one. It had been writable since s37. sc10's rule ("the
+  know it is inside one. It had been writable since wolf-lang `01ab40c`. `b1a0473`'s rule ("the
   blocker retired" is not "writable") has a blind side, and this is it: a
   contract can name the wrong blocker and then be believed for years.
 - A signature change is a paragraph, not a policy. Making `escape` total
@@ -1103,33 +1103,33 @@ date. Four rules came out of the payment.
   cost was eight annotations, one test file and one doc example; callers that
   wrote `else "?"` still compile, and a caller that named the tag in a handler
   does not. std states such a change in the module header, in the census and
-  in the sprint report, and makes it in the sprint that makes it possible. A
+  in the change report, and makes it in the change that makes it possible. A
   library at this stage does not carry a tag to avoid a change.
 - A blocked lane is not a blocked function until you check whose lane it
-  is. §14's sc10 rule (check a resident's dependencies against its own
+  is. §14's `b1a0473` rule (check a resident's dependencies against its own
   lanes) generalizes: `std.json` executes on the interpreter alone, so
   `unescape`, which builds a `str` from a `\uXXXX` scalar, needed
-  `str_from_utf8` on that lane, not merely in the language. At sc13's pin it
+  `str_from_utf8` on that lane, not merely in the language. At `aad9939`'s pin it
   would have had zero lanes and would have been withdrawn like
   `x.json.float_at`. It ships because lupin 0.1.12 closed F-0075 one release
   after it was filed. The rule for the register is to file the mechanism and
   not the symptom: "this machine cannot build a `str` from bytes" is what the
-  next sprint reads, where "one ledger column is dark" is not.
+  next change reads, where "one ledger column is dark" is not.
 
-**§14 amendment (sc14): a wildcard handler is also right when the module
-cannot see the difference.** The sc08 rule was that a wildcard claiming
+**§14 amendment (`1448604`): a wildcard handler is also right when the module
+cannot see the difference.** The `6338fec` rule was that a wildcard claiming
 nothing is the right handler when a module cannot act on the difference
 between tags. F-0079 adds the harder half **[F-0079 closed at lupin 0.1.13
-under wolf-interp#29's arm-selection pass; the register's sc22 closure note
+under wolf-interp#29's arm-selection pass; the register's `b326f09` closure note
 has the timeline, and the amendment's two shapes remain good doctrine on
 their own merits]**: under lupin (0.1.12, the pin this was measured at) a
 multi-arm `else |e| match e` over a row raised across a module boundary TOOK
 its first arm, silently, in both arm orders. The compiler rungs were correct
 and the interpreter was not, and it was F-0052 on the other machine, two
-sprints after that one closed. *(Tense fixed 2026-09-08, wolf-std#11 item
+changes after that one closed. *(Tense fixed 2026-09-08, wolf-std#11 item
 20: the paragraph narrated a closed finding in the present tense on both
-sides of the bracketed closure note. The measurement is sc14's and stays
-sc14's; the doctrine below it is still present tense because it is still
+sides of the bracketed closure note. The measurement is `1448604`'s and stays
+`1448604`'s; the doctrine below it is still present tense because it is still
 the rule.)* So a std body that must discriminate an imported
 module's tags cannot, on that lane, and two shapes stay truthful: a wildcard
 where only one tag is reachable (with the reachability argued in the doc),
@@ -1139,7 +1139,7 @@ caught the finding (a handler said `syntax` and the record said `deep` about
 the same document), so the rule it earns is general: when two ways of
 observing one value disagree, bisect the observers before the code.
 
-**§14 amendment (sc36): a second address family, and the first std surface
+**§14 amendment (`6a317c5`): a second address family, and the first std surface
 that leaves a filesystem object behind.** `std.net.unix` is the ninth
 module of this section and the first that is a sibling of another module
 rather than a new tier. Five additions.
@@ -1193,7 +1193,7 @@ rather than a new tier. Five additions.
   `net_close` where the module teaches `net.close_listener` is a doc that
   is true and useless.
 
-### §14 amendments (sc37): acquisition calls, host postures, and the module for the machine
+### §14 amendments (`42a0a4a`): acquisition calls, host postures, and the module for the machine
 
 - An acquisition call adds one function and nothing else. A new way
   to obtain a handle answers the handle the module already serves, so
@@ -1207,7 +1207,7 @@ rather than a new tier. Five additions.
   handle type here would have doubled a nine-function surface to say one
   new thing.
 - Where the kernels differ in degree rather than in row, document
-  both and promise only the intersection. sc36's rule covered a tag
+  both and promise only the intersection. `6a317c5`'s rule covered a tag
   the hosts disagree about. This is its sibling: `reuse_port` is served
   on both linux and macOS and behaves differently on each, since linux
   distributes accepts across the group by a 4-tuple hash and macOS hands
@@ -1227,7 +1227,7 @@ rather than a new tier. Five additions.
   a `wolfc = "unsupported"` ledger word with a reason in the clause, and
   it must be recorded as such rather than as a hole waiting on a fix.
   **Probe it with `wolf conform-run --checked` and never with `wolf run
-  --checked`**, which runs the native build: the sc37 sprint nearly filed
+  --checked`**, which runs the native build: the `42a0a4a` change nearly filed
   a false spec divergence off the second spelling.
 - A lane word may be owed to a release date, and must say so. When a
   builtin lands in a wolf tag that the reference interpreter's newest
@@ -1255,7 +1255,7 @@ rather than a new tier. Five additions.
   the `else` arm was never taken, so the property is measured and not
   merely promised.
 
-### §14 amendments (sc39): a set on the call, and a pair that names itself
+### §14 amendments (`551357e`): a set on the call, and a pair that names itself
 
 - When a surface is a borrowed set rather than a configured one, put it
   on the call and not on the builder. `process.start_with(c, inherit)`
@@ -1278,11 +1278,11 @@ rather than a new tier. Five additions.
   calls with different containers is a smell unless the reason is written
   on both, and here it is written on both. The day a sum type exists, they
   change together instead of one at a time.
-- Lint a clause pair from both ends, not one. sc38's retracted-
+- Lint a clause pair from both ends, not one. `fe997c1`'s retracted-
   sentence lint watched one clause. A pair spanning two modules can rot
   from either side and no gauntlet reads either sentence:
   `net.adopt_listener` said "there is no `std.process` half of this pair"
-  for two sprints after `[os.proc.inherit]`'s parent half was decided.
+  for two changes after `[os.proc.inherit]`'s parent half was decided.
   When a surface exists only as half of a handshake, each half's doc
   must name the other's function and a test must hold both needles, so
   that withdrawing or rewording one forces a human to read the other in
@@ -1296,7 +1296,7 @@ rather than a new tier. Five additions.
   it runs, and the only correct shape for the hosts where it is not.
   Declare the row; write the arm; name all three postures in the ledger.
 - A claim about a lane nothing lights is not a contract, it is a
-  rumour. `std.process` asserted for four sprints that a child's stdio
+  rumour. `std.process` asserted for four changes that a child's stdio
   was null-wired. Nothing could check it, because no test in the
   repository ran a child (F-0066), and the first test that did (written
   for something else) falsified it in one line (F-0111). When a module
@@ -1304,7 +1304,7 @@ rather than a new tier. Five additions.
   unmeasured rather than stating it flat, and treat lighting that lane
   as the occasion to re-read every such sentence in the file.
 
-### §14 amendments (sc40): the option with a default, the triple with names, and the clause as data
+### §14 amendments (#12): the option with a default, the triple with names, and the clause as data
 
 - **A stream option enters the surface with its default stated and its
   other direction justified.** `net.nodelay(mut s, on)` sets one option,
@@ -1362,7 +1362,7 @@ rather than a new tier. Five additions.
 
 ## Review record
 
-- 2026-09-03, sc36 (§1's no-overloading rule and §14's os posture, applied
+- 2026-09-03, `6a317c5` (§1's no-overloading rule and §14's os posture, applied
   to a second address family): three readings recorded because each could
   have gone the other way. First, the family is a module and its values
   are `std.net`'s. The split follows §1 (`listen` cannot mean two things
@@ -1386,7 +1386,7 @@ rather than a new tier. Five additions.
   ask about, that the unlink is best effort and a moved path still closes
   clean.
 
-- 2026-09-02, sc32 (§2's trap rule and §12's mark casing, applied to a
+- 2026-09-02, `1a5a7df` (§2's trap rule and §12's mark casing, applied to a
   failure the runtime reports, `std.mem.budget`): the region-budget
   breach is the first failure std surfaces that it does not itself
   detect, and three readings are recorded here. First,
@@ -1415,7 +1415,7 @@ rather than a new tier. Five additions.
   No function here demands a region for ordinary use, which is what §5
   actually forbids.
 
-- 2026-09-01, sc31 (§12 applied to a wide row union, the first
+- 2026-09-01, `2d810dd` (§12 applied to a wide row union, the first
   consumer's naming ask, wolf-std#3): a twenty-row union is twenty
   actions for a caller that routes and twenty arms for one that only
   logs, and the first consumer of `std.x.tls.client` paid the arms
@@ -1440,17 +1440,17 @@ rather than a new tier. Five additions.
   binding. The checked tier refuses a raising call passed straight
   into a row-typed parameter ("control flow in an argument" at `mem`),
   which is the same limit `std.option`'s helpers have carried since
-  sc06, and the bound form keeps every naming site three-lane. Probed
+  `da3fe1b`, and the bound form keeps every naming site three-lane. Probed
   on all three lanes before the surface was written; the in-repo
   adoption is byte-identical in stdout on all three. Review rides the
-  same pending sc00 gate.
+  same pending `e39f8cf` gate.
 
-- 2026-08-30, sc29 amendments (the net byte tier + the deadline, and the
+- 2026-08-30, `578f5b9` amendments (the net byte tier + the deadline, and the
   first protocol client): §14's os-tier vocabulary reaches sockets' binary
   half: `net.read_bytes`/`write_bytes` carry `List[int]` with the `invalid`
   tag for a non-byte element, verbatim from `fs`'s byte tier (no `utf8` row:
-  a lone `0x80` is data), and the `timeout` tag `std.net` declared from sc08
-  becomes reachable via `set_deadline`/`set_listener_deadline` over s106's
+  a lone `0x80` is data), and the `timeout` tag `std.net` declared from `6338fec`
+  becomes reachable via `set_deadline`/`set_listener_deadline` over wolf-lang `7b5897b`'s
   `net_deadline`, a declared-early row paid as a pure addition (no signature
   changed, F-0049's deadline half closed). The lane split is recorded, not
   designed: the str tier and the deadline are three-lane, the byte pair is
@@ -1466,9 +1466,9 @@ rather than a new tier. Five additions.
   `unsupported_alg` for a scheme it cannot check, never a silent accept; and
   a descriptor held as an `int` (rebuilding the `net.Socket` wrapper per
   call) where a `mut self` method would otherwise trip F-0092. Review rides
-  the same pending sc00 gate.
+  the same pending `e39f8cf` gate.
 
-- 2026-08-22, sc12 (02-os) amendments: §14 gains the second-half-of-a-
+- 2026-08-22, `7175949` (02-os) amendments: §14 gains the second-half-of-a-
   capability rules (a row deleted when its delegate stops raising it; a row
   not added for a tag the arguments cannot reach, with the coarsening in a
   private helper and "whose data it is" as the test; a contract answered by a
@@ -1478,77 +1478,77 @@ rather than a new tier. Five additions.
   surface allows one; and the rule that an optimization's closure does not
   license undoing the algorithm it forced). §12's mark inventory gains
   `exists`, `invalid` (reused) and `cross_device`. Review rides the same
-  pending sc00 gate.
+  pending `e39f8cf` gate.
 
-- 2026-08-21, sc14 amendments: §14 gains the debt clause's first complete
+- 2026-08-21, `1448604` amendments: §14 gains the debt clause's first complete
   cycle (the four contracts paid on the date, the symmetric tag/function
   naming rule, `parse`'s extra `overflow` tag, the re-ask-what-it-needs rule
-  that cost `json.escape` five sprints, the signature-change posture, and the
+  that cost `json.escape` five changes, the signature-change posture, and the
   whose-lane-is-it rule with F-0075's closure as its worked case), plus the
   wildcard-handler rule's second half (F-0079: a multi-arm handler cannot
   discriminate an imported module's tags under lupin) and the
-  bisect-the-observers rule it earned. Review rides the same pending sc00
+  bisect-the-observers rule it earned. Review rides the same pending `e39f8cf`
   gate.
 
-- 2026-08-20, sc13 amendments: §14 gains the debt clause's first payment and
+- 2026-08-20, `aad9939` amendments: §14 gains the debt clause's first payment and
   its re-arming (the four functions F-0057's closure now owes, each named in
   its own header), the verbatim-row rule extended to a pure tier's `{utf8}`,
   and the evidence rule for wrapping a validating primitive. Review rides the
-  same pending sc00 gate.
+  same pending `e39f8cf` gate.
 
-- 2026-08-19, sc12 amendments: §9 gains the byte-view rules (a shape that
+- 2026-08-19, `7175949` amendments: §9 gains the byte-view rules (a shape that
   costs a lane is not a shape std writes, even when the cost is only speed;
   do not assert a property this rig cannot observe; a doc explaining a body's
   shape names the constraint and not only the wave), and §11's
   no-enum-through-a-row rule is retired with F-0037's closure at lupin
-  0.1.10. Review rides the same pending sc00 gate.
-- 2026-08-18, sc11 amendments: §14 gains the process tier (the row
+  0.1.10. Review rides the same pending `e39f8cf` gate.
+- 2026-08-18, `f1f7c5a` amendments: §14 gains the process tier (the row
   vocabulary's fourth verbatim adoption with the new `signal` mark, the
   keyword-collision naming rule, the pure-builder rule and its lane
   consequence, and the unwitnessable-happy-path posture), §14's refusal rule
   gains its first two retractions with the three-clause rule they settle, §12's
-  mark inventory gains the os tier's nine, and §9's sc09 amendment gains its
+  mark inventory gains the os tier's nine, and §9's `d132ce6` amendment gains its
   other half: a guard written where the lanes disagree is deleted the day the
   toolchain rules, even when the ruling contradicts std's reviewed contract.
-  Review rides the same pending sc00 gate.
-- 2026-08-17, sc10 amendments: §14 gains the time/env tier (the sandbox
+  Review rides the same pending `e39f8cf` gate.
+- 2026-08-17, `b1a0473` amendments: §14 gains the time/env tier (the sandbox
   table's capability names with their own reasons quoted, the
   facade-over-a-scalar-ABI rule that makes unit confusion a compile error, the
   render-only posture stated once and held as a test, and the ruling that the
   unequal-lanes accommodation is about lanes and not about capabilities), and
-  §14 gains D31's nursery normatively: the banner every resident carries, the
+  §14 gains the nursery normatively: the banner every resident carries, the
   three-outcome graduation clock, the measured-reason rule, the
   check-your-lane rule that cost `float_at`, and F-0058's
-  resident-versus-facade import collision. Review rides the same pending sc00
+  resident-versus-facade import collision. Review rides the same pending `e39f8cf`
   gate.
 
-- 2026-08-16, sc09 amendments: §9 gains the four rules writing the landed
+- 2026-08-16, `d132ce6` amendments: §9 gains the four rules writing the landed
   `str`/`bytes` surface settled (`get` versus `s[a..b]` by whose offset it
   is; a std function decides where the lanes disagree about a primitive, and
   files; the `int` code-point interim shared with `std.unicode`; byte width
   as `List[int]` with monomorphic-beats-generic and the shared-name rule),
   plus the predicate-does-not-trap ruling. §13 gains the warning gate.
-  Review rides the same pending sc00 gate.
-- 2026-08-10, drafted (sc00). Human review: **pending**; record the
+  Review rides the same pending `e39f8cf` gate.
+- 2026-08-10, drafted (`e39f8cf`). Human review: **pending**; record the
   reviewer and date here when it lands, then flip Status above to
   binding.
-- 2026-08-10, sc01 amendments: §2 absence inventory (with the two
+- 2026-08-10, `39b2b37` amendments: §2 absence inventory (with the two
   filed interims), §6 ordering, §7 assert. Review rides the same
-  pending sc00 gate.
-- 2026-08-11, sc02 amendments: §4 statement-vs-assertion rule for
+  pending `e39f8cf` gate.
+- 2026-08-11, `3762a3c` amendments: §4 statement-vs-assertion rule for
   fenced examples plus the one-module note, and §8 Containers. Review
-  rides the same pending sc00 gate.
-- 2026-08-12, sc03 amendments: §2 gains the `parse` tag (and reserves
+  rides the same pending `e39f8cf` gate.
+- 2026-08-12, `7e8dc2a` amendments: §2 gains the `parse` tag (and reserves
   `utf8`) with the interim's ownership flipped to lupin, and §9 Strings.
-  Review rides the same pending sc00 gate.
-- 2026-08-12, sc04 amendments: §10 Numerics (checked/recoverable/
+  Review rides the same pending `e39f8cf` gate.
+- 2026-08-12, `49ac20a` amendments: §10 Numerics (checked/recoverable/
   saturating, the `overflow` and `div_zero` error tags, the trap-versus-
   raise rule, the measured accuracy contract, the pure-wolf decision,
   constants-as-functions as a recorded interim, the float module split,
   and the documented sorted-input precondition), plus the two closed
   rulings: the iterator combinator is `limit(n)` and unicode tables are
-  std-carried committed source. Review rides the same pending sc00 gate.
-- 2026-08-13, sc06 amendments (the campaign's last): §12 The error
+  std-carried committed source. Review rides the same pending `e39f8cf` gate.
+- 2026-08-13, `da3fe1b` amendments (the campaign's last): §12 The error
   taxonomy (mark-versus-payload casing, payloads as data, one tag per
   actionable failure mode, absence-is-not-an-error, coarsening as a named
   call, the chain-as-a-field idiom, int kinds as a recorded interim, the
@@ -1556,30 +1556,30 @@ rather than a new tier. Five additions.
   `None`-spelling interim retired with the rename applied tree-wide),
   and §13 Test-authoring conventions, five of whose rules are enforced by
   `cargo xtask std-test --lint-conventions`. Review rides the same
-  pending sc00 gate. §2's helper inventory is no longer blocked:
+  pending `e39f8cf` gate. §2's helper inventory is no longer blocked:
   `std.option`'s six are written and executing (four in the facade, two
   in the nursery behind F-0039/F-0040).
-- 2026-08-13, sc05 amendments: §11 Formatting, text↔number, and encodings
+- 2026-08-13, `77bb253` amendments: §11 Formatting, text↔number, and encodings
   (the spec-is-a-spelling split with its agree-clause-for-clause
   obligation, byte width, exactness at the number boundary, encoder/decoder
   pairing, the `List[int]` byte interim, the `base`/`deep`/`boundary` tags,
   the tag-name-collision and enum-through-a-row house rules, and the
-  re-home rule for conversions). Review rides the same pending sc00 gate.
-- 2026-08-15, sc08 amendments: §14 gains the net tier (the
+  re-home rule for conversions). Review rides the same pending `e39f8cf` gate.
+- 2026-08-15, `6338fec` amendments: §14 gains the net tier (the
   `{refused, timeout, closed, utf8, io}` vocabulary adopted verbatim, an
   unreachable tag documented and not omitted, the one-verb-one-type rule
   for a module with two handle types, and the pure-member exception stated
   twice), plus §14's refusal rule restated with its second worked refusal
-  (`std.net.read_all`, withdrawn inside the sprint, F-0052). Review rides the
-  same pending sc00 gate.
-- 2026-08-14, sc07 amendments (Phase B opens): §14 The os tier
+  (`std.net.read_all`, withdrawn inside the change, F-0052). Review rides the
+  same pending `e39f8cf` gate.
+- 2026-08-14, `1750278` amendments (Phase B opens): §14 The os tier
   (capability notes per I13, the toolchain's row vocabulary adopted
   verbatim, paths as forward-slashed `str`, `take`-consumed handles with
   the rejection held as a test, and the capability-lane posture with its
   stronger doc-truth rule), plus §4's propagating-statement amendment.
-  Review rides the same pending sc00 gate.
+  Review rides the same pending `e39f8cf` gate.
 
-## Local-time amendment (sc70): a host database, an explicit inverse
+## Local-time amendment (#90): a host database, an explicit inverse
 
 `std.time` reads the host's TZif files, not a compiler-carried copy of
 tzdata. A complete bare POSIX rule wins over filename lookup; a colon or
@@ -1602,7 +1602,7 @@ missing zone files answer `zone`, denied/other host failures answer
 `format`, rather than allocating without bound. Formatting is C locale
 only, never an unimplemented locale promise.
 
-## The 0.2.35 amendment (sc72): flags as constants, in-place mutators, the language's capacity
+## The 0.2.35 amendment (#96): flags as constants, in-place mutators, the language's capacity
 
 **A flag is a constant; a meaning stays a function.** wolf 0.2.35 adds
 numbers a caller ADDS to another number — open-mode bit 16
@@ -1611,7 +1611,7 @@ and bit 62 of a `signal.wait_fds` element (`signal.WAIT_WRITE`) — and
 std spells them as `pub const` items, `UPPER_SNAKE`, each with a doc
 comment and a fenced example of its value. Every lane resolves a
 module's `pub const` from an importer (measured at the 0.2.35 pins;
-sc72's probe). A signal's meaning keeps its function (`signal.reload()`),
+#96's probe). A signal's meaning keeps its function (`signal.reload()`),
 as written before std carried a constant: a meaning is a set member that
 `[os.signal.set.stable]` keeps forever, not an addend. One caveat a
 caller meets: a module `const` initialised FROM another module's
@@ -1636,9 +1636,9 @@ second name over a working builtin (§8), and on a reference machine
 without the builtin a std `pub fn reserve` would be what `xs.reserve(n)`
 resolves to (`[type.method.resolve]`'s step two), recursing.
 
-## The builder amendment (sc75): a builder over the byte list (R-sc75-1)
+## The builder amendment (#110): a builder over the byte list
 
-**What §8 said, and why it changes.** Until sc75 `std.strbuf` held its
+**What §8 said, and why it changes.** Until #110 `std.strbuf` held its
 contents in a `str` and appended with `+=`, and §8's capacity rule ("no
 capacity API without a capacity") was the stated reason it had no
 `reserve`: a `str` has no capacity. The rule was right and the backing
@@ -1646,7 +1646,7 @@ was the defect. A `str` append materializes a fresh string holding both
 sides, and a region frees nothing before it ends (the process root, where
 a top-level build lives, never ends), so every append copied the whole
 accumulator and kept the old one. wolf-std#108 measured the result on wolf 0.2.34 (macOS arm64): 4 MiB
-of 64-byte lines in 30 s, 6 MiB at 12.9 GB resident, 8 MiB killed; sc75
+of 64-byte lines in 30 s, 6 MiB at 12.9 GB resident, 8 MiB killed; #110
 measured it again on 0.2.36 (linux x86-64, a 12 GiB container): 1 MiB in
 3.8 s at 8.2 GB resident and 2 MiB killed, and inside a 64 MiB region cap
 the same builder trapped `alloc-contract` on every machine before 8 MiB.
@@ -1676,7 +1676,7 @@ longer forbids `strbuf.reserve`; adding it is an API change, and it is
 left to a ruling of its own rather than folded into the pass that moved
 the backing.
 
-**Options weighed (R-sc75-1).** (A) the byte list, the API unchanged —
+**Options weighed.** (A) the byte list, the API unchanged —
 recommended and built; (B) keep the `str` backing and document the
 builder as "small strings only", which is #108's own second ask and
 leaves the one builder std recommends for long output unusable for it;
