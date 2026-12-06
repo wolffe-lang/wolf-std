@@ -1,0 +1,148 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: std.base64
+//!
+//! Fixed vectors from Python base64; regenerate with generate_oracle.py.
+
+use std.base64
+
+fn same(a: List[byte], b: List[byte]) -> bool {
+    if a.len != b.len { return false }
+    for i in 0..a.len {
+        if a[i] != b[i] { return false }
+    }
+    true
+}
+
+fn main() -> !int {
+    let empty = List[byte]()
+    {
+        var input = List[byte]()
+        for i in 0..0 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "" { return 1 }
+        if base64.url_encode(input) != "" { return 2 }
+        if same(base64.decode("") else copy empty, input) == false { return 3 }
+        if same(base64.url_decode("") else copy empty, input) == false { return 4 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..1 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "Ew==" { return 5 }
+        if base64.url_encode(input) != "Ew" { return 6 }
+        if same(base64.decode("Ew==") else copy empty, input) == false { return 7 }
+        if same(base64.url_decode("Ew") else copy empty, input) == false { return 8 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..2 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1w=" { return 9 }
+        if base64.url_encode(input) != "E1w" { return 10 }
+        if same(base64.decode("E1w=") else copy empty, input) == false { return 11 }
+        if same(base64.url_decode("E1w") else copy empty, input) == false { return 12 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..3 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl" { return 13 }
+        if base64.url_encode(input) != "E1yl" { return 14 }
+        if same(base64.decode("E1yl") else copy empty, input) == false { return 15 }
+        if same(base64.url_decode("E1yl") else copy empty, input) == false { return 16 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..4 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7g==" { return 17 }
+        if base64.url_encode(input) != "E1yl7g" { return 18 }
+        if same(base64.decode("E1yl7g==") else copy empty, input) == false { return 19 }
+        if same(base64.url_decode("E1yl7g") else copy empty, input) == false { return 20 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..5 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jc=" { return 21 }
+        if base64.url_encode(input) != "E1yl7jc" { return 22 }
+        if same(base64.decode("E1yl7jc=") else copy empty, input) == false { return 23 }
+        if same(base64.url_decode("E1yl7jc") else copy empty, input) == false { return 24 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..6 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeA" { return 25 }
+        if base64.url_encode(input) != "E1yl7jeA" { return 26 }
+        if same(base64.decode("E1yl7jeA") else copy empty, input) == false { return 27 }
+        if same(base64.url_decode("E1yl7jeA") else copy empty, input) == false { return 28 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..7 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyQ==" { return 29 }
+        if base64.url_encode(input) != "E1yl7jeAyQ" { return 30 }
+        if same(base64.decode("E1yl7jeAyQ==") else copy empty, input) == false { return 31 }
+        if same(base64.url_decode("E1yl7jeAyQ") else copy empty, input) == false { return 32 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..8 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRI=" { return 33 }
+        if base64.url_encode(input) != "E1yl7jeAyRI" { return 34 }
+        if same(base64.decode("E1yl7jeAyRI=") else copy empty, input) == false { return 35 }
+        if same(base64.url_decode("E1yl7jeAyRI") else copy empty, input) == false { return 36 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..63 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jB" { return 37 }
+        if base64.url_encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jB" { return 38 }
+        if same(base64.decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jB") else copy empty, input) == false { return 39 }
+        if same(base64.url_decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jB") else copy empty, input) == false { return 40 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..64 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBCg==" { return 41 }
+        if base64.url_encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBCg" { return 42 }
+        if same(base64.decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBCg==") else copy empty, input) == false { return 43 }
+        if same(base64.url_decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBCg") else copy empty, input) == false { return 44 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..65 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClM=" { return 45 }
+        if base64.url_encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClM" { return 46 }
+        if same(base64.decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClM=") else copy empty, input) == false { return 47 }
+        if same(base64.url_decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClM") else copy empty, input) == false { return 48 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..255 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziB" { return 49 }
+        if base64.url_encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziB" { return 50 }
+        if same(base64.decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziB") else copy empty, input) == false { return 51 }
+        if same(base64.url_decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziB") else copy empty, input) == false { return 52 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..256 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByg==" { return 53 }
+        if base64.url_encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByg" { return 54 }
+        if same(base64.decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByg==") else copy empty, input) == false { return 55 }
+        if same(base64.url_decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByg") else copy empty, input) == false { return 56 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..257 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhM=" { return 57 }
+        if base64.url_encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhM" { return 58 }
+        if same(base64.decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhM=") else copy empty, input) == false { return 59 }
+        if same(base64.url_decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhM") else copy empty, input) == false { return 60 }
+    }
+    {
+        var input = List[byte]()
+        for i in 0..258 { (mut input).push(((i * 73 + 19) % 256) as byte) }
+        if base64.encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhNc" { return 61 }
+        if base64.url_encode(input) != "E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhNc" { return 62 }
+        if same(base64.decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm+Qtdr8IUZrjLHW+B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm+4AUqT3CVutwBJktskbbb/SJHaI2y1/keQ2SJrtP1Gj9gharP8RY7XIGmy+0SN1h9osfpDjNUeZ7D5QovUHWav+EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq/Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhNc") else copy empty, input) == false { return 63 }
+        if same(base64.url_decode("E1yl7jeAyRJbpO02f8gRWqPsNX7HEFmi6zR9xg9YoeozfMUOV6DpMnvEDVaf6DF6wwxVnucwecILVJ3mL3jBClOc5S53wAlSm-Qtdr8IUZrjLHW-B1CZ4it0vQZPmOEqc7wFTpfgKXK7BE2W3yhxugNMld4ncLkCS5TdJm-4AUqT3CVutwBJktskbbb_SJHaI2y1_keQ2SJrtP1Gj9gharP8RY7XIGmy-0SN1h9osfpDjNUeZ7D5QovUHWav-EGK0xxlrvdAidIbZK32P4jRGmOs9T6H0Bliq_Q9hs8YYarzPIXOF2Cp8juEzRZfqPE6g8wVXqfwOYLLFF2m7ziByhNc") else copy empty, input) == false { return 64 }
+    }
+    0
+}

@@ -6080,3 +6080,13 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+[tests."base64/allocation_linear.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."base64/python_oracle.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"

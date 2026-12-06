@@ -1,0 +1,37 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: std.base64, mem.region.account.2
+//!
+//! Charge only encoding, not fixture creation. The live ledger also sees
+//! allocations tied to the read input's region. Doubling input must stay
+//! below three times the charge, for each alphabet and group remainder.
+//! Sizes are bounded: a quadratic implementation retains under 2 MiB here.
+
+use std.base64
+
+fn charge(n: int, url: bool) -> int {
+    var bytes = List[byte]()
+    for i in 0..n { (mut bytes).push((i % 256) as byte) }
+    let before = live_region_bytes()
+    let encoded = if url { base64.url_encode(bytes) } else { base64.encode(bytes) }
+    let used = live_region_bytes() - before
+    assert(encoded.len >= n)
+    used
+}
+
+fn main() -> !int {
+    for url in [false, true] {
+        for rest in 0..3 {
+            var small = 0
+            var medium = 0
+            var large = 0
+            region a { small = charge(192 + rest, url) }
+            region b { medium = charge(384 + rest, url) }
+            region c { large = charge(768 + rest, url) }
+            if small <= 0 { return 1 }
+            if medium >= small * 3 { return 2 }
+            if large >= medium * 3 { return 3 }
+        }
+    }
+    0
+}
