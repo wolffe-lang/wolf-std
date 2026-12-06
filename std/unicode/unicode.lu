@@ -27,7 +27,7 @@
 //! (`'` refused at lex; the interpreter's char tier was lupin 0.1.15, running
 //! concurrently), so `6550ed6` shipped only `code` and recorded the reviewed
 //! char-typed signatures per function rather than trading the module's
-//! executing interpreter lane for them. lupin 0.1.15 — the lupin 0.1.15 scalar
+//! executing interpreter lane for them. lupin 0.1.15 — the scalar
 //! release — closed that gap, and this is the recorded flip, at the
 //! change it was owed to: every signature below is char-typed, the flip
 //! cost no lane (re-measured on both executing lanes at the `54764c1` pins;

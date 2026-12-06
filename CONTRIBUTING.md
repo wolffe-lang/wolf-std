@@ -162,7 +162,7 @@ that rots.
   exit-code path rests on the toolchain's own unix-gated tests, which
   the module header says out loud.
 
-**Re-measured at the `6550ed6` pin (lupin 0.1.14, the lupin 0.1.14 catch-up
+**Re-measured at the `6550ed6` pin (lupin 0.1.14, the catch-up
 release): three of the postures above CLOSED ON A RELEASE.** The
 interpreter now opens real sockets (lupin 0.1.14 — 4 `net` rows flip to `run`;
 "no `net_*` builtins by design" is history), runs the process trio

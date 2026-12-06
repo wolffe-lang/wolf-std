@@ -55,7 +55,7 @@
 //! "shadow-memory budget exhausted", measured per file at the bump), so
 //! those nine rows keep `unsupported` with the mechanism named in the
 //! ledger. Long-vector and Monte Carlo tests additionally record the
-//! interpreter lane as `slow` (the `1d7f630` ledger word): semantically
+//! interpreter lane as `slow` (the ledger word): semantically
 //! in-lane, skipped at the rig's per-test ceiling, re-measured at pin
 //! bumps (lupin 0.1.14's fix is merged upstream, unreleased — the flip waits on
 //! the lupin release that carries it).
