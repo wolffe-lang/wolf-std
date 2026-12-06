@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.env, comptime.sandbox, comptime.sandbox.env, os.env.argv
 //!
-//! **D33 for `env.args_bytes` (sc75, wolf-std#98), held one level down at
+//! **The comptime refusal of `env.args_bytes` (#110, wolf-std#98), held one level down at
 //! `env_args_bytes`**: the program's arguments are process context (`env`, as
 //! `env_args` is), and at comptime "this program" is the compiler. The
 //! pure entry helper runs at run time to keep the import used.

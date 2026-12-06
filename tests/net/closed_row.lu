@@ -9,10 +9,10 @@
 //! on stdout and exits 1.
 //!
 //! **The propagation is the only witness of a tag's identity, and at this
-//! pin that is worse than it sounds.** sc07 recorded that a bare-identifier
+//! pin that is worse than it sounds.** `1750278` recorded that a bare-identifier
 //! handler binds every tag (F-0043); the shape that was supposed to replace
 //! it — `else |e| match e { closed => …, io => … }` — discriminates on
-//! every lane since s70/s71 closed F-0052, and the dd6d13c re-read
+//! every lane since wolf-lang `feb29b8` and wolf-lang `3d5cee6` closed F-0052, and the dd6d13c re-read
 //! measured it again (arms flipped, the tag still finds its own arm).
 //! The handler below is that shape at last: the wildcard this file
 //! carried outlived its reason, and a test that proves the arm is

@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.env, comptime.sandbox, comptime.sandbox.env
 //!
-//! **D33 for `env.unset` (wolf-lang s225), held one level down at
+//! **The comptime refusal of `env.unset` (wolf-lang wolf-interp#224), held one level down at
 //! `env_unset`**: removing a variable from the COMPILER's environment
 //! changes the process context the compiler runs in — the sandbox
 //! table's `env` reason, with `env_set` and `os_chdir`. The row is

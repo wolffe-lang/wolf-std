@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, std.process, std.env, os.proc.adopt, os.proc.fds, os.proc.fork, err.row
 //!
-//! **sc72: an inherited descriptor adopted** (`[os.proc.adopt]`). The
+//! **#96: an inherited descriptor adopted** (`[os.proc.adopt]`). The
 //! parent creates a file and starts ITSELF with that file at descriptor
 //! **5** of the child (`process.set_fd`, the descriptor map). The child
 //! adopts 5 as an `fs.File`, writes through it, asks for 5 again while it
@@ -15,7 +15,7 @@
 //! where the running executable IS the program: under an interpreter
 //! `os_exe` names the interpreter (`process/prefork_handoff.lu`'s note).
 //! `process.fork` answers `unsupported` on the checked machine on every
-//! host and on windows (ruling #95 R4 C), so the row asks it first and
+//! host and on windows , so the row asks it first and
 //! prints its line for that reason there; where it forks, the child ends
 //! at once. **lupin** 0.1.56 refuses `os_fork` by name.
 

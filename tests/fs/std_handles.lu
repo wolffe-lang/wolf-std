@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.std, os.fs.seek, os.fs.tell, os.fs.read_at, err.row
 //!
-//! `[os.fs.std]` through `std.fs` (s199, wolf-lang#424): `fs.stdout()`
+//! `[os.fs.std]` through `std.fs` (#48, wolf-lang#424): `fs.stdout()`
 //! and `fs.stderr()` are descriptors 1 and 2, which the rig wires to
 //! pipes on every lane (the native rung's `conform-run` captures both,
 //! the checked machine and lupin observe in a process whose 1 and 2 are

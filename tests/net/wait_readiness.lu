@@ -28,7 +28,7 @@
 //! **`unbounded_empty_io` is the one row.** An empty set with a negative
 //! (unbounded) deadline is `io`, because nothing could ever end that
 //! wait — a program that means to sleep says `time.sleep_ms`. Alone in
-//! s137 this clause names no host refusal, so there is no `unsupported`
+//! wolf-lang#240 this clause names no host refusal, so there is no `unsupported`
 //! branch here and no vacuous construction: every tier-1 host answers.
 //!
 //! The `.fd` reads are the documented idiom — `wait` takes descriptors

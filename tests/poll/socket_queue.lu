@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.net, std.net.unix, std.time, os.net.io, err.row
 //!
-//! sc83: a 1 MiB output queue through a Unix stream and a slow reader.
+//! #150: a 1 MiB output queue through a Unix stream and a slow reader.
 //! The first send is the whole queue: every serving host takes a prefix
 //! (PAX's 4096-byte direction is included). Fill until busy before reading
 //! anything, wait out a full writer's deadline, then read at most 4096

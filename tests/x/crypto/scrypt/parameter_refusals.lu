@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.scrypt, err.row, err.else
 //!
-//! sc80: scrypt's parameter refusals, each by name, in the documented
+//! #138: scrypt's parameter refusals, each by name, in the documented
 //! order (`bad_rp`, `bad_n`, `bad_dk_len`, `over_cap`), with each
 //! boundary shown from both sides: r·p = 2^30 is `bad_rp` and 2^30 − 1
 //! passes to the cap check; N = 2^16 is `bad_n` at r = 1 (RFC 7914 §2's

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.net, std.net.unix, os.net.io, os.host.sigs, err.row
 //!
-//! sc83: one non-parking send on both stream families. Each sends a full
+//! #150: one non-parking send on both stream families. Each sends a full
 //! 4096-byte list whose received bytes are verified, then fills the
 //! unread stream to busy and drains exactly the returned counts. The
 //! armed deadline is irrelevant to write_some. lupin serves this row;

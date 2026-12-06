@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.os.users, err.row
 //!
-//! **s236: one line of `passwd(5)` and one of `group(5)`.** A user line
+//! **wolf-interp#244: one line of `passwd(5)` and one of `group(5)`.** A user line
 //! is seven `:`-separated fields and a group line four; fields are cut
 //! at `:` and nothing is trimmed, so an empty comment, home or shell is
 //! an empty string and a name is never empty. An id is decimal,

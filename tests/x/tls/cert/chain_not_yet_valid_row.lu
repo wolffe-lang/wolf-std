@@ -5,7 +5,7 @@
 //! NOT YET VALID, by name: the pinned chain judged BEFORE the leaf's
 //! notBefore (2026-01-01) — a distinct sentence from `expired`
 //! (clock skew is actionable where renewal is), so a distinct tag
-//! (s12's one-tag-per-actionable-mode). Date order: notBefore first.
+//! (one tag per actionable mode). Date order: notBefore first.
 
 use std.hex
 use std.x.tls.cert

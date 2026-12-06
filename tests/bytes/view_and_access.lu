@@ -4,10 +4,10 @@
 //!
 //! `std.bytes`' container half: `from_str`, `len`, `is_empty`, `at` and
 //! `slice`. This is the module's first test file ever — it had no code
-//! until s37 gave it a producer — and what it pins is that byte indexing
+//! until wolf-lang `01ab40c` gave it a producer — and what it pins is that byte indexing
 //! MEANS something here: `at(from_str("é"), 0)` is 195, the first byte of a
 //! two-byte code point, which is precisely the value `str` refuses to hand
-//! out and `Bytes` exists to expose (D25).
+//! out and `Bytes` exists to expose.
 //!
 //! The 0..255 element contract is visible in every assertion: a byte is a
 //! number in that range, and the multi-byte fixtures spell out the UTF-8

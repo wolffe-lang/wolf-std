@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, std.env, os.signal.send, os.signal.wait, os.proc.self, err.row
 //!
-//! **sc60: a well-formed `signal.send`, to the one process a test may
+//! **#64: a well-formed `signal.send`, to the one process a test may
 //! signal — itself.** A send of 0 to `env.pid()` sends nothing and
 //! answers ok: the process exists and may be signalled. A send of
 //! `user()` to it, listened for first, is a process-directed raise and
@@ -12,7 +12,7 @@
 //! both sends answer `unsupported`, by name, and the row says the same
 //! two words true for that reason: the host is read from the first
 //! send's own row. **lupin declines a well-formed send by name** (no
-//! `kill(pid, sig)` without `unsafe`, ruling #70 R9); the send of 0 comes
+//! `kill(pid, sig)` without `unsafe`); the send of 0 comes
 //! first so that refusal names `os_signal_send`.
 
 use std.signal

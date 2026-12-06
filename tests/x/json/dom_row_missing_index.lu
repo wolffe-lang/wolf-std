@@ -14,7 +14,7 @@
 //! `"-1"` addresses nothing in an array); `element`'s doc says so and
 //! `child_index`'s test holds the path it builds.
 //!
-//! Two lanes at this sprint's pin; lupin flips on a pin, not an edit
+//! Two lanes at this change's pin; lupin flips on a pin, not an edit
 //! (see dom_navigation.lu).
 
 use std.x.json

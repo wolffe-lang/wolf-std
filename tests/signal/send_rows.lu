@@ -2,14 +2,14 @@
 //! phase: run
 //! conforms: std.signal, os.signal.send, os.signal.number, os.signal.set, err.row
 //!
-//! **sc60: `signal.send`'s and `signal.number`'s SHAPE rows, which signal
+//! **#64: `signal.send`'s and `signal.number`'s SHAPE rows, which signal
 //! nothing, on every host and every lane.** A send is refused by its
 //! shape (`invalid`) before the host is asked (`[os.signal.send]`): a pid
 //! not above 0, a pid wider than a process id, a meaning that is two
 //! meanings, a bit no release publishes. A number is `invalid` for
 //! anything but exactly one meaning (`[os.signal.number]`). The shape
 //! precedes the host, so windows answers these words too, and lupin
-//! answers every one (ruling #70 R9) — it declines only a well-formed
+//! answers every one  — it declines only a well-formed
 //! send, which `signal/send_self.lu` reaches. The unpublished bit is
 //! 2^62, `signal/rows.lu`'s, for its reason.
 

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.tls.client
 //!
-//! THE ROW GETS A NAME (sc31, wolf-std#3) — the naming surface's own
+//! THE ROW GETS A NAME (`2d810dd`, wolf-std#3) — the naming surface's own
 //! witness. `client.named` coarsens this module's whole refusal
 //! vocabulary into ONE payload-carrying tag whose payload is the
 //! refusing row's own name; `client.row_name` is its marking face.
@@ -13,7 +13,7 @@
 //! binding, which is the module header's recorded spelling: the
 //! checked tier refuses a raising call passed straight into a
 //! row-typed parameter ("control flow in an argument" at `mem`, the
-//! same limit `std.option`'s helpers have worn since sc06), while
+//! same limit `std.option`'s helpers have worn since `da3fe1b`), while
 //! lupin and the native rung run it. Bind, then name, and the row
 //! stays three-lane.
 //!

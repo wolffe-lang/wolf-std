@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.term, std.fs, std.signal, std.time, os.fs.nonblock, os.signal.wait.write, os.term.pty, err.row
 //!
-//! **sc82: the partial write, on a pseudo-terminal master.** The slave is
+//! **#146: the partial write, on a pseudo-terminal master.** The slave is
 //! raw and quiet (canonical input and echo off, ops 51 and 53), so what
 //! the master writes waits in the slave's input queue until the slave
 //! reads it. The master is non-blocking and waits with `WRITE`: it has

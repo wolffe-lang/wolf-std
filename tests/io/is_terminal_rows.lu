@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.io, os.fs.isatty, err.row
 //!
-//! **s215: `io.is_terminal`.** The rig wires standard input to the null
+//! **wolf-interp#213: `io.is_terminal`.** The rig wires standard input to the null
 //! device — a device, not a terminal — and a pipe end is a pipe; a forged
 //! `File` is `io`, never `false`, because "not a terminal" and "not a
 //! handle" are different answers. A terminal itself is witnessed under

@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.x.tls.cert
 //!
-//! sc79: every refusal of the public-PKI profile by name, over the
+//! #132: every refusal of the public-PKI profile by name, over the
 //! pinned corpus (`vendor/vectors/pki/sc79/README.md` names each
-//! certificate's defect). The sc22 chain rows — bad signature, expired,
+//! certificate's defect). The `b326f09` chain rows — bad signature, expired,
 //! not yet valid, not a CA, wrong name, wrong anchor — extended to RSA,
 //! RSA-PSS and P-384, plus the three new refusals: `weak_key` (an RSA
 //! key under 2048 bits, at the leaf and at an issuer), `bad_usage` (the

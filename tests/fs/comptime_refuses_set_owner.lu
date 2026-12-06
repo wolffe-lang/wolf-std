@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.owner
 //!
-//! **D33 for `fs.set_owner` (s236, ruling #78), held one level down at
+//! **The comptime refusal of `fs.set_owner` (wolf-interp#244), held one level down at
 //! `fs_set_owner`**: a compile may not change a file's owner, any more
 //! than its mode (R6: `fs`). The row is handled locally (F-0069) and a
 //! pure `std.fs` helper runs at run time to keep the import used.

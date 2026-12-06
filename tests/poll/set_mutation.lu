@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.fs, std.process, os.proc.pipe, os.host.sigs, err.row
 //!
-//! sc83: a set that opened never answers unsupported to os_ready_set on
+//! #150: a set that opened never answers unsupported to os_ready_set on
 //! this serving host: add/change/remove succeed; invalid handles give io.
 //! This holds the otherwise-unreachable outcome handled by modify/remove.
 //! The std Waiter then survives changes and runtime handle-close removal.

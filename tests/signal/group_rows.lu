@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.signal, std.process, os.signal.send.group, os.signal.send.all, os.term.group, os.signal.text, os.signal.host, err.row
 //!
-//! **sc64: the group calls' SHAPE rows, which signal nothing and move
+//! **#71: the group calls' SHAPE rows, which signal nothing and move
 //! nothing, on every host and every machine.** Each is refused as
-//! `invalid` before the host is asked (ruling #79 R1, R3, R7, R8): a
+//! `invalid` before the host is asked (R3, R7, R8): a
 //! group id not above 1 (group 1 is never a broadcast; `send_all` is
 //! that, by name), wider than a process id; a meaning that is two
 //! meanings, or a bit no release publishes (2^62, `signal/rows.lu`'s);
@@ -15,15 +15,15 @@
 //! and macOS and past the shape on windows, so it is
 //! `signal/host_rows.lu`'s.)
 //!
-//! **sc66 (wolf-std#76): `text_zero` left this row for
-//! `signal/text_zero.lu`.** sc65 let it take `invalid` (wolf 0.2.32, lupin
+//! **#78 (wolf-std#76): `text_zero` left this row for
+//! `signal/text_zero.lu`.** #75 let it take `invalid` (wolf 0.2.32, lupin
 //! 0.1.54) or this host's words for 0 (wolf 0.2.33, wolf-lang#787) while
 //! this repository was pinned to 0.2.32. At the 0.2.33 pin the compiled
 //! tiers answer only the host's words and lupin 0.1.54 only `invalid`, so
 //! the line moved to a row whose lupin lane can say so
 //! (`divergent(stdout)`) without darkening the twelve shapes here, which
 //! lupin answers. (lupin 0.1.55 refuses `text(0)` by name: that row is
-//! `unsupported` there since sc68.)
+//! `unsupported` there since #83.)
 
 use std.process
 use std.signal

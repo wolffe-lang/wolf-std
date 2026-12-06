@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.std, err.row
 //!
-//! `[os.fs.std]`'s bytes through `std.fs` (wolf-lang s200, #405;
+//! `[os.fs.std]`'s bytes through `std.fs` (wolf-lang wolf-lang#627, #405;
 //! wolf-std#52): from wolf 0.2.26 `fs.read`, `fs.read_chunk`, `fs.write`
 //! and `fs.write_chunk` serve descriptors 0, 1 and 2 as the descriptors
 //! themselves, where every one of them answered `io` before. Three

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, std.os, os.term.pty, os.term.size.set, os.term.attr, os.uname, err.row
 //!
-//! **sc81: `term.set_size`, `term.attr`, `term.set_attr` and
+//! **#143: `term.set_size`, `term.attr`, `term.set_attr` and
 //! `term.pty_name` on the rows that reach no terminal**, the same on every
 //! machine, lupin included. The SHAPE is decided first, on windows too: a
 //! size field outside `0..65535` (the pixels included), an opcode outside

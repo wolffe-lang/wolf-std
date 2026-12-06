@@ -3,7 +3,7 @@
 //! conforms: std.sort
 //!
 //! Freight, deliberately: `sort[T: Ord]`, `sort_by` and `is_sorted_by`
-//! are the shapes sc04 ships as reviewed contracts, and this file proves
+//! are the shapes `49ac20a` ships as reviewed contracts, and this file proves
 //! they TYPECHECK — the static ladder runs clean through mem on both
 //! implementations — while nothing here executes.
 //!

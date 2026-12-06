@@ -3,9 +3,9 @@
 //! conforms: std.x.tls.cert, err.row, err.else
 //!
 //! Runtime structural mutations of the pinned valid leaf — the length
-//! classes X.690 s8.1/s10.1 make THE hardened surface: truncation (10
+//! classes X.690 §8.1/s10.1 make THE hardened surface: truncation (10
 //! bytes dropped), the indefinite length 0x80 (forbidden in DER,
-//! s10.1), a length claiming 10 bytes more than remain (the overrun
+//! §10.1), a length claiming 10 bytes more than remain (the overrun
 //! class — historically the OOB read in hand-written C decoders; here
 //! a named reject), the reserved length octet 0xFF (s8.1.3.5(c)),
 //! trailing garbage after a complete certificate, a 1-byte input and

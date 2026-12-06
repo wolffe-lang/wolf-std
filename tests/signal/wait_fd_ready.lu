@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.signal, os.signal.wait.fd, err.row
 //!
-//! **sc62: `signal.wait_fd` on a handle that is always ready** (ruling
-//! #82; `term.wait_input` until sc62b). A regular file always has
+//! **#67: `signal.wait_fd` on a handle that is always ready** (ruling
+//! #82; `term.wait_input` until #69). A regular file always has
 //! something to read (or its end), so a wait on
 //! it with a well-formed set answers 0 at once and reads nothing; a
 //! closed handle is `io`. On windows both are `unsupported` (after the

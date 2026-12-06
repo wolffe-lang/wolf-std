@@ -9,7 +9,7 @@
 //! words that it cannot reach the adoptable case, and F-0066 records why
 //! the happy path of a spawn was unwitnessable at all. Both halves of
 //! `[os.proc.inherit]` now exist at the std tier — `process.start_with`
-//! (sc39) and `net.adopt_listener` (sc37) — and with `os_exe` (s90) a
+//! (`551357e`) and `net.adopt_listener` (`42a0a4a`) — and with `os_exe` (wolf-lang `17ba766`) a
 //! program can spawn ITSELF, which is the third thing the handshake
 //! needed. So this file runs the whole prefork handoff end to end.
 //!
@@ -42,12 +42,12 @@
 //! cannot hold either control — a witness gets one program — so they are
 //! recorded here, which is the only place they can be.
 //!
-//! **sc48: the host that never spawns (wolf-std#34).** `[os.proc.inherit]`
+//! **#38: the host that never spawns (wolf-std#34).** `[os.proc.inherit]`
 //! says windows answers `unsupported` to a non-empty inherit set, BY
 //! NAME — a `SOCKET` is not a small stable number a parent can name by
 //! position — so on `rig (windows-latest)` the parent's `start_with`
 //! raised the row, `?` rode it out of `main`, and this row was `exit(1)`
-//! behind a `continue-on-error` marker from sc43 to sc47 (run
+//! behind a `continue-on-error` marker from #22 to #35 (run
 //! 34686645924, `expected exit(0), observed exit(1)`). The handshake is
 //! a POSIX shape and the clause says so; asserting it on a host the
 //! clause exempts was asserting the host's posture. So the parent now
@@ -67,7 +67,7 @@
 //! neither lane reaches the spawn. Underneath that there is a SECOND
 //! reason a self-spawn is native-only, worth writing down because it will
 //! bite the next person who tries this shape: **under an interpreter
-//! `os_exe` names the INTERPRETER, not the program.** Measured at sc39 —
+//! `os_exe` names the INTERPRETER, not the program.** Measured at `551357e` —
 //! on the checked lane the "child" is the `wolf` binary handed an
 //! argument it does not know, which prints a usage line and exits 2; on
 //! lupin the same, exit 2. A self-spawn witness is only meaningful where

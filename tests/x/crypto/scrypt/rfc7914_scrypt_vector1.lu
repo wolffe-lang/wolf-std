@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.scrypt
 //!
-//! sc80: RFC 7914 §12's first scrypt vector: P = "", S = "", N = 16,
+//! #138: RFC 7914 §12's first scrypt vector: P = "", S = "", N = 16,
 //! r = 1, p = 1, 64 octets, quoted from `vendor/vectors/rfc/rfc7914.txt`.
 //! The cap is exactly `scrypt.memory(4, 1, 1, 64)`, so the row also holds
 //! that the module's own estimate admits the run it describes.

@@ -3,7 +3,7 @@
 //! conforms: std.str
 //!
 //! The affix family, both ends and both forms: `ends_with` and
-//! `strip_suffix` (blocked until s37, because a suffix offset may not be a
+//! `strip_suffix` (blocked until wolf-lang `01ab40c`, because a suffix offset may not be a
 //! boundary and only the implementation could know), plus the SET forms
 //! `starts_with_any`/`ends_with_any` a parser and a file walker actually
 //! write.

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.net
 //!
-//! **sc67 (wolf-std#4): the value a resolver will answer, before the
+//! **#81 (wolf-std#4): the value a resolver will answer, before the
 //! resolver.** At wolf 0.2.33 no builtin turns a name into addresses
 //! without dialling it, so `std.net` ships `Addr` alone and its doc names
 //! the call it is waiting for. This row holds the type's contract: two

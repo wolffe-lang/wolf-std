@@ -6,7 +6,7 @@
 //! repository.
 //!
 //! `to_str_border.lu` proves the refusals are refusals; this proves WHICH
-//! row they are. sc07's two-part shape: an `else` shows the miss path was
+//! row they are. `1750278`'s two-part shape: an `else` shows the miss path was
 //! taken and produces a value, and a final `?` lets the tag ride out of
 //! `main`, where `error: utf8` on stdout and exit 1 are the record's own
 //! words. That distinction matters more than usual here, because the row

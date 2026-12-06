@@ -12,7 +12,7 @@
 //! each asserted through the one-shot `sum384` against its
 //! published digest.
 //!
-//! The interpreter column is `slow` (the sc16 ledger word): the
+//! The interpreter column is `slow` (the `1d7f630` ledger word): the
 //! same module's short-message file is `run` there, so the lane's
 //! SEMANTICS are measured; a tree-walk of 814 KB of message at
 //! ~40 ms per block would blow the rig's ceiling by minutes, and

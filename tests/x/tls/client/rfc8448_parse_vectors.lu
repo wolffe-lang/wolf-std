@@ -4,7 +4,7 @@
 //!
 //! RFC 8448 §3 — the differential TURNED INWARD. The client's flight
 //! parsers are fed the EXACT server-flight wire bytes RFC 8448's Simple
-//! 1-RTT trace publishes (the same bytes sc21's server-side builders
+//! 1-RTT trace publishes (the same bytes `f52e208`'s server-side builders
 //! emit, asserted there byte-for-byte), and every extracted field is
 //! checked. This is the client seeing precisely what the server half
 //! produces — the two halves of one library proving each other, at the
@@ -15,9 +15,9 @@
 //! this profile does not speak — `check_negotiation` refuses it
 //! `handshake_failure` (not a silent mis-parse). And the trace's
 //! CertificateVerify is rsa_pss_rsae_sha256 (0x0804), which verifies
-//! since sc79 — but the trace's certificate carries a 1024-bit RSA key,
+//! since #132 — but the trace's certificate carries a 1024-bit RSA key,
 //! under the 2048-bit floor, so `verify_certificate_verify` refuses it
-//! `weak_key` by name, before any arithmetic (sc79; until sc79 it was
+//! `weak_key` by name, before any arithmetic (#132; until #132 it was
 //! `unsupported_alg`, the rung being unbuilt).
 
 use std.hex
@@ -87,7 +87,7 @@ fn main() -> !int {
     let cvmsg = bytes_of(
         "0f000084080400805a747c5d88fa9bd2e55ab085a61015b7211f824cd484145ab3ff52f1fda8477b0b7abc90db78e2d33a5c141a078653fa6bef780c5ea248eeaaa785c4f394cab6d30bbe8d4859ee511f602957b15411ac027671459e46445c9ea58c181e818e95b8c3fb0bf3278409d3be152a3da5043e063dda65cdf5aea20d53dfacd42f74f3",
     )
-    // The parsed view is destructured where it is born (sc30,
+    // The parsed view is destructured where it is born (`3d24c59`,
     // [gram.pat.struct] — a dotted path names an imported struct in
     // pattern position, probe-proven on all three lanes first).
     let client.CertVerifyView { scheme, sig } = client.certificate_verify_of(cvmsg)?

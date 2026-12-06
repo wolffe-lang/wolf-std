@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.env, std.signal, os.proc.self, os.signal.number, err.row
 //!
-//! **sc60: `env.pid` and `env.ppid`.** The ids are the host's, so the row
+//! **#64: `env.pid` and `env.ppid`.** The ids are the host's, so the row
 //! prints none: this process's id is above 0 and the same on a second
 //! read; its parent's is above 0 and is not its own. A host with no
 //! parent call (windows) answers `unsupported`, by name, and the row
@@ -10,7 +10,7 @@
 //! the row is `unsupported` AND the host is the one that numbers no
 //! signals either (`signal.number`'s `unsupported`) — never on a unix
 //! host. Every lane runs it; lupin serves both ids through the standard
-//! library (ruling #70 R9).
+//! library .
 
 use std.env
 use std.signal

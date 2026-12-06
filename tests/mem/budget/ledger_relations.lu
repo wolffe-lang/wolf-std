@@ -7,7 +7,7 @@
 //! RELATIONS the clause guarantees on every tier rather than any
 //! number. That distinction is the whole test-design decision here —
 //! the same 100-element list reads 4064 under lupin, 2032 native and
-//! 1600 checked at the sc32 pin, so a golden carrying a count would be
+//! 1600 checked at the `1a5a7df` pin, so a golden carrying a count would be
 //! a per-lane file, and the clause says plainly that the units are
 //! implementation-measured facts and not comparison surface.
 //!

@@ -5,7 +5,7 @@
 //! **The empty needle, RULED and held here** (`[mem.str.empty]`,
 //! wolf-lang#56). An empty separator has no boundary anywhere, so `split`
 //! answers ONE piece — the whole string — and `count` answers 0. Both are
-//! the language's answers now, on all three lanes, where for three sprints
+//! the language's answers now, on all three lanes, where for three changes
 //! two lanes refused the call as `unsupported` and the third answered
 //! (F-0055).
 //!

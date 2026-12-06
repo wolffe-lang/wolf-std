@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """p384_check.py -- an independent ECDSA P-384 verifier, from the standards alone.
 
-sc79's checker for the vendored Wycheproof P-384 files. It shares no code
+#132's checker for the vendored Wycheproof P-384 files. It shares no code
 with std.x.crypto.p384 and no library's elliptic-curve code. The curve is
 SP 800-186 section 3.2.1.4's (P-384, a = -3); verification is FIPS 186-5
 section 6.4.2 (bits2int, r and s in [1, n), R = u1 G + u2 Q, v = x(R) mod n);

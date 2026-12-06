@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.realpath
 //!
-//! **D33 for `fs.realpath` (sc69), held one level down at
+//! **The comptime refusal of `fs.realpath` (#86), held one level down at
 //! `fs_realpath`**: a compile may not read the filesystem's names. The
 //! row is handled locally (F-0069); `fs.realpath` named in `main` keeps
 //! the import used (it never runs: the row stops at typecheck).

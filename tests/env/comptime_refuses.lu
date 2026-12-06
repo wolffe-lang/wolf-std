@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.env, comptime.sandbox, comptime.sandbox.env
 //!
-//! **D33, held as a rejection: no environment at compile time.** The
+//! **the comptime sandbox, held as a rejection: no environment at compile time.** The
 //! capability `std.env` carries (`env`, per I13) is refused categorically
 //! in the comptime sandbox, and the table's reason names both halves:
 //! *determinism and confinement — environment contents differ per machine

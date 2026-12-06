@@ -12,7 +12,7 @@
 //! but it resolves module bodies LAZILY, so a program that calls only the
 //! pure helpers never reaches the ones it cannot resolve. The checked lane
 //! runs everything here; the native rung refuses the module by name. That
-//! asymmetry inside one module is exactly what sc07 measured for `std.io`
+//! asymmetry inside one module is exactly what `1750278` measured for `std.io`
 //! and it is why the ledger records lanes per TEST rather than per module.
 
 use std.net

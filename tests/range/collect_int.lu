@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.range
 //!
-//! sc50's `collect` over `range[int]`: the values a `for` yields, in
+//! #43's `collect` over `range[int]`: the values a `for` yields, in
 //! order, for `..` and `..=`, and the empty list for an empty and a
 //! reversed range. It names no accessor, so lupin runs it where it
 //! declines the module's other four rows.

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.fs, err.row
 //!
-//! sc83: every Waiter holds at most 256 entries, including polled files.
+//! #150: every Waiter holds at most 256 entries, including polled files.
 //! The 257th registration is io, with no entry inserted and no key lost.
 //! Shape and duplicate errors still precede capacity. Removing one makes
 //! room and reuses its key. lupin refuses os_ready_open by name at run.

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.os.users, std.env, std.fs, std.process, err.row
 //!
-//! **sc67 (wolf-std#68, ruling #99 R2): the limit, measured where it
+//! **#81 (wolf-std#68): the limit, measured where it
 //! bites.** `std.os.users` reads the two account FILES and nothing else,
 //! and macOS keeps its ordinary users in the directory service, not in
 //! `/etc/passwd` (the file's own header says it is "consulted directly
@@ -13,7 +13,7 @@
 //! answer `none` for it, and the process holds groups (`env.groups()`)
 //! that `groups_of` over `/etc/group` does not give that name. That is
 //! what `id`, `whoami`, `chown user:group` and `groups` see when they
-//! are written over this module (bu24's 30 macOS skips), and it is the
+//! are written over this module (boreutils#33's 30 macOS skips), and it is the
 //! documented limit, not a bug in the reader.
 //!
 //! **Skipped by name elsewhere, loudly** (a `SKIP:` line on stdout, one

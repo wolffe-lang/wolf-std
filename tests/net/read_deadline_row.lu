@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.net, err.row, err.propagate, err.else
 //!
-//! The `timeout` tag FIRES (sc29): nine sprints after sc08 declared it
+//! The `timeout` tag FIRES (`578f5b9`): nine changes after `6338fec` declared it
 //! for vocabulary stability (F-0049 — the runtime's deadline no builtin
-//! could arm), `set_deadline` arms s106's `net_deadline` budget and a
+//! could arm), `set_deadline` arms wolf-lang `7b5897b`'s `net_deadline` budget and a
 //! read from a silent peer resolves as the row instead of blocking
 //! forever. Both witnesses, the refused_row shape: a discriminating
 //! handler names the tag in-band, then the `?` ride-out lets the
@@ -15,7 +15,7 @@
 //! wall-clock assertion beyond "it returned with the right tag".
 //!
 //! Three-lane: lupin 0.1.18 arms the deadline on its str-tier read too
-//! (measured at the sc29 pin).
+//! (measured at the `578f5b9` pin).
 
 use std.net
 

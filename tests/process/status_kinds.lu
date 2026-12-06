@@ -2,13 +2,13 @@
 //! phase: run
 //! conforms: std.process, os.proc.poll, os.proc.status, os.proc.wait.note, err.row
 //!
-//! **sc64: `Status` reads the three kinds and never folds two.** An exit
+//! **#71: `Status` reads the three kinds and never folds two.** An exit
 //! (0..255), an end by signal (`-N`) and a stop (`256 + N`) are read by
 //! exactly one predicate each, and the readers answer the number only
 //! for their own kind (`none` otherwise). 275 is a stop by 19 (`SIGSTOP`
 //! on linux), 273 by 17 (macOS's): neither is an exit code, which is the
 //! point of the type. 256 and 512 and above are of no kind: no host
-//! answers them (ruling #84 R4 keeps 512 free). Pure: every machine,
+//! answers them (512 is kept free). Pure: every machine,
 //! every host.
 
 use std.process

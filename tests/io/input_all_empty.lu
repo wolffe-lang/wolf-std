@@ -7,7 +7,7 @@
 //! function return, so `eof` is not in its row at all.
 //!
 //! Empty input is the only path this rig can witness: `conform-run` has no
-//! stdin injection (F-0046, unmoved for four sprints) and the runner wires
+//! stdin injection (F-0046, unmoved for four changes) and the runner wires
 //! the null device, so the hit path — several lines joined with `"\n"` — is
 //! proven in the toolchain's own tests and stated on the function rather
 //! than asserted here. What this file DOES hold is the property that made

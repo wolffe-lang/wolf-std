@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: str.views
 //!
-//! **F-0071's surviving half, held as a ledger row.** s77 gave the byte
+//! **F-0071's surviving half, held as a ledger row.** wolf-lang#80 gave the byte
 //! view seven consuming positions; five of them cost the checked lane
-//! until s88's #85 closed that (see `byte_view_index.lu`). Two are still
+//! until wolf-lang `ba5dcf8`'s #85 closed that (see `byte_view_index.lu`). Two are still
 //! not portable, and the reason has moved to the other implementation:
 //! lupin has no `first` and no `last` on a `List` at all —
 //!
@@ -16,20 +16,20 @@
 //! anything to do with views, and it applies to an owned list exactly as
 //! it applies to a view.
 //!
-//! The file is separate from `byte_view_index.lu` for the reason sc10
-//! recorded about capability modules and sc13 about tier waivers: an
+//! The file is separate from `byte_view_index.lu` for the reason `b1a0473`
+//! recorded about capability modules and `aad9939` about tier waivers: an
 //! allowance keyed wider than the truth stops recording it. Folding these
 //! two calls into the three-lane file would have taken that file's lupin
 //! column dark and hidden three shapes that DO run there behind two that
 //! do not. One claim, one file, one row.
 //!
-//! **lupin GREW THE TWO METHODS AT 0.1.30 (sc42), and the sentence that
+//! **lupin GREW THE TWO METHODS AT 0.1.30 (#17), and the sentence that
 //! used to stand here — "when lupin grows the two methods this row goes
 //! to `run` on every lane and the finding closes completely" — is now a
 //! measurement rather than a hope.** wolf-lang#274 rules `[mem.list.pop]`:
 //! the recoverable `List` reads (`pop`, `get`, `first`, `last`) answer the
 //! `none` row and never fault. wolf-interp#77 is that clause in the mirror.
-//! The row went `unsupported` -> `run` on the lupin column at the sc42 pin
+//! The row went `unsupported` -> `run` on the lupin column at the #17 pin
 //! bump, and it was the only ledger row the fifty-two-commit span moved.
 //! F-0071 is closed on both machines.
 //!

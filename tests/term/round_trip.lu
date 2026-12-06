@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, os.term.mode
 //!
-//! **sc61: `pack(unpack(v)) == v` for every mode the runtime reports.**
+//! **#66: `pack(unpack(v)) == v` for every mode the runtime reports.**
 //! The runtime reports bits 0..4 (canonical, echo, signals and, since wolf
 //! 0.2.30, flow and extended) and `min` and `time` in 0..255: every flag
 //! combination with every `min`, with every `time`, and with both at 255.

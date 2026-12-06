@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.signal, comptime.sandbox, comptime.sandbox.exec
 //!
-//! **D33 for `std.signal` (s219), held one level down at
+//! **The comptime refusal of `std.signal` (wolf-interp#217), held one level down at
 //! `os_signal_poll`**: signal control is process control (`exec`), and a
 //! compile may not listen for, ignore or take a signal. The row is handled
 //! locally (F-0069); the meaning function runs at run time to keep the

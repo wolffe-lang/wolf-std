@@ -10,7 +10,7 @@
 //! a document. This is the first file in the module to put that tag on
 //! a record; the else-shaped misses live in dom_typed_reads.lu.
 //!
-//! Two lanes at this sprint's pin; lupin flips on a pin, not an edit
+//! Two lanes at this change's pin; lupin flips on a pin, not an edit
 //! (see dom_navigation.lu).
 
 use std.x.json

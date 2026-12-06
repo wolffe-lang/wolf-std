@@ -21,7 +21,7 @@
 //! may honestly conclude, and it is why `read_all` is a reviewed contract in
 //! the module header instead of a function.
 //!
-//! Determinism, restated at sc40 because v0.2.8 falsified the reason this
+//! Determinism, restated at #12 because v0.2.8 falsified the reason this
 //! header used to give. It said: the client writes and CLOSES before the
 //! server accepts, so all thirteen bytes are already buffered by the host
 //! when the reads run and "a read of `n` returns exactly `n` while bytes

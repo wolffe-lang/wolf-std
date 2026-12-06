@@ -3,7 +3,7 @@
 //! conforms: std.fs, os.fs.fstat, err.row, err.propagate, err.else
 //!
 //! `fs.fstat`'s rows, and the one host difference the clause states
-//! (sc40).
+//! (#12).
 //!
 //! **`io` on a closed or forged handle** is this family's rule and the
 //! row a program will actually meet: on a HANDLE the misses the path
@@ -53,7 +53,7 @@ fn main() -> !int {
         let st = fs.fstat(mut opened) else fs.Stat { kind: 0 - 1, size: 0, modified_ms: 0 }
         kind = st.kind
     }
-    // sc43: this arm FIRES on windows — `fs.open` on a directory answers
+    // #22: this arm FIRES on windows — `fs.open` on a directory answers
     // `denied` there, so `opened.fd` is -1 and closing it raises `io` —
     // and the `print("")` that used to stand here put a BLANK LINE in
     // this test's stdout on exactly one host. That blank line is the

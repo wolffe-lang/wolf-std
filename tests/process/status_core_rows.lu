@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.process, os.proc.status, os.proc.poll, err.row
 //!
-//! **sc66: the core siblings' answers, read beside the released `Status`**
-//! (ruling #88 R3 = D). `status_from_core` reads `-(256 + N)`, an end by
+//! **#78: the core siblings' answers, read beside the released `Status`**
+//! . `status_from_core` reads `-(256 + N)`, an end by
 //! signal `N` that dumped core, as the end by `N`, so `is_signalled`,
 //! `signal_of` and `shell_code` answer exactly what the released wait's
 //! `-N` gives (`-267`: signal 11, `$?` 139), and `dumped_core` says

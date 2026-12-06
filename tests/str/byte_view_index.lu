@@ -2,18 +2,18 @@
 //! phase: run
 //! conforms: str.views
 //!
-//! **The shape std could not write, and can now.** For two sprints
+//! **The shape std could not write, and can now.** For two changes
 //! `s.bytes()[i]` read the receiver's own storage under native lowering,
 //! answered correctly under lupin, and was refused by wolfc's checked
 //! tier at `mem` (`unsupported — indexing outside the modelled surface`),
 //! which is why `std.str`'s walks are `for`-and-counter and why this file
 //! existed at all: to hold the refusal as a ledger row so the finding
-//! could not rot. **F-0071 is CLOSED at the sc12 pin** (s88's #85, "a
+//! could not rot. **F-0071 is CLOSED at the `7175949` pin** (wolf-lang `ba5dcf8`'s #85, "a
 //! temporary can be read from"), this row advanced from `unsupported` to
 //! `run` on the checked lane, and the file goes on measuring the same
 //! shapes from the other side.
 //!
-//! Three of s77's seven consuming positions are asserted here, and they
+//! Three of wolf-lang#80's seven consuming positions are asserted here, and they
 //! are exactly the three every lane models: INDEXING (`bs[i]`), the
 //! recoverable `get`, and `count`. `len` has its own file
 //! (`byte_view_walk.lu`, with iteration). The two that are still not

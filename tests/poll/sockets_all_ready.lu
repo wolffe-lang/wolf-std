@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.net, std.time, os.net.wait, err.row
 //!
-//! **sc82: every ready socket in one wait.** A TCP listener on loopback
+//! **#146: every ready socket in one wait.** A TCP listener on loopback
 //! and two accepted clients, each with `READ`, in one waiter with no
 //! meanings. Quiet first: nothing at deadline 0, and nothing at a 25 ms
 //! deadline, which passes no sooner than 25 ms on the monotonic clock.

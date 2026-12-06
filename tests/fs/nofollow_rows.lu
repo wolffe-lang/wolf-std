@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.open, os.fs.open.nofollow, os.fs.symlink, err.row
 //!
-//! **sc72: `fs.open_mode` and `fs.NOFOLLOW`** (wolf 0.2.35's s254,
+//! **#96: `fs.open_mode` and `fs.NOFOLLOW`** (wolf 0.2.35's wolf-lang#848,
 //! wolf-lang#820, `[os.fs.open.nofollow]`). A plain file opens under the
 //! flag. A link to it opens without the flag (followed) and is refused
 //! `invalid` with it in modes 0, 1 and 3, the target's bytes intact (the
@@ -16,7 +16,7 @@
 //! link an unprivileged program may (`symlink` answers `unsupported`): the
 //! row prints its link lines for that reason. **lupin** answered bit 16
 //! `invalid` until 0.1.60's no-follow opens (wolf-interp#278); the row
-//! runs there from then (sc81, lupin 0.1.61).
+//! runs there from then (#143, lupin 0.1.61).
 
 use std.fs
 

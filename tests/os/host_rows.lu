@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.os, os.uname
 //!
-//! **sc72: `os.name` and `os.arch`** (wolf 0.2.35's s253, wolf-lang#819,
+//! **#96: `os.name` and `os.arch`** (wolf 0.2.35's wolf-lang#847, wolf-lang#819,
 //! `[os.uname]`). Each answers a word of the clause's vocabulary on every
 //! host this repository's CI runs (`linux`, `macos`, `windows`; `x86_64`,
 //! `aarch64`; `freebsd` and `pax` are words too), the same word twice
@@ -11,7 +11,7 @@
 //! would be a test of the machine.
 //!
 //! **lupin** resolves `os_name` and `os_arch` from 0.1.59
-//! (wolf-interp#277), and the row runs there (sc81, lupin 0.1.61).
+//! (wolf-interp#277), and the row runs there (#143, lupin 0.1.61).
 
 use std.os
 

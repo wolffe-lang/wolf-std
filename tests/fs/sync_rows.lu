@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, std.process, os.fs.sync, os.fs.open, os.fs.create.mode, err.row
 //!
-//! **sc69: `fs.sync` and `fs.sync_dir`** (s248, wolf-lang#796). A file
+//! **#86: `fs.sync` and `fs.sync_dir`** (wolf-lang#804, wolf-lang#796). A file
 //! written and synced reads back; a forged and a closed handle are `io`.
 //! A directory's sync: this one (`.`) is served, a missing name is
 //! `not_found`, a name that is not a directory `invalid`; a pipe's write
@@ -19,7 +19,7 @@
 //! prints its directory and pipe lines for that reason, and its save
 //! skips the last call. **lupin** runs the row from 0.1.56, whose 0.2.34
 //! mirror syncs through the host (0.1.55 did not resolve `fs_sync`,
-//! wolf-interp#268; sc72 flipped the cell).
+//! wolf-interp#268; #96 flipped the cell).
 
 use std.fs
 use std.process

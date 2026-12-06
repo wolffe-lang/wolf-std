@@ -5,7 +5,7 @@
 //! The `der` rejection ridden out of main — the toolchain naming the
 //! tag (the strongest row witness this rig has): a truncated leaf
 //! first proves the miss path through an else-handler, then propagates
-//! `error: der` into the record. RFC 5280 s4.1 / X.690 s8.1.
+//! `error: der` into the record. RFC 5280 s4.1 / X.690 §8.1.
 
 use std.hex
 use std.x.tls.cert

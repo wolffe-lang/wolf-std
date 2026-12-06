@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.fs, std.net, std.signal, os.signal.wait.fds, os.net.wait, err.row
 //!
-//! **sc82: `std.poll`'s waiter, the rows decided before the host.** The
+//! **#146: `std.poll`'s waiter, the rows decided before the host.** The
 //! adds: an interest outside `READ`, `WRITE` and both, a negative handle
 //! number and one with a wait mark set (`signal.WAIT_WRITE`'s bit 62) are
 //! `invalid`; keys are 0, 1, 2 in the order added; a file and a listener

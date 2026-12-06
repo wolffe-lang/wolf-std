@@ -17,7 +17,7 @@
 //!
 //! Three notes that belong above their call sites and cannot go there —
 //! a `//` comment directly above a dotted call splits the call at the dot
-//! (F-0016, fifth sprint running). (1) Overwriting is a plain `set`;
+//! (F-0016, fifth change running). (1) Overwriting is a plain `set`;
 //! there is no "already present" outcome. (2) An empty value is a VALUE,
 //! so `get` answers `""` and `has` is true — the distinction a
 //! sentinel-returning `get` would destroy. (3) A value may contain `=`

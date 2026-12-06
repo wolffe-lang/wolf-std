@@ -3,7 +3,7 @@
 //! conforms: std.cmp, conf.trap.map
 //!
 //! `clamp`'s one trap: `lo > hi` is a caller contract violation and
-//! traps `assert`. Neither lane executes trait dispatch at the sc01
+//! traps `assert`. Neither lane executes trait dispatch at the `39b2b37`
 //! pins (F-0002), so today both refuse honestly before the trap — the
 //! ledger records that, and this file starts trapping on the pin bump
 //! that lands dispatch. Typed bindings dodge the i32-literal paper cut

@@ -6,7 +6,7 @@
 //! prefix, the empty prefix (every string starts with it), the whole
 //! string, and a multi-byte prefix — `starts_with` is total over
 //! arbitrary UTF-8, which is the property that makes it the only string
-//! assertion std can offer (sc03, F-0018).
+//! assertion std can offer (`7e8dc2a`, F-0018).
 
 use std.x.testing_text
 

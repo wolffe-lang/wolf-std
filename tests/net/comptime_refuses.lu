@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.net, comptime.sandbox, comptime.sandbox.net
 //!
-//! **D33, held as a rejection: no sockets at compile time.** The capability
+//! **the comptime sandbox, held as a rejection: no sockets at compile time.** The capability
 //! `std.net` carries (`net`, per I13) is refused categorically in the
 //! comptime sandbox — the loudest case of the rule, because `wolf add` must
 //! never mean arbitrary code talks to the network with the builder's

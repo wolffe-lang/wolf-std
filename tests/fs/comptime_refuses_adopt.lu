@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.proc.adopt
 //!
-//! **D33 for `fs.adopt` (sc72, wolf 0.2.35), held one level down at
+//! **The comptime refusal of `fs.adopt` (#96, wolf 0.2.35), held one level down at
 //! `fs_adopt`**: an inherited descriptor is the running process's, `fs`
 //! with the family, and the process that compiles is not the one that
 //! runs. The row is handled locally (F-0069).

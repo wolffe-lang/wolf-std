@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.tls.client, std.x.tls.cert, std.x.crypto.rsa, std.x.crypto.p384
 //!
-//! sc79: CertificateVerify (RFC 8446 §4.4.3) under the schemes this
+//! #132: CertificateVerify (RFC 8446 §4.4.3) under the schemes this
 //! client now verifies — rsa_pss_rsae_sha256/384/512 (RSASSA-PSS, MGF1
 //! over the same hash, salt = digest length, §4.2.3) and
 //! ecdsa_secp384r1_sha384 — against the leaf keys of the pinned corpus.

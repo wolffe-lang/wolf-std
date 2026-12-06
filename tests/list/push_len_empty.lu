@@ -5,7 +5,7 @@
 //! `push`/`len`/`is_empty` over the builtin, plus the two operations
 //! std.list documents as the LANGUAGE's: `xs[i]` and `for`. Both
 //! implementations execute all of it — this is the run-rung floor the
-//! sprint's ledger claim rests on.
+//! change's ledger claim rests on.
 
 use std.list
 

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.term, os.term.chars, err.row
 //!
-//! **sc62: `term.chars`'s rows, where the rig has no terminal.** As
+//! **#67: `term.chars`'s rows, where the rig has no terminal.** As
 //! `term/size_rows.lu`: a regular file and a closed handle are both
 //! `io` on the unix hosts and `unsupported` on windows, and neither
 //! traps. A terminal's characters are witnessed under a pty in

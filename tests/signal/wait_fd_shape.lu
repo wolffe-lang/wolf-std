@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.signal, os.signal.wait.fd, os.signal.set, err.row
 //!
-//! **sc62: `signal.wait_fd`'s shape rows** (ruling #82;
-//! `term.wait_input` until sc62b), answered before the handle
+//! **#67: `signal.wait_fd`'s shape rows** (named
+//! `term.wait_input` until #69), answered before the handle
 //! is looked at and before the host is asked (`[os.signal.wait.fd]`'s
 //! order of refusal): an empty set, a bit outside the meanings (2^62,
 //! as `signal/rows.lu`), a send-only meaning (`kill()`), and a

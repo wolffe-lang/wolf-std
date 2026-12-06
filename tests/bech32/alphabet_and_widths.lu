@@ -9,7 +9,7 @@
 //! from BIP-173's character table and checksum definition by an
 //! independent script that shares no code with std.bech32 and reproduces
 //! BIP-173's published `abcdef1qpzry9x8gf2tvdw0s3jn54khce6mua7lmqqqxw`.
-//! sc84 pins these answers across the rewrite that removed division and
+//! #159 pins these answers across the rewrite that removed division and
 //! early exits from the codec.
 
 use std.bech32

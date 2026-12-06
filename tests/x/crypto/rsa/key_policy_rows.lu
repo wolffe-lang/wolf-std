@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.rsa, err.row, err.else
 //!
-//! sc79: the RSA key policy, every refusal by name. `rsa.public_key`
+//! #132: the RSA key policy, every refusal by name. `rsa.public_key`
 //! refuses a modulus under 2048 bits (`small_modulus`) or over 4096
 //! (`large_modulus`), an even modulus (`bad_modulus`), and an exponent
 //! that is even, below 3, at least n or at least 2^256 (`bad_exponent`);

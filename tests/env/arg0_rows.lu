@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.env, os.env.argv
 //!
-//! **sc75, wolf-std#98: `env.arg0` and `env.args_bytes`**, the invocation
-//! name and every argument as bytes, over s261's `env_arg0` and
+//! **#110, wolf-std#98: `env.arg0` and `env.args_bytes`**, the invocation
+//! name and every argument as bytes, over wolf-lang#904's `env_arg0` and
 //! `env_args_bytes` (`[os.env.argv]`, wolf 0.2.36).
 //!
 //! Relations only, never an argument, for `args_and_vars.lu`'s reason:
@@ -19,7 +19,7 @@
 //! native, release and checked.
 //!
 //! **lupin** resolves `env_arg0` and `env_args_bytes` from 0.1.59
-//! (wolf-interp#295), and the row runs there (sc81, lupin 0.1.61).
+//! (wolf-interp#295), and the row runs there (#143, lupin 0.1.61).
 
 use std.env
 

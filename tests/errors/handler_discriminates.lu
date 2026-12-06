@@ -4,7 +4,7 @@
 //!
 //! **F-0052 is closed and this file is what keeps it closed.**
 //!
-//! For two sprints the most dangerous shape in the language was
+//! For two changes the most dangerous shape in the language was
 //! `v else |e| match e { … }`: it parsed, it ran, and on wolfc's checked
 //! lane it matched its FIRST ARM whatever the tag was, with no
 //! diagnostic, while lupin and the native rung discriminated correctly.
@@ -13,20 +13,20 @@
 //! others, and a handler that cannot tell them apart truncates someone's
 //! data on the happy path.
 //!
-//! s70's match tier fixed it ("handler matches resolve bare idents
+//! wolf-lang `feb29b8`'s match tier fixed it ("handler matches resolve bare idents
 //! against the scrutinee's tags before binding", wolf-lang#48), and all
 //! three lanes agree here now. This file is the guard on that: it is a
-//! statement about what the IMPLEMENTATIONS answer, so per sc09's rule it
+//! statement about what the IMPLEMENTATIONS answer, so per `d132ce6`'s rule it
 //! is a test or it is a rumour.
 //!
 //! The measurement that makes it a real test rather than a coincidence is
 //! the arm ORDER. Each tag is raised twice — once with its arm first and
 //! once with its arm last — so a first-arm-always implementation would
 //! print `io io` and `closed closed` instead of the answers below. That
-//! is exactly the experiment that FOUND the bug in sc08, run in reverse.
+//! is exactly the experiment that FOUND the bug in `6338fec`, run in reverse.
 //!
 //! Three lanes. Nothing in `std` depends on this shape yet; the two
-//! withdrawn functions above are the next sprint's to reconsider, and
+//! withdrawn functions above are the next change's to reconsider, and
 //! their module headers still say "blocked" until one does.
 
 fn miss_closed() -> str ! {closed, timeout, io} {

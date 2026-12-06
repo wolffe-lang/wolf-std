@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, os.proc.exec, err.row, err.else
 //!
-//! `exec`'s rows that replace nothing (wolf-lang s225, `[os.proc.exec]`).
+//! `exec`'s rows that replace nothing (wolf-lang wolf-interp#224, `[os.proc.exec]`).
 //! An exec that SUCCEEDS replaces the test, so this file holds the rows
 //! decided before any program is looked for — the call's SHAPE, which is
 //! `invalid` on every host, windows included (where a well-formed exec is

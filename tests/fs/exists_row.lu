@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, err.row, err.propagate, err.else
 //!
-//! The `exists` litmus — one of the two tags s90 added to this module's
+//! The `exists` litmus — one of the two tags wolf-lang `17ba766` added to this module's
 //! vocabulary — in both directions a caller can take it: an `else` that
 //! turns the miss into a value and lets the program continue, and a `?`
 //! that propagates it out of `main`, where the process outcome NAMES the
@@ -11,7 +11,7 @@
 //! That last line is how this rig witnesses a tag's IDENTITY, and it is
 //! the only way that is worth anything: a handler asserting its own
 //! reading of which tag fired is this repository talking to itself,
-//! while `error: exists` is the toolchain naming it (§14's sc14 rule,
+//! while `error: exists` is the toolchain naming it (§14's `1448604` rule,
 //! learned from F-0079). It matters more here than usual, because
 //! `exists` is a row tag whose name is also a `pub fn` in the module
 //! that raises it — `fs.exists` — and F-0036 says a colliding tag can
@@ -28,7 +28,7 @@
 //! lanes in the one directory — without the clear, the second lane meets a
 //! world the first one left behind. (That note is in this header because
 //! `wolf fmt` splits a dotted call under a `//` comment, F-0016, and fmt
-//! is law, D34.)
+//! is law, the `wolf fmt` rule.)
 //!
 //! `create_dir_all` deliberately has NO `exists` row and is not tested
 //! here for one: it is idempotent by contract, and

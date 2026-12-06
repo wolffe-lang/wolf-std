@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sc77: the small-order points of edwards25519, and the strict-verify rows.
+"""#121: the small-order points of edwards25519, and the strict-verify rows.
 
 This generator is independent of std's wolf code. Everything it knows about
 the curve comes from the curve equation and RFC 8032's text:
@@ -40,7 +40,7 @@ Usage (from the repository root):
     python3 tests/x/crypto/curve25519/small_order.py --wolf PATH          # write
     python3 tests/x/crypto/curve25519/small_order.py --wolf PATH --check  # compare
 
-`wolf fmt -` (the pinned formatter, D34) canonicalises every emitted `.lu`
+`wolf fmt -` (the pinned formatter, the `wolf fmt` rule) canonicalises every emitted `.lu`
 before it is written or compared. `--check` writes nothing and exits 1 on any
 byte of drift.
 """

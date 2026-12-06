@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.tls.handshake, arith.wrapping
 //!
-//! RFC 8448 §3 Finished (§4.4.4): the finished_key (sc20's
+//! RFC 8448 §3 Finished (§4.4.4): the finished_key (`a3798b1`'s
 //! HKDF-Expand-Label "finished") and the verify_data
 //! HMAC-SHA256(finished_key, Transcript-Hash) for BOTH roles. The server
 //! Finished MACs over Transcript-Hash(CH..CertVerify); the client
@@ -25,7 +25,7 @@ fn main() -> int {
     let th_cv = bytes_of("edb7725fa7a3473b031ec8ef65a2485493900138a2b91291407d7951a06110ed")
     let th_sf = bytes_of("9608102a0f1ccc6db6250b7b7e417b1a000eaada3daae4777a7686c9ff83df13")
 
-    // finished_key (sc20 seam) matches the trace.
+    // finished_key (`a3798b1` seam) matches the trace.
     assert(
         record.to_hex(record.finished_key(shs)) ==
             "008d3b66f816ea559f96b537e885c31fc068bf492c652f01f288a1d8cdc19fc8",

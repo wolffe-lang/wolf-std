@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.os.users, err.row
 //!
-//! **s236: the two files, whole.** `users` and `groups` read every
+//! **wolf-interp#244: the two files, whole.** `users` and `groups` read every
 //! account line of a text in the file's order and pass over what is not
 //! one — a blank line, a `#` comment (macOS's file opens with them), a
 //! `+`/`-` compatibility entry, a malformed line — because one bad line

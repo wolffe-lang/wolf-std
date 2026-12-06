@@ -3,9 +3,9 @@
 //! conforms: std.fs, err.row, err.propagate, err.else
 //!
 //! **The `utf8` litmus, which this repository could not write until
-//! s90.** `utf8` has been declared on `fs.read_text` since sc07 and
+//! wolf-lang `17ba766`.** `utf8` has been declared on `fs.read_text` since `1750278` and
 //! observed nowhere: making a file un-decodable needs byte-level
-//! WRITING, and the builtin tier had none (the sc07 note on
+//! WRITING, and the builtin tier had none (the `1750278` note on
 //! `not_found_row.lu` and the `utf8` row of `docs/error-taxonomy.md`
 //! both said so). `fs.write_bytes` is the missing half, so the tag now
 //! has the same standard of evidence as `not_found` and `io`: an `else`

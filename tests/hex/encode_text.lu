@@ -3,7 +3,7 @@
 //! conforms: std.hex
 //!
 //! `encode_str` — hex over a `str`'s UTF-8 bytes, and the second of the
-//! four census rows sc09 re-owned. It was blocked for four sprints on
+//! four census rows `d132ce6` re-owned. It was blocked for four changes on
 //! nothing more than a byte accessor (F-0035); `s.bytes()` is that
 //! accessor and the body is one delegation.
 //!

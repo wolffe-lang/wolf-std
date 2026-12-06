@@ -7,7 +7,7 @@
 //! the message + extension builders (4-byte handshake header
 //! included). ClientHello/ServerHello/EncryptedExtensions build every
 //! extension; Certificate frames an OPAQUE DER blob (no ASN.1 parse,
-//! sc22); CertificateVerify carries the signature (verification sc22);
+//! `b326f09`); CertificateVerify carries the signature (verification `b326f09`);
 //! both Finished messages frame the trace's verify_data. The Certificate
 //! DER is the trace's own 432 octets, carried verbatim.
 //!
@@ -125,7 +125,7 @@ fn main() -> int {
         "Certificate bytes",
     )
 
-    // ---- CertificateVerify (signature carried, verify deferred sc22) ----
+    // ---- CertificateVerify (signature carried, verify deferred `b326f09`) ----
     let cv = hs.certificate_verify(
         2052,
         bytes_of(

@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.signal, os.signal.listen, os.signal.raise, os.signal.poll, os.signal.platform, os.signal.set
 //!
-//! **sc60: each of the twenty listenable meanings is HEARD.** For each:
+//! **#64: each of the twenty listenable meanings is HEARD.** For each:
 //! `listen`, `raise`, and the `poll` that follows answers that meaning —
-//! s232's guarantee that a poll never trails a raise (`[os.signal.poll]`,
+//! wolf-interp#238's guarantee that a poll never trails a raise (`[os.signal.poll]`,
 //! wolf-lang#691) — and a second poll answers 0: taken once. A raise
 //! happens only after its listen answered ok, so no signal here ever
 //! meets its default action.

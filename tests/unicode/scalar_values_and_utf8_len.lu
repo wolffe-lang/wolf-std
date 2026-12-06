@@ -3,7 +3,7 @@
 //! conforms: std.unicode, type.char.cast, type.char.order
 //!
 //! `from_code` is the validating constructor — the one place in std a
-//! number becomes a code point, now `-> char ! {none}` (sc25, the
+//! number becomes a code point, now `-> char ! {none}` (`54764c1`, the
 //! retype) — and `utf8_len` is the encoded width, TOTAL over `char`
 //! because a non-scalar cannot exist as one (the `{none}` row left with
 //! the int interim). Every hit is compared against the literal spelling

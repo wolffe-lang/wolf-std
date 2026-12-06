@@ -5,7 +5,7 @@
 //! base64url (RFC 4648 §5) as JOSE uses it — the workhorse the whole
 //! rung stands on. The alphabet ends `-_`, NOT `+/`, and JOSE carries no
 //! padding on the way out; a base64-standard reuse silently corrupts
-//! every JWS signature and every thumbprint (the sc19 pitfall), so the
+//! every JWS signature and every thumbprint (the `288ce81` pitfall), so the
 //! two alphabets are pinned apart here with negatives, both directions.
 //! RFC 8037 A.2's `x` value is the encode vector — the Ed25519 public
 //! key's 32 bytes base64url to `11qYAY…PcHURo` — and `jose.signing_input`

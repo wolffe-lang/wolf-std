@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.signal, std.process, os.signal.host.reserved, os.signal.disp.one, os.signal.exit, os.signal.text, os.signal.host, err.row
 //!
-//! **sc72: the C library's numbers, refused through `signal.host`** (wolf
-//! 0.2.35's s253, wolf-lang#812, `[os.signal.host.reserved]`; R-sc72-2).
+//! **#96: the C library's numbers, refused through `signal.host`** (wolf
+//! 0.2.35's wolf-lang#847, wolf-lang#812, `[os.signal.host.reserved]`).
 //! `signal.ignore_one(signal.host(32))` and `(33)`, `reset_one` of them
 //! and `process.exit_signal` of them are `invalid`, by name, before the
 //! host — glibc keeps 32 and 33 (musl 32 to 34) and a disposition the C

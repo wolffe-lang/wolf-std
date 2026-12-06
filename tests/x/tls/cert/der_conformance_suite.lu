@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.tls.cert, err.row, err.else
 //!
-//! THE MALFORMED-ENCODING CONFORMANCE SUITE (the sprint's flagship):
+//! THE MALFORMED-ENCODING CONFORMANCE SUITE (the change's flagship):
 //! eighteen authored certificates, each violating exactly ONE X.690 /
 //! RFC 5280 clause (built by vendor/vectors/pki/gen_pki.py, the clause
 //! beside each variant there and here), and every one must be a CLEAN
@@ -15,18 +15,18 @@
 //! - bad_time_month_13: s4.1.2.5 profile of ISO 8601: month range
 //! - bad_version_v2: RFC 5280 s4.1.2.1: v2 is rejected by this profile
 //! - bad_negative_serial: RFC 5280 s4.1.2.2: serial MUST be positive
-//! - bad_nonminimal_serial: X.690 s8.3.2: INTEGER minimality
-//! - bad_nonminimal_length: X.690 s10.1: shortest length form is mandatory
-//! - bad_boolean_01: X.690 s11.1: DER TRUE is 0xFF, 0x01 is BER
-//! - bad_critical_false_encoded: X.690 s11.5: a DEFAULT value is encoded by ABSENCE
+//! - bad_nonminimal_serial: X.690 §8.3.2: INTEGER minimality
+//! - bad_nonminimal_length: X.690 §10.1: shortest length form is mandatory
+//! - bad_boolean_01: X.690 §11.1: DER TRUE is 0xFF, 0x01 is BER
+//! - bad_critical_false_encoded: X.690 §11.5: a DEFAULT value is encoded by ABSENCE
 //! - bad_alg_mismatch: RFC 5280 s4.1.2.3: TBS signature must equal the outer algorithm
 //! - bad_ed25519_params: RFC 8410 s3: the Ed25519 identifier has NO parameters
 //! - bad_sig_unused_bits: RFC 5280 s4.1.1.3: the signature BIT STRING is whole octets
 //! - bad_duplicate_ext: RFC 5280 s4.2: at most one instance of a particular extension
 //! - bad_empty_san: RFC 5280 s4.2.1.6: SAN MUST contain at least one name
-//! - bad_unsorted_set: X.690 s11.6: SET OF members sorted by encoding
+//! - bad_unsorted_set: X.690 §11.6: SET OF members sorted by encoding
 //! - bad_unique_id: RFC 5280 s4.1.2.8: unique identifiers MUST NOT be generated
-//! - bad_oid_padded_arc: X.690 s8.19.2: no 0x80 padding octet in an OID arc
+//! - bad_oid_padded_arc: X.690 §8.19.2: no 0x80 padding octet in an OID arc
 //! - bad_pathlen_without_ca: RFC 5280 s4.2.1.9: pathLenConstraint requires cA TRUE
 
 use std.hex

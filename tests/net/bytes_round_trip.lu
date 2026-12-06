@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.net, err.row, err.propagate
 //!
-//! The byte tier end to end (sc29, s106's builtins): bytes that are NOT
+//! The byte tier end to end (`578f5b9`, wolf-lang `7b5897b`'s builtins): bytes that are NOT
 //! text — 0x00, 0xff, a lone 0x80, a bare LF — ride a loopback socket
 //! both directions with no `utf8` row anywhere, which is the property
 //! the str tier structurally cannot have (F-0080's ask, delivered).

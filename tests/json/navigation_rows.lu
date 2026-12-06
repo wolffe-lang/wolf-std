@@ -5,11 +5,11 @@
 //! The two tags `get` and `at` can raise, each through its own miss path,
 //! and then one of them RIDDEN OUT of `main` so the record names it.
 //!
-//! That two-part shape is sc07's and it is still the only way this rig
+//! That two-part shape is `1750278`'s and it is still the only way this rig
 //! witnesses a tag's IDENTITY: an `else` proves the miss path was taken
 //! and produces a value, and a final `?` lets the tag reach the process
 //! outcome, where `error: <tag>` on stdout and exit 1 record which one it
-//! was. A handler can discriminate at these pins (F-0052 closed at s70) —
+//! was. A handler can discriminate at these pins (F-0052 closed at wolf-lang `feb29b8`) —
 //! but a handler saying "it was `none`" is this repository asserting its
 //! own reading, where the record's `error: none` is the toolchain saying
 //! it.

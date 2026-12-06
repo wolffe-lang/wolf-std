@@ -4,7 +4,7 @@
 //!
 //! The `Instant`/`Duration` facade with no clock in sight. Both structs
 //! are constructed by literal here — a public struct can be forged by any
-//! importer at this pin (sc06's cross-module property, sc07's `fs.File`
+//! importer at this pin (`da3fe1b`'s cross-module property, `1750278`'s `fs.File`
 //! lesson), and that is exactly what makes the arithmetic testable
 //! without a reading: `Instant { ms: 10 }` is ordinary code and nothing
 //! in `std.time` traps on it.

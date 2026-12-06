@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.readdir, os.fs.readlink, err.row
 //!
-//! s218 (wolf-lang#626, `[os.fs.readdir]`): `fs.entries` lists a
+//! wolf-interp#218 (wolf-lang#626, `[os.fs.readdir]`): `fs.entries` lists a
 //! directory in the host's own order with each entry's own kind and its
 //! name as bytes. The order differs per filesystem, so this test looks
 //! each name up rather than printing the order. `fs.read_link` of a

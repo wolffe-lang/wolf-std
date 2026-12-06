@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.process, os.proc.core, err.row
 //!
-//! **sc72: `process.core_limit`, `set_core_limit` and `core_off`** (wolf
-//! 0.2.35's s253, wolf-lang#811, `[os.proc.core]`). The limit this row
+//! **#96: `process.core_limit`, `set_core_limit` and `core_off`** (wolf
+//! 0.2.35's wolf-lang#847, wolf-lang#811, `[os.proc.core]`). The limit this row
 //! was born with reads as a well-formed `CoreLimit` (each -1 or 0 and
 //! up, the soft at most the hard unless the hard is unlimited). The three
 //! shape rows are `invalid` before the host: a soft above the hard, a
@@ -12,14 +12,14 @@
 //! 0 and is raised back (a soft may rise to its hard). Then the hard is
 //! lowered to 0 and a raise to 4096 is `denied` — no unprivileged
 //! process may raise its hard limit again, and the container's root is
-//! not privileged over the host's limits (s253 measured the same in its
+//! not privileged over the host's limits (wolf-lang#847 measured the same in its
 //! containers and on CI's macOS runner). Last, `core_off` answers. The
 //! row changes only its own process's limits (the checked machine's: the
 //! `wolf` process it runs as), which end with it.
 //!
 //! **windows** keeps no core limit: the read answers `unsupported` and the
 //! row prints its lines for that reason. **lupin** resolves the core-limit
-//! calls from 0.1.59 (wolf-interp#277), and the row runs there (sc81,
+//! calls from 0.1.59 (wolf-interp#277), and the row runs there (#143,
 //! lupin 0.1.61).
 
 use std.process

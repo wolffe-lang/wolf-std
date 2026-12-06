@@ -3,7 +3,7 @@
 //! conforms: std.fmt, mem.str.get
 //!
 //! `truncate_to` — the last of `std.fmt`'s reviewed contracts, and one of
-//! the four census rows sc09 re-owned to the modules that own them.
+//! the four census rows `d132ce6` re-owned to the modules that own them.
 //!
 //! The interesting inputs are all on one side: a `width` that lands
 //! INSIDE a multi-byte character. The function backs off to the boundary

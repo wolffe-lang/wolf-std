@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.fs, comptime.sandbox, comptime.sandbox.fs, os.fs.fstat.record
 //!
-//! **D33 for `fs.fstat_record` (sc72, wolf 0.2.35), held one level down
+//! **The comptime refusal of `fs.fstat_record` (#96, wolf 0.2.35), held one level down
 //! at `fs_fstat_record`**: a handle's metadata is the host's, `fs`. The
 //! row is handled locally (F-0069).
 

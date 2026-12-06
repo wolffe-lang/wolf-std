@@ -13,8 +13,8 @@
 //! `m[k]`, not through `map.values`. `keys_values_pairs.lu` covers those
 //! three views on a map no `mut` call has touched.
 //!
-//! **The values are read back through `else` as of sc44, and the `else`
-//! is the s152 ruling arriving in a test.** `[mem.map.absent]` makes
+//! **The values are read back through `else` as of #28, and the `else`
+//! is the wolf-lang#324 ruling arriving in a test.** `[mem.map.absent]` makes
 //! `m[k]` a `V ! {none}` — never a bare `V`, never a `()` — so the
 //! `a["k"] == 2` these three lines used to carry is a comparison on a
 //! ROW, and both compiler rungs answer `unsupported — `==` on a

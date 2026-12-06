@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, os.proc.session, os.proc.fds, err.row
 //!
-//! **sc81: `process.start_session`'s rows that start nothing**, the same
+//! **#143: `process.start_session`'s rows that start nothing**, the same
 //! on every host and every machine. The SHAPE is decided first, on windows
 //! too: a map entry for a child descriptor outside `0..255`, and a
 //! `defaults` bit outside the meanings (or below 0), are each `invalid`.

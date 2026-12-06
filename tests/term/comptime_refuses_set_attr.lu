@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.term, comptime.sandbox, comptime.sandbox.io
 //!
-//! **D33 for `term.set_attr` (sc81), held one level down at
+//! **The comptime refusal of `term.set_attr` (#143), held one level down at
 //! `os_term_set_attr`**: it acts on a descriptor (`io`, with
 //! `os_term_set_mode`), and a compile touches none of the compiler's. The
 //! row is handled locally (F-0069); the pure `pack` runs at run time to

@@ -2,11 +2,11 @@
 //! phase: run
 //! conforms: mem.str.get, str.slice
 //!
-//! `get` with a from-end endpoint — the one place `^n`'s sc24 healing is
+//! `get` with a from-end endpoint — the one place `^n`'s `6550ed6` healing is
 //! INCOMPLETE, held as a ledger row so the divergence cannot be forgotten
 //! (F-0096, filed upstream). `[mem.str.get]`'s own sentence is "end-relative
 //! endpoints (`^n`) and open ends resolve exactly as in `s[a..b]` before
-//! the domain question is asked"; at the sc24 binaries lupin 0.1.14 does
+//! the domain question is asked"; at the `6550ed6` binaries lupin 0.1.14 does
 //! exactly that (this file runs there), while both wolf rungs answer
 //! `unsupported` at resolve for a `^n` inside the range `get` consumes —
 //! the same endpoints the same binaries resolve in the direct slice one

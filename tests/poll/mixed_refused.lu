@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.term, std.net, std.net.unix, std.fs, std.process, std.signal, os.signal.wait.fds, os.net.wait, os.net.unix, os.term.pty, os.proc.pipe, err.row
 //!
-//! **sc82: the multiplexer's set, all ready at once.** Two pseudo-terminal
+//! **#146: the multiplexer's set, all ready at once.** Two pseudo-terminal
 //! masters, each with a byte from its slave; a Unix-domain listener with a
 //! dial in its backlog; two accepted clients, each with a byte from its
 //! peer; a pipe holding a byte. Six entries, every one ready.

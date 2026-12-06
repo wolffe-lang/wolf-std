@@ -18,7 +18,7 @@
 //!   peer-less `accept` into `timeout` on a unix listener, which is what
 //!   keeps a mistake in a control-plane server from hanging forever.
 //!
-//! Three lanes: lupin 0.1.25 has the byte tier (is30's socket bytes) and
+//! Three lanes: lupin 0.1.25 has the byte tier (lupin 0.1.18's socket bytes) and
 //! arms `net_deadline`, and it serves the unix family, so nothing here
 //! needs the filesystem and every relation is measured on the reference
 //! machine too.

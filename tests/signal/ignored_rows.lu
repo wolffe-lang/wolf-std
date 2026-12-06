@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.signal, os.signal.ignored, os.signal.disp, os.signal.listen, err.row
 //!
-//! **sc60: `signal.ignored()` reads what `ignore`, `reset` and `listen`
+//! **#64: `signal.ignored()` reads what `ignore`, `reset` and `listen`
 //! set.** What this process was STARTED ignoring is the rig's business
 //! (a job under `nohup` starts ignoring `reload()`), so the row asserts
 //! relations on one meaning, `user()`, and that no other bit moves: the
@@ -11,7 +11,7 @@
 //! (`[os.signal.ignored]`: "a listened meaning is not ignored"). On a
 //! host with no dispositions (windows) the first read answers
 //! `unsupported` and every line is true for that reason. **lupin declines
-//! the read by name** (no `sigaction` without `unsafe`, ruling #70 R9);
+//! the read by name** (no `sigaction` without `unsafe`);
 //! it is this row's first call, so the refusal names `os_signal_ignored`.
 
 use std.signal

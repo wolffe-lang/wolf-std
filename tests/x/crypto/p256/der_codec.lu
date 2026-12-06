@@ -6,7 +6,7 @@
 //! SEQUENCE{INTEGER, INTEGER}) and `parse_der` (the inverse, strict).
 //! Neither touches the field, so both run on ALL THREE lanes. The
 //! encode round-trips a real signature to its known DER bytes, and the
-//! strict-DER REJECTIONS (X.690) are the point sc22 leans on — a
+//! strict-DER REJECTIONS (X.690) are the point `b326f09` leans on — a
 //! malformed signature must not slip through to a scalar multiplication.
 //! Bad encodings are held in a TABLE (never a comment directly above a
 //! dotted call, so `wolf fmt` cannot split it — F-0016). The table's

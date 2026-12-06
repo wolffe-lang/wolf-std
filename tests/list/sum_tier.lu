@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list
 //!
-//! sc50's `sum` over `List[int]`, on every lane: the empty sum is 0,
+//! #43's `sum` over `List[int]`, on every lane: the empty sum is 0,
 //! negatives cancel, and it agrees with `fold` over an adding fn value,
 //! which is the generic reduction the doc points at.
 

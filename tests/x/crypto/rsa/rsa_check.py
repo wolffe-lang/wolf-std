@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rsa_check.py -- an independent RSASSA verifier, written from RFC 8017 alone.
 
-sc79's checker for the vendored Wycheproof RSA files. It shares no code
+#132's checker for the vendored Wycheproof RSA files. It shares no code
 with std.x.crypto.rsa and no library's RSA: the primitives are RFC 8017's
 own (I2OSP and OS2IP, section 4; RSAVP1, section 5.2.2; EMSA-PKCS1-v1_5,
 section 9.2; EMSA-PSS and MGF1, section 9.1 and appendix B.2.1), the

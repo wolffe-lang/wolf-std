@@ -2,10 +2,10 @@
 //! phase: run
 //! conforms: std.x.crypto.chacha20, err.row, err.propagate, err.else
 //!
-//! THE FLIPPED-TAG WITNESS (the sc17 contract's pin): seal the
+//! THE FLIPPED-TAG WITNESS (the `9f8f042` contract's pin): seal the
 //! §2.8.2 vector, flip ONE BIT of the tag's last byte, and `open`
 //! must answer the `tag` row with ZERO plaintext escaping. Two halves,
-//! per the sc07 row-test shape: an `else` proves the miss path is
+//! per the `1750278` row-test shape: an `else` proves the miss path is
 //! taken and that the fallback — the only value the caller ever sees —
 //! is EMPTY (open computes no plaintext on the reject path; the row is
 //! the entire result), and a final `?` rides the tag out of `main` so

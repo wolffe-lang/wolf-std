@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.process, std.signal, os.proc.poll, os.proc.wait.note, os.proc.job, os.signal.send.group, os.signal.wait, err.row
 //!
-//! **sc64: a job stopped, continued and ended, each by `send_group`, and
-//! read by `poll`** — the wait a signal cuts short (ruling #84 R6): the
+//! **#71: a job stopped, continued and ended, each by `send_group`, and
+//! read by `poll`** — the wait a signal cuts short : the
 //! row listens for `signal.child()`, polls, and parks in `signal.wait`
 //! only while the poll finds nothing. The job is `/bin/sleep 30`, started
 //! by this row as the leader of a group of its own (`start_job` with
@@ -19,8 +19,8 @@
 //! **windows** starts no job with a group (`unsupported`, by name, on
 //! every machine) and has no stops, so the row prints its lines for that
 //! reason there. **lupin** has no signal family (`os_signal_listen` does
-//! not resolve there) and could not see a stop if it had (ruling #84
-//! R9): `unsupported`. The two interpreters'
+//! not resolve there) and could not see a stop if it had:
+//! `unsupported`. The two interpreters'
 //! `os_exe` names themselves, which is why the job is a host program and
 //! not this one (`process/prefork_handoff.lu`).
 

@@ -13,7 +13,7 @@
 //! digests are every non-valid entry — all `SizeTooLarge`,
 //! L = 255 * HashLen + 1 — which this API answers with the
 //! documented `assert` trap held by `hkdf_expand_cap_trap.lu`.
-//! The interpreter column is `slow` (sc16): ~0.15 s per HMAC on a
+//! The interpreter column is `slow` (`1d7f630`): ~0.15 s per HMAC on a
 //! tree-walk puts the full set minutes past the ceiling, and the
 //! `..._smoke.lu` subset keeps the differential column.
 

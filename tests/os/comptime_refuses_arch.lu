@@ -2,7 +2,7 @@
 //! phase: typecheck
 //! conforms: std.os, comptime.sandbox, comptime.sandbox.env, os.uname
 //!
-//! **D33 for `os.arch` (sc72, wolf 0.2.35), held one level down at
+//! **The comptime refusal of `os.arch` (#96, wolf 0.2.35), held one level down at
 //! `os_arch`**: the architecture that compiles is not the one that runs:
 //! `env`, with `os_cpus`. The row is handled locally (F-0069).
 //!

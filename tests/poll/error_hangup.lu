@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.process, std.fs, os.proc.pipe, err.row
 //!
-//! sc83: actual host facts, not guessed from a consuming read. Linux/PAX
+//! #150: actual host facts, not guessed from a consuming read. Linux/PAX
 //! report WRITE|ERROR for a pipe whose readers left; macOS reports
 //! WRITE|HANGUP. A pipe whose writers left reports READ|HANGUP. Both
 //! interests are retained with hangup/error. No broken-pipe write or

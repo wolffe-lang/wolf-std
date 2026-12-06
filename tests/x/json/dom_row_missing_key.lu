@@ -12,7 +12,7 @@
 //! absence of a key are different answers, and dom_navigation.lu holds
 //! the null side.
 //!
-//! Two lanes at this sprint's pin; lupin flips on a pin, not an edit
+//! Two lanes at this change's pin; lupin flips on a pin, not an edit
 //! (see dom_navigation.lu).
 
 use std.x.json

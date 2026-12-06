@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.tls.cert, std.x.crypto.rsa
 //!
-//! sc79's RSA paths validate. The RSA chain: an RSA-4096 root, an
+//! #132's RSA paths validate. The RSA chain: an RSA-4096 root, an
 //! RSA-3072 intermediate under sha384WithRSAEncryption, an RSA-2048 leaf
 //! under sha256WithRSAEncryption (`vendor/vectors/pki/sc79`, built by
 //! the pinned OpenSSL binary, which verifies the same chain). The leaf's

@@ -3,10 +3,10 @@
 //! conforms: str.views, std.str
 //!
 //! The two byte-view shapes std is allowed to write, held as a test so
-//! they cannot rot (§13, sc09's rule: a claim about what an implementation
+//! they cannot rot (§13, `d132ce6`'s rule: a claim about what an implementation
 //! answers is a test or it is a rumour).
 //!
-//! s77 made `s.bytes()` the receiver's own pointer and length, read in
+//! wolf-lang#80 made `s.bytes()` the receiver's own pointer and length, read in
 //! place wherever the call is CONSUMED. The compiler's consuming set is
 //! seven positions; wolfc's checked tier models TWO of them, and these are
 //! the two: `for b in s.bytes()` and `s.bytes().len`. The other five —
@@ -70,7 +70,7 @@ fn main() -> !int {
     if first_byte("é") == 195 {} else { return 9 }
     if first_byte("") == 0 - 1 {} else { return 10 }
     // std's own walks agree with a hand-written one, which is the whole
-    // claim of the sc12 rewrite: the bodies changed shape and not answers.
+    // claim of the `7175949` rewrite: the bodies changed shape and not answers.
     if count_leads("héllo") == str.char_count("héllo") {} else { return 11 }
     if count_leads("é🐺") == str.char_count("é🐺") {} else { return 12 }
     if count_leads("") == str.char_count("") {} else { return 13 }

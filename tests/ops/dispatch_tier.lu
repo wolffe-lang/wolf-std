@@ -11,7 +11,7 @@
 //!
 //! `total` is the book's chapter-5 shape and the reason the module
 //! exists. It is written here with the bound spelled `ops.Add` rather
-//! than through the alias ON PURPOSE, and at sc46 that stopped being a
+//! than through the alias ON PURPOSE, and at #33 that stopped being a
 //! workaround and became the CONTROL: `std.ops` ships `trait Num` now,
 //! `tests/ops/num_alias_tier.lu` is the same shape through it, and the
 //! only difference between the two files on the reference machine is
@@ -20,9 +20,9 @@
 //! worth more beside the byte-identical program it accepts.
 //!
 //! `ops.Add.add(…)` is called once, and the reason it was added has
-//! gone: at sc44 a qualified trait in a BOUND did not count as a use of
+//! gone: at #28 a qualified trait in a BOUND did not count as a use of
 //! its import on lupin (`E0305`, wolf-interp#97) and the call was what
-//! kept the import used. #97 closed in is46; the call stays because it
+//! kept the import used. #97 closed in wolf-interp#101; the call stays because it
 //! asserts the trait method directly, which is the other half of what
 //! this file is for. The lupin column moved `unsupported` -> `run` at
 //! the same release for the neighbouring reason, wolf-interp#96: an

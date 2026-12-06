@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sc70: system date is a black box, never an implementation source.
+"""#90: system date is a black box, never an implementation source.
 
 200 deterministic random instants in [2000, 2100), five host zones, ten
 formats = 10,000 cells. TZDIR is removed so both programs use the host DB.

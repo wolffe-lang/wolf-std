@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.tls.cert, std.x.crypto.p384, std.x.crypto.p256
 //!
-//! sc79's ECDSA P-384 paths validate: a P-384 root, a P-384
+//! #132's ECDSA P-384 paths validate: a P-384 root, a P-384
 //! intermediate, and three leaves under it — a P-384 leaf under
 //! ecdsa-with-SHA384, a P-256 leaf under ecdsa-with-SHA256 (a P-384
 //! issuer key over a shorter digest, FIPS 186-5's bits2int), and a P-384

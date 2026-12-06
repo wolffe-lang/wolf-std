@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, type.fn.value, generics.mono
 //!
-//! sc50's `sort_by` over the strict `bool` relation `less` of
+//! #43's `sort_by` over the strict `bool` relation `less` of
 //! `[type.comb.set]`, on every lane: ascending and
 //! descending by flipping the relation, the empty and one-element lists,
 //! a length that is not a power of two, agreement with `is_sorted_by`,

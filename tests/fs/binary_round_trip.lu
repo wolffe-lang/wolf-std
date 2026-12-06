@@ -5,7 +5,7 @@
 //! **THE ACCEPTANCE WITNESS, AND IT IS A BYTE.** A file holding a lone
 //! `0x80` — a continuation byte no UTF-8 sequence can begin with, so a
 //! file no `str` can hold — is written, read back, COPIED and MOVED, and
-//! every byte of it is still there at the end. Until s90 that program
+//! every byte of it is still there at the end. Until wolf-lang `17ba766` that program
 //! could not be written at all: there was no way to put a `0x80` in a
 //! file, and `copy_file`/`move_file` were `read_text` + `write_text`, so
 //! the copy of a binary file was a `utf8` miss rather than a copy.

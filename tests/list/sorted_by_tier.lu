@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.list, type.fn.value, generics.mono
 //!
-//! sc50's `sorted_by`, on every lane: a fresh list in `less`'s order, the
+//! #43's `sorted_by`, on every lane: a fresh list in `less`'s order, the
 //! operand untouched, ties kept in input order, the empty list, and a
 //! second element type. Relations are not named `less` (F-0134).
 

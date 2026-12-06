@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.process, std.signal, os.signal.exit, os.proc.status, err.row
 //!
-//! **sc66: `exit_signal` of a meaning whose default does nothing**
-//! (ruling #88 R2). `resize()` is `SIGWINCH`, 28 on linux and macOS,
+//! **#78: `exit_signal` of a meaning whose default does nothing**
+//! . `resize()` is `SIGWINCH`, 28 on linux and macOS,
 //! whose default is to do nothing: the call sets it to the default,
 //! unblocks it and raises it on this thread, the process lives on, and
 //! the call ends it with `128 + 28` = **156** instead of returning. A
@@ -17,7 +17,7 @@
 //! ends with the code the unix end gives, for that reason. The checked
 //! machine refuses the well-formed call by name (it runs inside the
 //! `wolf` process); **lupin** 0.1.55 answers the shape row and refuses
-//! the well-formed end by name (no `sigaction`, no `raise(3)`; is77,
+//! the well-formed end by name (no `sigaction`, no `raise(3)`; wolf-interp#264,
 //! wolf-interp#261; 0.1.54 did not resolve it), and on windows takes the
 //! host's `unsupported` first and runs.
 

@@ -4,7 +4,7 @@
 //!
 //! `stringify_pretty`'s layout (one entry per line, `indent` spaces per
 //! level, empty containers on one line) and `escape`'s rules — including
-//! the shape that REFUSED until sc14 (a non-ASCII code point followed by a
+//! the shape that REFUSED until `1448604` (a non-ASCII code point followed by a
 //! character needing an escape), which is the case this file exists to
 //! keep honest now that the function is total.
 
@@ -60,7 +60,7 @@ fn main() -> !int {
     if json.escape("\x1f") == "\\u001f" {} else { return 21 }
     // DEL is not a JSON escape and passes through.
     if json.escape("\x7f") == "\x7f" {} else { return 22 }
-    // THE SHAPE THAT USED TO REFUSE (sc05..sc13): a non-ASCII code point
+    // THE SHAPE THAT USED TO REFUSE (`77bb253`..sc13): a non-ASCII code point
     // followed by a character needing an escape. The byte walk steps over
     // it without measuring it, because no byte of a multi-byte code point
     // is one of the four ASCII characters JSON escapes.

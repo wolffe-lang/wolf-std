@@ -20,7 +20,7 @@
 //! a permission call the language does not have. Its meaning is documented
 //! on the functions and nothing here claims to have observed it. **`utf8`
 //! is no longer in that sentence** — making a file un-decodable needs
-//! byte-level writing, which is what s90 added, and `utf8_row.lu`
+//! byte-level writing, which is what wolf-lang `17ba766` added, and `utf8_row.lu`
 //! witnesses the tag the same way this file witnesses `not_found`.
 
 use std.fs

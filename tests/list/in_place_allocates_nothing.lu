@@ -2,12 +2,12 @@
 //! phase: run
 //! conforms: std.list, std.mem.budget, mem.region.account.1, mem.region.account.2, mem.region.outer-write
 //!
-//! **sc72: the in-place mutators allocate nothing per call** (wolf-std#92,
+//! **#96: the in-place mutators allocate nothing per call** (wolf-std#92,
 //! the memory row). A `List[int]` born in a first-class region `r`, and
 //! `r`'s own ledger (`[mem.region.account.1]`) read before and after 200
 //! turns of `set`, `swap`, `reverse`, `fill`, `remove`, `swap_remove` and
 //! `truncate`: EQUAL, on every machine. The CONTROL is the shape each of
-//! them had through sc71, written out here — rebuild into a fresh
+//! them had through #95, written out here — rebuild into a fresh
 //! `List[int]()` and assign it back — and ten calls of it GROW the ledger,
 //! so the measurement sees an allocation when there is one (a gate never
 //! seen red is no gate). Then the same turns on a list born OUTSIDE a

@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fs, os.fs.realpath, os.fs.symlink, err.row
 //!
-//! **sc69: `fs.realpath`** (s248, wolf-lang#797). Each answer is compared
+//! **#86: `fs.realpath`** (wolf-lang#804, wolf-lang#797). Each answer is compared
 //! with another answer of the call, so one stdout serves every host's
 //! spelling of a name: a relative name resolves to a name longer than
 //! itself and other than itself; a directory with a trailing slash, the

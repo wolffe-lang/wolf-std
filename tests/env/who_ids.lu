@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.env, std.fs, os.proc.ids, err.row
 //!
-//! **s236: `env.uid`, `env.euid`, `env.gid`, `env.egid`, `env.groups`.**
+//! **wolf-interp#244: `env.uid`, `env.euid`, `env.gid`, `env.egid`, `env.groups`.**
 //! The ids are the host's, so the row prints none of them: the four are
 //! served together or `unsupported` together (windows has no such ids,
 //! and answers by name), the supplementary groups with them, each a

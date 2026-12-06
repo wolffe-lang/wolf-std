@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, os.proc.job, os.proc.status, err.row
 //!
-//! **s219: `start_job`'s and the status's rows that start nothing.** A
+//! **wolf-interp#217: `start_job`'s and the status's rows that start nothing.** A
 //! group below -1 is `invalid` before the program is looked for, on every
 //! host; a forged `Child` has no pid and no status (`io`); `killed_by`
 //! reads `-N` as N and an exit as 0. The live rows — a group leader, a

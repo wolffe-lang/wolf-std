@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.option, err.else
 //!
-//! `option.or` — the eager-default helper, landed in sc06 after five
-//! sprints as a comment (F-0002 / F-0023: a `!`-row parses in parameter
+//! `option.or` — the eager-default helper, landed in `da3fe1b` after five
+//! changes as a comment (F-0002 / F-0023: a `!`-row parses in parameter
 //! position now, and lupin 0.1.4 executes it). The producer is local
 //! because absence has no literal (F-0038): only a raising function makes
 //! a row value, so every test on this page brings its own.

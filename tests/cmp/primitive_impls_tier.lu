@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.cmp, type.trait.op, mem.str.order
 //!
-//! The four impls sc44 added, executing: `Eq for char`, `Ord for char`,
+//! The four impls #28 added, executing: `Eq for char`, `Ord for char`,
 //! `Ord for str` and `Eq for f64`. Two of them retire sentences this
-//! module's header carried since sc01 — F-0006 said `impl Ord for str`
+//! module's header carried since `39b2b37` — F-0006 said `impl Ord for str`
 //! would poison every importer, and the f64 paragraph said `f64` has no
 //! `Eq` — and a retired sentence wants a running witness, not a claim.
 //!
@@ -13,7 +13,7 @@
 //! Line 3 is the `Eq for f64` law caveat in full — reflexive at a real
 //! number, NOT reflexive at NaN, and total only through `Ord`.
 //!
-//! lupin executes no imported module's trait items (measured at sc44,
+//! lupin executes no imported module's trait items (measured at #28,
 //! filed at wolf-interp), so its row is the honest `unsupported`; the
 //! native rung refuses `impl Eq for Ordering`'s tuple match (`an enum or
 //! row test inside a product pattern`, c06) and refuses this file for

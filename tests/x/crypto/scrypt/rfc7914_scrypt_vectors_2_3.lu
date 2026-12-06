@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.scrypt
 //!
-//! sc80: RFC 7914 §12's second and third scrypt vectors, quoted from
+//! #138: RFC 7914 §12's second and third scrypt vectors, quoted from
 //! `vendor/vectors/rfc/rfc7914.txt`: P = "password", S = "NaCl", N = 1024,
 //! r = 8, p = 16 (sixteen ROMix calls over one V), and P =
 //! "pleaseletmein", S = "SodiumChloride", N = 16384, r = 8, p = 1 (16 MiB

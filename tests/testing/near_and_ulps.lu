@@ -12,7 +12,7 @@
 //! The signed zero is written `-0.0` and not `0.0 - 0.0`, which is what the
 //! header above always claimed it was: subtracting from a zero literal gives
 //! `+0.0` under round-to-nearest, so the old spelling asserted `+0.0` against
-//! `+0.0` and proved nothing about signs. The sc08 pin diagnoses the idiom
+//! `+0.0` and proved nothing about signs. The `6338fec` pin diagnoses the idiom
 //! (`W0402`, "`0.0 - x` is not negation") and that is how the mistake was
 //! found — a warning that pays for itself on its first run.
 

@@ -6,7 +6,7 @@
 //! the three behaviours that changed with it. What it does NOT pin is
 //! the COST — no lane in this repository can count an allocation or a
 //! syscall, so the "reads none of the file" claim is upstream's to hold
-//! (s90's own fs tests) and this repository's to cite, per §9's sc12
+//! (wolf-lang `17ba766`'s own fs tests) and this repository's to cite, per §9's `7175949`
 //! rule. What is observable here is every semantic the new
 //! implementation is supposed to have:
 //!

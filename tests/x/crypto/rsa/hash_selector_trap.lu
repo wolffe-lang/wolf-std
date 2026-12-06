@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.rsa, conf.trap.set
 //!
-//! sc79: a hash selector that is not one of `rsa.hash_sha256()`,
+//! #132: a hash selector that is not one of `rsa.hash_sha256()`,
 //! `hash_sha384()` or `hash_sha512()` is the caller's constant, not
 //! data, so it traps `assert` (API-CONVENTIONS §2, §10) before any key
 //! or signature is read.

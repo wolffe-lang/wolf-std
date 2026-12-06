@@ -4,7 +4,7 @@
 //!
 //! The F-0020 retirement, pinned. `assert(cond, msg)` landed trapping
 //! even when its condition HELD, which is the worst failure mode a test
-//! primitive has, and it is why sc01–sc05 wrote
+//! primitive has, and it is why `39b2b37` to `77bb253` wrote
 //! `if !cond { testing.fail(msg) }` everywhere. At these pins both
 //! implementations are silent on the holding path and `msg` is evaluated
 //! only on the failing one — so this file is what stops the interim from

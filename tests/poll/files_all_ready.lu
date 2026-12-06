@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.term, std.fs, std.process, std.signal, os.signal.wait.fds, os.signal.wait.write, os.term.pty, os.proc.pipe, err.row
 //!
-//! **sc82: every ready file in one wait.** Two pseudo-terminal masters
+//! **#146: every ready file in one wait.** Two pseudo-terminal masters
 //! (master1 with `READ | WRITE`, master2 with `READ`), a pipe's read end
 //! (`READ`) and its write end (`WRITE`), and a regular file (`READ`), in
 //! one waiter, waited on with `resize()` (never sent here). Quiet first:

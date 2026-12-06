@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.fmt.decimal
 //!
-//! The sprint's acceptance property, held over the torture corpus:
+//! The change's acceptance property, held over the torture corpus:
 //! `parse_float(to_str(x))` has the same BITS as `x`, for the values that
 //! break naive implementations — 0.1, the largest finite double, the
 //! smallest subnormal, the normal/subnormal boundary, powers of two,

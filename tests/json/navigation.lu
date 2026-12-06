@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: std.json, err.row, err.else
 //!
-//! `get` and `at` — the two typed getters, five sprints late.
+//! `get` and `at` — the two typed getters, five changes late.
 //!
-//! They were written at sc05, tested, and withdrawn before they shipped:
+//! They were written at `77bb253`, tested, and withdrawn before they shipped:
 //! a function whose return type is an ENUM and whose signature carries an
 //! error row took the MISS path on every call, silently (F-0037). The
 //! finding closed at lupin 0.1.10 and was re-measured at 0.1.11 with its

@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: std.fs, std.process, os.fs.fstat.record, os.fs.stat, os.fs.fstat, os.fs.std, os.proc.pipe, err.row
 //!
-//! **sc72: `fs.fstat_record`** (wolf 0.2.35's s254, wolf-lang#820,
-//! `[os.fs.fstat.record]`; R-sc72-1, the twenty words as an `Info`). The
+//! **#96: `fs.fstat_record`** (wolf 0.2.35's wolf-lang#848, wolf-lang#820,
+//! `[os.fs.fstat.record]`, the twenty words as an `Info`). The
 //! record of a file this row holds against `fs.stat` of its name: kind,
 //! size, mode, link count, owner, the nanosecond mtime, `have`, and the
 //! identity (`dev`, `ino`) agree, and the identity is ANSWERED where the
@@ -17,7 +17,7 @@
 //! directory opens as a file (`fs.open` answers `denied` there, so the
 //! directory line is printed for that reason), and a pipe is kind 2, a
 //! handle that is no disk file. **lupin** serves `fs_fstat_record` from
-//! 0.1.60 (wolf-interp#278), and the row runs there (sc81, lupin 0.1.61),
+//! 0.1.60 (wolf-interp#278), and the row runs there (#143, lupin 0.1.61),
 //! but on windows: there it declines the call on descriptor 1 by name, as
 //! it declines `fs_fstat` on 0, 1 and 2 (`[os.fs.std]`: it cannot ask
 //! `GetFileType`), so the row is `unsupported` on that host.

@@ -2,13 +2,13 @@
 //! phase: run
 //! conforms: std.net, os.net.nodelay, os.net.writev, err.row, err.propagate, err.else
 //!
-//! The regression pin for F-0112 (sc40): **`net.read(mut s, n)` is one
+//! The regression pin for F-0112 (#12): **`net.read(mut s, n)` is one
 //! read of UP TO `n` bytes and never a promise of `n`**, and since
 //! `[os.net.nodelay]` put `TCP_NODELAY` on every stream by default, two
 //! small writes stay two segments where Nagle used to coalesce them.
 //!
 //! This file exists because that difference cost a doc example that had
-//! been green since sc08: `net.write`'s example wrote `"one "` and
+//! been green since `6338fec`: `net.write`'s example wrote `"one "` and
 //! `"two"`, read 7, and compared against `"one two"`. It was never
 //! correct — it was correct-by-Nagle — and at v0.2.8 it started losing a
 //! race that a loaded box wins often enough to red a gauntlet and rarely

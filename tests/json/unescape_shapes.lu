@@ -5,7 +5,7 @@
 //! `unescape`: every escape JSON has, every way one can be malformed, and
 //! the round trip against `escape`.
 //!
-//! The `\uXXXX` cases are the ones F-0057 blocked for four sprints, so they
+//! The `\uXXXX` cases are the ones F-0057 blocked for four changes, so they
 //! are walked at every UTF-8 width rather than sampled: an ASCII scalar
 //! (one byte out), a Latin-1 one (two), a CJK one (three), and a surrogate
 //! PAIR joined into one astral code point (four). The lone-surrogate
@@ -58,7 +58,7 @@ fn main() -> !int {
     if (json.unescape("\\u0000") else "?").len == 1 {} else { return 27 }
     if (json.unescape("a\\u0000b") else "?").len == 3 {} else { return 28 }
     // An escape beside raw non-ASCII text, both orders — the case `escape`
-    // refused until this sprint, from the other direction.
+    // refused until this change, from the other direction.
     if (json.unescape("é\\ná") else "?") == "é\ná" {} else { return 29 }
 
     // Malformed: an escape JSON does not have, a trailing backslash, a

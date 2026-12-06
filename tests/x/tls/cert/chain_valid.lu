@@ -2,14 +2,14 @@
 //! phase: run
 //! conforms: std.x.tls.cert, std.x.crypto.curve25519
 //!
-//! THE ws05 SEAM, VALID: the pinned Ed25519 chain (leaf alone, the
+//! THE wolf-wws SEAM, VALID: the pinned Ed25519 chain (leaf alone, the
 //! common TLS shape) validates against the pinned root anchor, the
 //! target hostname and a supplied `now` inside the leaf's window —
-//! one Ed25519 signature verification (sc18), name chaining by exact
+//! one Ed25519 signature verification (`22c9021`), name chaining by exact
 //! DER Name bytes, basicConstraints/keyUsage on the issuer, SAN
 //! matching on the leaf (RFC 5280 s6.1 scoped to what Ed25519 chains
 //! exercise). The returned value is the parsed LEAF, and the fields
-//! ws05 reads are asserted on it. Deterministic time: `now` is
+//! wolf-wws reads are asserted on it. Deterministic time: `now` is
 //! supplied (2026-08-27 12:00:00 UTC), never the wall clock.
 
 use std.hex
@@ -27,7 +27,7 @@ fn main() -> int {
         "3082013e3081f1a00302010202021337300506032b657030223120301e06035504030c17776f6c662d7374642073633232207465737420726f6f74301e170d3236303130313030303030305a170d3237303130313030303030305a3017311530130603550403130c776f6c662e6578616d706c65302a300506032b6570032100b8b7f9e884fa9d1d530b0f5d1bac5adc27270db72116b7e55c81fa11c67378a3a356305430090603551d1304023000300b0603551d0f04040302078030290603551d1104223020820c776f6c662e6578616d706c6582107777772e776f6c662e6578616d706c65300f06092b0601040183b2030204020500300506032b6570034100b263c2d9ba14201bbbd2944f4909bb1668576c4c77a6cf4abfa604931b254ca9508e74a9b2b902b85a2ba7eae7782c98b9ea8a8755a4ffd4384e06ac6ccd510c",
     )
     let now = cert.timestamp(2026, 8, 27, 12, 0, 0)
-    // The validated leaf is destructured where it is born (sc30,
+    // The validated leaf is destructured where it is born (`3d24c59`,
     // [gram.pat.struct]): the four pinned fields bind by name, `..`
     // leaves the rest of the certificate packaged.
     let cert.Cert { subject_cn, has_san, spki_key, not_after, .. } = cert.validate_chain(

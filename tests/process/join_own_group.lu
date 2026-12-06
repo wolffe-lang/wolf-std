@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.process, os.term.group, os.proc.self, err.row
 //!
-//! **sc64: `join_group` into the group this process is already in**,
+//! **#71: `join_group` into the group this process is already in**,
 //! the one live move a test may make on a host: `setpgid(0, own)` changes
 //! nothing (`[os.term.group]`), so the group read after is the group read
 //! before. The rig's program is never a session leader (a session

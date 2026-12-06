@@ -6,9 +6,9 @@
 //! secret from the trace's ephemeral key pairs, then early -> handshake
 //! (EC)DHE -> master, then every traffic/exporter/resumption secret,
 //! each asserted byte-for-byte. The transcript hashes are computed HERE
-//! from the trace's message bytes (the sc21 story: messages ->
-//! transcript -> Derive-Secret -> secrets), and the ws05 seam is proven
-//! by turning two secrets into sc20 traffic keys/IVs (RFC 8448's
+//! from the trace's message bytes (the `f52e208` story: messages ->
+//! transcript -> Derive-Secret -> secrets), and the wolf-wws seam is proven
+//! by turning two secrets into `a3798b1` traffic keys/IVs (RFC 8448's
 //! AES-128-GCM key length, 16). The X25519 agreement is checked both
 //! directions (client priv * server pub == server priv * client pub).
 //!
@@ -132,7 +132,7 @@ fn main() -> int {
         "res master",
     )
 
-    // ws05 seam: sc20 turns a traffic secret into an AEAD key/iv.
+    // wolf-wws seam: `a3798b1` turns a traffic secret into an AEAD key/iv.
     assert(
         record.to_hex(record.traffic_key(shs, 16)) == "3fce516009c21727d0f2e4e86ee403bc",
         "server hs write key",
@@ -150,9 +150,9 @@ fn main() -> int {
         "client ap write iv",
     )
 
-    // The FROZEN ws05 seam: a completed handshake packages the negotiated
-    // suite + the six secrets into a HandshakeResult ws05 hands to sc20.
-    // The seam's product is destructured where it is born (sc30,
+    // The FROZEN wolf-wws seam: a completed handshake packages the negotiated
+    // suite + the six secrets into a HandshakeResult wolf-wws hands to `a3798b1`.
+    // The seam's product is destructured where it is born (`3d24c59`,
     // [gram.pat.struct]): the four fields this witness pins bind by
     // name, `..` leaves the other three packaged.
     let hs.HandshakeResult {

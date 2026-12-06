@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.poll, std.term, std.process, std.fs, std.os, std.signal, os.term.pty, os.proc.session, os.signal.wait.fds, err.row
 //!
-//! **sc82: a pty's hangup when its child ends.** `/bin/sh -c 'printf x'`
+//! **#146: a pty's hangup when its child ends.** `/bin/sh -c 'printf x'`
 //! runs with a pty's slave on 0, 1 and 2 (`process.start_session`), and
 //! this process closes its own slave, as a server does. The waiter holds
 //! the master with `READ`: the first wait answers it, and the reads that

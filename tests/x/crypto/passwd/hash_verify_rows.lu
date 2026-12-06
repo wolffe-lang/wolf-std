@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: std.x.crypto.passwd, std.x.crypto.scrypt, err.row, err.else
 //!
-//! sc80: `cost`, `gen_salt`, `hash`, `verify` and `verify_capped`, row by
+//! #138: `cost`, `gen_salt`, `hash`, `verify` and `verify_capped`, row by
 //! row. Every password is drawn at run time from a seeded generator
 //! (none is written here), and so is every salt's random input. The rows
 //! hold: a hash verifies and a password one octet away does not; the key
