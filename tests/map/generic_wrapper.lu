@@ -3,7 +3,7 @@
 //! conforms: std.map
 //!
 //! Generic data and a Map-backed wrapper are executable prerequisites,
-//! not an implementation of the contract-only Set or Deque modules.
+//! not an implementation of Set or Deque.
 
 use std.cmp
 use std.map

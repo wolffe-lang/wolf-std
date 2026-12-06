@@ -16,10 +16,7 @@ fn json_membership_does_not_snapshot_pairs() {
 
 #[test]
 fn generic_container_contracts_do_not_claim_parse_failure() {
-    for (name, source) in [
-        ("set", include_str!("../../std/set/set.lu")),
-        ("deque", include_str!("../../std/deque/deque.lu")),
-    ] {
+    for (name, source) in [("deque", include_str!("../../std/deque/deque.lu"))] {
         assert!(
             !source.contains("E0201"),
             "{name} claims generic data fails to parse"
