@@ -1,18 +1,18 @@
 # Local evidence gate: unlabelled PRs are cheap; ci/full-matrix opt in.
 # Existing release labels, nightly tiers and every test command are preserved.
-# 3-OS CI (sc00 §7). Binary-dependent lanes are conditional on
+# 3-OS CI (`e39f8cf` §7). Binary-dependent lanes are conditional on
 # acquisition and SKIP loudly when dark — silence is what turns a lane
-# dark (ls00). The private upstream submodule is never cloned here; the
+# dark. The private upstream submodule is never cloned here; the
 # tracked vendor/ snapshot keeps sync-pin honest in CI.
 #
-# sc42: THE LANES ARE NO LONGER DARK. Both upstreams publish release
+# #17: THE LANES ARE NO LONGER DARK. Both upstreams publish release
 # archives keyed to the pins (wolf v0.2.9, lupin v0.1.30), so both jobs
 # acquire the two binaries by digest and every observation lane executes
-# on ubuntu, macOS and windows. The sentence sc41 had to write beside its
+# on ubuntu, macOS and windows. The sentence #14 had to write beside its
 # green — "every observation lane on every runner is still DARK, so the
 # lane gates the static half and not doc truth" — retires with this file.
 #
-# sc43: AND ONE LANE WAS STILL DARK, AT A FILE IT COULD SEE. sc42's own
+# #22: AND ONE LANE WAS STILL DARK, AT A FILE IT COULD SEE. #17's own
 # comment predicted it in writing before the run and the run said it:
 # `bins::native_rt()` knew only `libwolf_rt.a`, the windows archive ships
 # the same staticlib as `wolf_rt.lib`, and both windows jobs printed a
@@ -21,12 +21,12 @@
 # THREE in `gates` where it ran two. That is a new workload on a host
 # that has never compiled-and-linked a wolf program in this repository's
 # CI, so the steps whose behaviour changes from dark to lit are ADVISORY
-# for this landing and the timeouts go up — sc41's procedure and sc42's,
+# for this landing and the timeouts go up — #14's procedure and #17's,
 # for their reason: the first run is to be READ, not to be passed.#
-# THE TIERS (tl28, ruling #92). The org is on GitHub's free plan: 20
+# THE TIERS (#77). The org is on GitHub's free plan: 20
 # concurrent jobs shared by every repository. Before this, every push ran
 # all six jobs (`rig` and `gates` on three hosts, about 138 job-minutes
-# and 57 minutes of wall, the ten runs before tl28) and a lane's push ran
+# and 57 minutes of wall, the ten runs before #77) and a lane's push ran
 # them TWICE, once for `push` and once for `pull_request`. So the `plan`
 # job (`ci/tiers.py plan`, proven by `ci/tiers-test.py` in the same job)
 # decides which jobs a run runs and on which hosts, every other job runs
@@ -34,7 +34,7 @@
 #
 #   tier all    every job on every host: `rig` and `gates` on ubuntu, macOS
 #               and windows. The nightly `schedule` and a
-#               `workflow_dispatch` with tier all (tl30).
+#               `workflow_dispatch` with tier all (#84).
 #   tier full   the merge gate: every job, `rig` on ubuntu and windows,
 #               `gates` on all three (on macOS, the merge's macOS smoke).
 #               A pull request labelled `full-matrix`, a push to trunk, a
@@ -51,8 +51,8 @@
 # Nothing a job checks changed: a pull request's push runs ubuntu alone,
 # the merge (the label, and again the trunk push) every job with the macOS
 # rig left out, and the nightly every job on every host. THE macOS CAP
-# (tl30): the org has five macOS slots for every repository, busy 55% of
-# the time after the Team plan (tl29); in the last 60 runs with a macOS job
+# (#84): the org has five macOS slots for every repository, busy 55% of
+# the time after the Team plan (pax#97); in the last 60 runs with a macOS job
 # no macOS leg here was red where its ubuntu leg was green
 # (ci/tl30-prediction.md), so the macOS rig (std-test, 34 of its 35
 # minutes) runs every night instead of twice a merge, and `gates` on macOS
@@ -96,7 +96,7 @@ on:
     types: [opened, synchronize, reopened, labeled]
   schedule:
     # Nightly, the all tier, on trunk: every job on every host, the macOS
-    # rig the merge leaves (tl30) among them. (nightly.yml is the drift
+    # rig the merge leaves (#84) among them. (nightly.yml is the drift
     # watch against the latest upstreams; it gates nothing.)
     - cron: "13 8 * * *"
   workflow_dispatch:
@@ -198,12 +198,12 @@ jobs:
       matrix:
         # The hosts are the plan's (ci/tiers.py MATRIX): ubuntu, macOS and
         # windows in the all tier (the nightly), ubuntu and windows in the
-        # full tier (the merge; tl30, the macOS cap), ubuntu alone in a pull
+        # full tier (the merge; #84, the macOS cap), ubuntu alone in a pull
         # request's.
         include: ${{ fromJSON(needs.plan.outputs.matrix_rig || '[]') }}
     runs-on: ${{ matrix.os }}
     # 75 was the measured windows number with the native lane DARK there
-    # (46:46 over two lanes). sc43 lights the third lane on that host and
+    # (46:46 over two lanes). #22 lights the third lane on that host and
     # the budget said the number could not be assumed for three.
     # MEASURED over the two runs of `ec5087e`: windows **48 min** (from
     # 46:46 — the third lane costs about ninety seconds, because most of
@@ -211,7 +211,7 @@ jobs:
     # headroom over the windows number without pretending 75 was
     # re-earned on a host that now runs half again as many invocations.
     #
-    # sc81: WINDOWS OUTGREW 90, so its leg alone gets 120; ubuntu and
+    # #143: WINDOWS OUTGREW 90, so its leg alone gets 120; ubuntu and
     # macOS keep 90 (not re-measured here). The windows rig's job time on
     # trunk's runs: 45.4, 50.5 min at `b1babae` and `3111d39` (11-03,
     # 11-05); then the public-PKI rows landed (`d4a4d4c`: x/crypto/rsa and
@@ -239,7 +239,7 @@ jobs:
         run: cargo test --workspace
       - name: sync-pin
         run: cargo xtask sync-pin
-      # sc42 / wolf-std#16 — THE OBSERVATION LANES, RELIT.
+      # #17 / wolf-std#16 — THE OBSERVATION LANES, RELIT.
       #
       # Every earlier revision of this step was an `echo SKIP`, because
       # neither upstream published a release archive keyed to the pins.
@@ -256,7 +256,7 @@ jobs:
       #     gates against, so this step tracks the pin instead of
       #     repeating it and the next bump costs zero edits here. The
       #     digest is read off the release asset GitHub reports and
-      #     checked against the bytes that arrived (ws21).
+      #     checked against the bytes that arrived.
       #   * A PIN NAMING A RELEASE THAT DOES NOT EXIST REDS BY NAME.
       #     Absence stopped being the normal state at this pin; a missing
       #     asset is now a bug in the bump, not a lane that is dark, and
@@ -311,7 +311,7 @@ jobs:
           # `xtask/src/bins.rs` resolves (`.wolf-bin/`, then
           # `native_rt()` looking beside the driver), so it lands whole.
           tar -xzf "dl/$wa" -C .wolf-bin --strip-components=1
-          # sc58: since wolf 0.2.27 the archive carries `std/` (wolf-std at
+          # #61: since wolf 0.2.27 the archive carries `std/` (wolf-std at
           # `std/STD-REV`) and the compiler reads it when nothing names a
           # root. The rig stages THIS checkout's `std/` and passes
           # `--std-root` on every invocation, so the bundled copy is never
@@ -342,13 +342,13 @@ jobs:
         run: cargo xtask doctor
       - name: ledger-check
         run: cargo xtask ledger-check
-      # sc44 — **std-test RUNS ON ALL THREE HOSTS AGAIN, and the thing
+      # #28 — **std-test RUNS ON ALL THREE HOSTS AGAIN, and the thing
       # that was killing ubuntu is fixed upstream rather than worked
       # around here.** wolf-std#19 and the timing half of wolf-std#20
-      # were ONE BUG seen through two ceilings, which is what sc43 said
+      # were ONE BUG seen through two ceilings, which is what #22 said
       # in writing; wolf-lang#308 is the fix and v0.2.11 carries it.
       #
-      # `[exec.checked.budget]` (s153, spec/05 §5) gives the checked tier
+      # `[exec.checked.budget]` (wolf-lang#322, spec/05 §5) gives the checked tier
       # a BYTE budget beside its step budget — 256 MiB, charged at every
       # allocation, never refunded — so the tier answers `unsupported`
       # instead of growing. The clause's own prose names this
@@ -356,7 +356,7 @@ jobs:
       # set on a 16 GB runner before `step budget exhausted` arrived — an
       # OOM where an honest refusal was owed."
       #
-      # Re-measured at sc44 on the author's box, the three rows that did
+      # Re-measured at #28 on the author's box, the three rows that did
       # it, cold, `/usr/bin/time -l`, checked tier:
       #
       #   cavp_sha256_long   30.2 MiB   1.57 s   unsupported
@@ -374,15 +374,15 @@ jobs:
       #     the tier's allocation and the tier is bounded now;
       #   * the 60 s per-row ceiling stands UNCHANGED and no longer
       #     binds, because the rows that blew it finish in under two
-      #     seconds. `STD_TEST_TIMEOUT_SECS` is still not set: sc43's
+      #     seconds. `STD_TEST_TIMEOUT_SECS` is still not set: #22's
       #     answer to wolf-std#20's either/or was NEITHER, and it is
       #     still neither. Nothing here was relaxed.
       #
-      # sc47 / wolf-std#34 — UBUNTU GOES REQUIRED, AND THE ADVISORY HOST
+      # #35 / wolf-std#34 — UBUNTU GOES REQUIRED, AND THE ADVISORY HOST
       # STOPS BEING SILENT.
       #
       # The marker above was `${{ runner.os != 'macOS' }}` for four
-      # sprints, and it hid a RED windows differential through two
+      # changes, and it hid a RED windows differential through two
       # lanes' readings of it (wolf-std#20 stated a windows green twice
       # on that reading and was wrong both times). The mechanism is
       # worse than "the job says success": at run 34672768728 the REST
@@ -399,7 +399,7 @@ jobs:
       # 1. UBUNTU IS REQUIRED. `std-test: GREEN` on `rig (ubuntu-24.04)`
       #    at four consecutive heads — 34602166418 (527fa44),
       #    34618995826 (7582e7a), 34668184512 (d116bcb) and
-      #    34672768728 (8b5a18e). sc44 made it advisory for "the first
+      #    34672768728 (8b5a18e). #28 made it advisory for "the first
       #    completion at the new budget"; that completion has now
       #    happened four times and the reason has expired. The marker
       #    narrows from `!= 'macOS'` to `== 'Windows'`.
@@ -429,10 +429,10 @@ jobs:
         # REQUIRED on all three hosts since 14f0ab2 (wolf-std#34), which
         # retired the windows advisory marker once the 180 s ceiling below
         # had held six runs. The history that follows is why it existed.
-        # THE REASON CHANGED AT sc51, and the old one is retired:
-        # wolf-std#34's three native net/process rows were fixed at sc48,
+        # THE REASON CHANGED AT #45, and the old one is retired:
+        # wolf-std#34's three native net/process rows were fixed at #38,
         # and the three json STACK OVERFLOWS that replaced them are GONE
-        # -- s161 gave the checked machine its own 64 MiB stack, wolf
+        # -- wolf-lang#394 gave the checked machine its own 64 MiB stack, wolf
         # 0.2.15 ships it, and two full windows runs at this pin
         # (35223247575, 35265207587) contain no `1073741571`, no
         # STATUS_STACK_OVERFLOW and no "overflowed its stack" anywhere.
@@ -449,7 +449,7 @@ jobs:
         # STD_TEST_TIMEOUT_SECS on windows and prove it over consecutive
         # runs -- which is its own change, not a rider on a pin bump.
         #
-        # sc52 RAISES THAT CEILING, ON WINDOWS ALONE, TO 180 s. The five
+        # #46 RAISES THAT CEILING, ON WINDOWS ALONE, TO 180 s. The five
         # rows are not slow answers. They are step-budget refusals:
         # `cavp_sha{256,384,512}_long`, `p256/rfc6979_p256` and
         # `p256/sign_verify_smoke` are `unsupported` on lupin because
@@ -457,7 +457,7 @@ jobs:
         # The step count is the same on every host, and the time taken to
         # reach it is the runner's speed. `windows-latest` runners differ
         # by about 1.8x from run to run: this step took 1574 s to 2801 s
-        # over the nineteen windows logs sc52 read. On the slow runners
+        # over the nineteen windows logs #46 read. On the slow runners
         # the five rows land at 55-70 s, per-test, from the log's own
         # timestamps (F-0139). Every other host keeps 60 s. std-test now
         # ends with its slowest invocations against the ceiling, so the
@@ -491,13 +491,13 @@ jobs:
             echo "std-test verdict: ADVISORY RED on $RUNNER_OS — this host gates nothing for std-test (wolf-std#34)"
           fi
 
-  # sc41 / F-0113 / wolf-std#13 — the lane nothing lit, now lit and REQUIRED.
+  # #14 / F-0113 / wolf-std#13 — the lane nothing lit, now lit and REQUIRED.
   #
   # `cargo xtask ci` runs eleven steps; the `rig` job above runs seven of
   # them. The four below — lint-conventions, gen-vectors --check,
   # doc-examples and ulp — had never executed on a runner in this
   # repository's history, which is why a broken `net.write` doc example
-  # (F-0112) was green on all three platforms for four sprints: no runner
+  # (F-0112) was green on all three platforms for four changes: no runner
   # had ever executed a `wolf-doc-example`. They run here, in the
   # gauntlet's own order, one job per host.
   #
@@ -507,7 +507,7 @@ jobs:
   # the whole point of this lane was to be read. Ordering is preserved
   # WITHIN the job; the two jobs are independent across it.
   #
-  # BUDGET vs MEASURED (docs/findings.md, "The sc41 CI lane"). The budget
+  # BUDGET vs MEASURED (docs/findings.md, "The #14 CI lane"). The budget
   # was written before the first run; the measurement is the second run,
   # green on all three hosts, and it was wrong by more than an order of
   # magnitude in the cheap direction:
@@ -523,26 +523,26 @@ jobs:
   # The day the binaries publish, this job starts running 421 programs on
   # three lanes and these numbers stop applying.
   #
-  # `continue-on-error` was GONE at sc41 (cc30524), after two green runs
+  # `continue-on-error` was GONE at #14 (cc30524), after two green runs
   # on all three hosts, and the one red the lane produced was F-0114 —
   # the rig's own, not any runner's.
   #
-  # It is GONE AGAIN at sc42, on every step of THIS job, after two green
+  # It is GONE AGAIN at #17, on every step of THIS job, after two green
   # runs on three hosts at `4a98793` — the `push` run 34518522469 and the
   # `pull_request` run 34518526783 of the same commit, six green jobs
   # each, with the logs read line by line rather than the conclusions
   # trusted. That last clause is not decoration: a `continue-on-error`
   # step that exits 1 still reports `conclusion: success`, which is how
-  # sc42 briefly recorded a RED windows differential as green.
+  # #17 briefly recorded a RED windows differential as green.
   #
   # ---------------------------------------------------------------
-  # sc42 — AND THEN THE LANES CAME ON, WHICH IS A DIFFERENT JOB.
+  # #17 — AND THEN THE LANES CAME ON, WHICH IS A DIFFERENT JOB.
   #
-  # sc41's numbers stop applying exactly as its own comment predicted
+  # #14's numbers stop applying exactly as its own comment predicted
   # they would: "the day the binaries publish, this job starts running
   # 421 programs on three lanes". That day is this commit. The four
   # steps below are ADVISORY again for one landing, and so are `rig`'s
-  # `doctor` and `std-test`, for the reason sc41 gave when it did the
+  # `doctor` and `std-test`, for the reason #14 gave when it did the
   # same thing: a step that has never executed on two of three tier-1
   # runners cannot be made required by a branch that cannot verify them,
   # and the first run is to be READ, not to be passed.
@@ -576,20 +576,20 @@ jobs:
   #   **164 s** (421 blocks x 3 lanes), ulp 0 s — and, in the other job,
   #   std-test **911 s** (397 tests x up to 3 lanes). The differential is
   #   5.5x the doc examples and is the term that matters; `gates`, the
-  #   job sc41 built and budgeted, is the CHEAP one now.
+  #   job #14 built and budgeted, is the CHEAP one now.
   #
   #   BUDGET on the runners, setup and cold xtask build included:
   #     ubuntu   `rig` 30 min, `gates` 10 min
   #     macOS    `rig` 30 min, `gates` 10 min
   #     windows  `rig` 75 min, `gates` 25 min
-  #   The windows multiplier is 2.5x, not sc41's guessed 10x, because
-  #   sc41's own measurement retired the 10x guess (5.5x on a staging
+  #   The windows multiplier is 2.5x, not #14's guessed 10x, because
+  #   #14's own measurement retired the 10x guess (5.5x on a staging
   #   workload, and the constant term dominated everything). What is
   #   NEW and unbudgetable from here is process spawning: ~1,700
   #   compiler and interpreter invocations per host, and the native rung
   #   links a binary for each of its share of them.
   #
-  # See docs/findings.md, "The sc42 relit lane", for this budget's
+  # See docs/findings.md, "The #17 relit lane", for this budget's
   # reasoning and for what the first lit run actually cost.
   #
   # `timeout-minutes` went UP to 90 for the first landing, from the 20
@@ -609,7 +609,7 @@ jobs:
   # came in at the budget exactly on macOS and at 62% on windows, which
   # is the split the variable-term note predicted: doc examples are
   # cheap and the differential is not.
-  # sc43: `gates` came in at a quarter of its budget on every host with
+  # #22: `gates` came in at a quarter of its budget on every host with
   # the windows native lane dark. wolf-std#18 lights it, so `doc-examples`
   # stages 421 blocks against THREE lanes on that host instead of two and
   # the third one links a binary per block. The landing budgeted 60
@@ -624,7 +624,7 @@ jobs:
       matrix:
         # The hosts are the plan's (ci/tiers.py MATRIX): ubuntu, macOS and
         # windows in the all and full tiers (on macOS the merge's smoke,
-        # tl30), ubuntu alone in a pull request's.
+        # #84), ubuntu alone in a pull request's.
         include: ${{ fromJSON(needs.plan.outputs.matrix_gates || '[]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -634,7 +634,7 @@ jobs:
         with:
           toolchain: 1.97.1
           components: rustfmt, clippy
-      # sc42 / wolf-std#16 — THE OBSERVATION LANES, RELIT.
+      # #17 / wolf-std#16 — THE OBSERVATION LANES, RELIT.
       #
       # Every earlier revision of this step was an `echo SKIP`, because
       # neither upstream published a release archive keyed to the pins.
@@ -651,7 +651,7 @@ jobs:
       #     gates against, so this step tracks the pin instead of
       #     repeating it and the next bump costs zero edits here. The
       #     digest is read off the release asset GitHub reports and
-      #     checked against the bytes that arrived (ws21).
+      #     checked against the bytes that arrived.
       #   * A PIN NAMING A RELEASE THAT DOES NOT EXIST REDS BY NAME.
       #     Absence stopped being the normal state at this pin; a missing
       #     asset is now a bug in the bump, not a lane that is dark, and
@@ -706,7 +706,7 @@ jobs:
           # `xtask/src/bins.rs` resolves (`.wolf-bin/`, then
           # `native_rt()` looking beside the driver), so it lands whole.
           tar -xzf "dl/$wa" -C .wolf-bin --strip-components=1
-          # sc58: since wolf 0.2.27 the archive carries `std/` (wolf-std at
+          # #61: since wolf 0.2.27 the archive carries `std/` (wolf-std at
           # `std/STD-REV`) and the compiler reads it when nothing names a
           # root. The rig stages THIS checkout's `std/` and passes
           # `--std-root` on every invocation, so the bundled copy is never
@@ -735,10 +735,10 @@ jobs:
           ".wolf-bin/lupin$exe" --version
       - name: lint-conventions
         run: cargo xtask std-test --lint-conventions
-      # sc45 / F-0117 / wolf-std#21 — THE GATE D34 NEVER HAD.
+      # #29 / F-0117 / wolf-std#21 — THE GATE the `wolf fmt` rule NEVER HAD.
       #
       # `fmt` in the `rig` job gates the RUST (`cargo fmt --all --check`)
-      # and has since sc00. Nothing in either job gated the WOLF, so
+      # and has since `e39f8cf`. Nothing in either job gated the WOLF, so
       # "`wolf fmt` is law for every committed `.lu` here" was a sentence
       # in commit messages and in `vendor/tools.toml` with no mechanism
       # behind it — and thirty-two committed files were off the fixed
@@ -768,7 +768,7 @@ jobs:
         run: cargo xtask gen-vectors --check
       # These two were ADVISORY ON WINDOWS for one commit — the landing
       # that lit the native lane there (wolf-std#18) — and the advisory
-      # marker is GONE AGAIN, on the same evidence sc42 required: two
+      # marker is GONE AGAIN, on the same evidence #17 required: two
       # greens, read LINE BY LINE rather than off the job's colour,
       # because a `continue-on-error` step that exits 1 still reports
       # `conclusion: success`.
@@ -776,7 +776,7 @@ jobs:
       # The two runs of `ec5087e`, `gates (windows-latest)` in each:
       #   doc-examples: 421 block(s), GREEN   (370 of them on the NEW
       #     native lane, every one `exit(0)` — which is also the proof
-      #     that the rung LINKS on that host, the question sc42 left
+      #     that the rung LINKS on that host, the question #17 left
       #     untested)
       #   ulp: native reproduces all 200 recorded values exactly; GREEN
       #
@@ -792,7 +792,7 @@ jobs:
         run: cargo xtask doc-examples
       - name: ulp
         run: cargo xtask ulp
-      # sc84, wolf-std#151: no integer division in the objects generated
+      # #159, wolf-std#151: no integer division in the objects generated
       # for curve25519, chacha20/Poly1305, sha2 and bech32 (default and
       # release, the runner's own target), and their release builds still
       # answer the published vectors. Windows SKIPs it loudly (COFF, no
@@ -821,7 +821,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: python3 ci/tiers.py verdict
 
-  # A red nightly opens an issue (ruling #92): a scheduled run has no lane
+  # A red nightly opens an issue: a scheduled run has no lane
   # watching it, so the red has to come and find one. One open issue per
   # workflow, its title the dedupe key; a further red night comments on it
   # (ci/nightly-red.sh, tested by ci/tiers-test.py T8). Never on a pull

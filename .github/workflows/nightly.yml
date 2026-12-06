@@ -1,4 +1,4 @@
-# Nightly drift watch (sc00 §7): run the rig against the LATEST upstream
+# Nightly drift watch (`e39f8cf` §7): run the rig against the LATEST upstream
 # binaries/pin and report divergence from the recorded pins — report,
 # never gate (continue-on-error at the job level; the scheduled lane is
 # a smoke alarm, not a merge blocker).

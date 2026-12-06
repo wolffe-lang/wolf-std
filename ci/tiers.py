@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ci/tiers.py — which jobs a CI run runs, on which hosts, and whether it
-ran them (tl28, ruling #92; wolf-lang's ci/tiers.py, tl21, cut to wolf-std).
+ran them (#77; wolf-lang's ci/tiers.py, wolf-interp#247, cut to wolf-std).
 
     ci/tiers.py plan [--event E] [--action A] [--label L] [--labels L1,L2]
                      [--tier full|all|pr] [--merge [--head-sha SHA] | --paths-from FILE]
@@ -18,7 +18,7 @@ THE TIERS. A job is a job of .github/workflows/ci.yml between `plan` and
 
   all    every job on every leg: `rig` and `gates` on ubuntu, macOS and
          windows. The nightly `schedule` and a `workflow_dispatch` with
-         `tier` all (tl30): what the merge leaves runs here every night,
+         `tier` all (#84): what the merge leaves runs here every night,
          and a red night opens the `nightly-red` issue.
   full   the merge gate: every job, on the legs `full_leg` keeps: `rig` on
          ubuntu and windows, `gates` on all three (the macOS smoke: the
@@ -27,7 +27,7 @@ THE TIERS. A job is a job of .github/workflows/ci.yml between `plan` and
          label, a push to trunk, a `workflow_dispatch` (its `tier` input
          full, the default); and a pull request with a changed path no rule
          below names, or whose change cannot be read: what is not
-         understood never shrinks a run below the merge's. (tl30, the
+         understood never shrinks a run below the merge's. (#84, the
          macOS cap: in the last 60 runs with a macOS job no macOS job was
          red where its ubuntu leg was green, ci/tl30-prediction.md; the
          three-lane std-test on macOS, 34 minutes of one of the org's five
@@ -52,7 +52,7 @@ THE TIERS. A job is a job of .github/workflows/ci.yml between `plan` and
          dispatch may ask for it.
 
 `lane-audit.sh` takes a green `tier full` at the labelled head as the merge
-evidence, and a green `tier all` as its superset (tl29).
+evidence, and a green `tier all` as its superset (pax#97).
 
 A dispatch with `tier` pr reads the dispatched branch's change against
 trunk (the merge base) exactly as a pull request's, so a plant can ask for
@@ -102,7 +102,7 @@ COVER_HOURS = 144
 #   special(a, every, log) -> None, or (tier, the jobs it chose): a run the
 #                event and the dispatch's own inputs (a.inputs) decide alone;
 #   full_leg(job, leg) -> whether the merge tier (`full`) runs this leg of a
-#                matrix job (tl30, the macOS cap): the legs it leaves run in
+#                matrix job (#84, the macOS cap): the legs it leaves run in
 #                `all` (the nightly) and nowhere else.
 ON_REQUEST = ()
 EXTRA_TIERS = {}
@@ -131,7 +131,7 @@ def pr_leg(job, leg):
 
 
 def full_leg(job, leg):
-    """Whether the merge tier runs this leg (tl30): every leg but the
+    """Whether the merge tier runs this leg (#84): every leg but the
     macOS rig, whose std-test is the nightly's; `gates` on macOS is the
     merge's macOS smoke."""
     return not (job == "rig" and leg.get("os") == "macos-latest")
@@ -173,7 +173,7 @@ RULES = [
     (".gitattributes", BOTH),
 ]
 # --- end of this repository's -------------------------------------------------
-# Below: the planner itself, the same in every repository tl28 tiered (wolf-std,
+# Below: the planner itself, the same in every repository #77 tiered (wolf-std,
 # pelt, wolf-book, lobo, boreutils, wolf-lsp). Only the docstring and the
 # block above are this repository's.
 
