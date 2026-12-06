@@ -6,7 +6,7 @@
 //! wolf-lang `17ba766`.** `utf8` has been declared on `fs.read_text` since `1750278` and
 //! observed nowhere: making a file un-decodable needs byte-level
 //! WRITING, and the builtin tier had none (the `1750278` note on
-//! `not_found_row.lu` and the `utf8` row of `docs/error-taxonomy.md`
+//! `not_found_row.lu` and the `utf8` row of the error audit (in the history at `d651cf92`)
 //! both said so). `fs.write_bytes` is the missing half, so the tag now
 //! has the same standard of evidence as `not_found` and `io`: an `else`
 //! that handles it, and a `?` that rides it out of `main`, where the
