@@ -92,8 +92,8 @@ fn check_one(imp: Impl, pin: &ToolPin, repo: &std::path::Path) -> Result<(), Str
             }
         }
         None => {
-            // sc28: the sc24-era "trusted from acquisition" WARN retired
-            // when r03's D57 pin clause landed — `wolf --version` names
+            // `299df32`: the older "trusted from acquisition" WARN retired
+            // when r03's the release-tag rule pin clause landed — `wolf --version` names
             // its own pin on line 1 as of v0.2.0 (lupin has since 0.1.0),
             // and an off-tag build self-brands `+dev.<commit>`. Every
             // supported binary can now PROVE its provenance, so one that

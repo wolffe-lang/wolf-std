@@ -4,7 +4,7 @@
 //! against the directive, the ledger, and — pairwise, wherever two lanes
 //! reach run — against each other (`[proto.cmp]`-style). A divergence on
 //! std code is a finding for the upstream divergence log, and the reason
-//! this track runs two machines at three rungs (sc04 adds the native
+//! this track runs two machines at three rungs (`49ac20a` adds the native
 //! one).
 
 use crate::bins::{self, Impl};
@@ -63,7 +63,7 @@ pub fn ledger_check() -> Result<(), String> {
 }
 
 /// `cargo xtask std-test --lint-conventions` — the mechanical half of
-/// sc06's test-authoring conventions (API-CONVENTIONS §13), checked so
+/// `da3fe1b`'s test-authoring conventions (API-CONVENTIONS §13), checked so
 /// that they are a gate rather than a wish.
 ///
 /// Five rules, every one of them decidable from the directive block and
@@ -239,7 +239,7 @@ pub fn std_test() -> Result<(), String> {
                 lanes.push((imp, Some(r)));
             }
             None => {
-                // Silence is what turns a lane dark (ls00): the SKIP is
+                // Silence is what turns a lane dark: the SKIP is
                 // structured, names the pin, and says how to light it.
                 println!(
                     "SKIP: no {} at pin {} — lane dark; set ${} or place \
@@ -288,7 +288,7 @@ pub fn std_test() -> Result<(), String> {
         let scratch = repo.join("target/stage").join(test.replace('/', "__"));
         let staged = stage::stage_test(&entry, &repo.join("std"), &scratch)?;
         let expect = &ledger[test];
-        // A host-scoped cell (sc53) is named on EVERY host, the one it
+        // A host-scoped cell (#50) is named on EVERY host, the one it
         // applies to and the ones it does not, so the qualification is
         // never quieter than the row.
         for (lane, elsewhere, on_windows) in expect.host_scoped() {
@@ -306,7 +306,7 @@ pub fn std_test() -> Result<(), String> {
         let mut runtime_records: Vec<(Impl, Record)> = Vec::new();
         for (imp, resolved) in &lanes {
             let Some(resolved) = resolved else { continue };
-            // A `slow` row (sc16, lupin-only by the ledger's grammar): the
+            // A `slow` row (`1d7f630`, lupin-only by the ledger's grammar): the
             // lane's SEMANTICS reach this program (its fast siblings are
             // `run`), its speed does not — the tree-walk would blow the
             // ceiling by minutes, a red-on-timeout would record load
@@ -337,11 +337,11 @@ pub fn std_test() -> Result<(), String> {
                     continue;
                 }
             };
-            // THE WARNING GATE (sc09). `conform-run` still rejects
+            // THE WARNING GATE (`d132ce6`). `conform-run` still rejects
             // `--deny-warnings` (F-0046, re-verified at this pin), so the
             // rig denies them itself: a non-empty `warnings` array is RED
             // on every lane that reports one. Two lanes do now — wolfc
-            // since s67, lupin since 0.1.6's lint wave — and sc08 paid for
+            // since wolf-lang `5fb500e`, lupin since 0.1.6's lint wave — and `6338fec` paid for
             // the absence of this check by committing a signed-zero
             // assertion the compiler had already flagged. Entry file only
             // (F-0053's open half).
@@ -354,7 +354,7 @@ pub fn std_test() -> Result<(), String> {
                     rec.warnings.join("\n    ")
                 ));
             }
-            // A `divergent(…)` row (sc24): the lane executes and its honest
+            // A `divergent(…)` row (`6550ed6`): the lane executes and its honest
             // observation is a FILED divergence from the directive. Demand
             // exactly the named observation — anything else (a heal
             // included) is red, so the flip to `run` is deliberate — and
@@ -399,7 +399,7 @@ pub fn std_test() -> Result<(), String> {
                 }
                 continue;
             }
-            // A `mirror-lag(E…)` row (sc46, F-0121, wolf-std#27): the
+            // A `mirror-lag(E…)` row (#33, F-0121, wolf-std#27): the
             // REFERENCE machine refuses this program STATICALLY where the
             // compiler lanes run it, because the mirror is short of a
             // grammar the compiler has. `fail(…)` is not a word this
@@ -449,7 +449,7 @@ pub fn std_test() -> Result<(), String> {
             let want = expect.want(imp.ledger_name(), cfg!(windows));
             let got = achieved.as_expect();
             if let Expect::Unstable(set) = want {
-                // A row the pin answers nondeterministically (sc07, F-0048):
+                // A row the pin answers nondeterministically (`1750278`, F-0048):
                 // accepted, and LOUD — every run names it.
                 unstable.push(format!(
                     "unstable({}): {test} — observed `{got}` of {{{}}} (F-0048)",
@@ -625,24 +625,24 @@ fn invoke(
     ceiling: Duration,
 ) -> Result<Record, String> {
     let mut cmd = Command::new(bin);
-    // Every lane runs IN the staged package root (sc07): the filesystem
+    // Every lane runs IN the staged package root (`1750278`): the filesystem
     // tier writes real files, so each test gets its own working directory,
     // wiped by staging, outside the source tree. See `stage::Staged::root`.
     cmd.current_dir(&staged.root);
     cmd.arg("conform-run");
     if imp == Impl::Wolf {
         // The compiler's interpreted run rung is `--checked`-gated until
-        // s31 (miri-lite execution, budget-bounded; a blown budget
+        // wolf-lang `0a68e8c` (miri-lite execution, budget-bounded; a blown budget
         // reports an honest `unsupported`, never a hang).
         cmd.arg("--checked");
     }
     if imp == Impl::Native {
-        // s28's rung: compile to a native executable, link `wolf_rt`,
+        // The native rung: compile to a native executable, link `wolf_rt`,
         // run it, and read the trap kind off the runtime's stderr
         // contract. Refusals stay honest `unsupported` records.
         cmd.arg("--native");
     }
-    // Real std resolution on every lane: s26 gave the compiler
+    // Real std resolution on every lane: the compiler gained
     // `--std-root`/`WOLF_STD` (wolf-lang#1) and lupin 0.1.2 gave the
     // interpreter the same flag (wolf-interp#6) — which is what retired
     // this rig's flat-mirror interim, F-0010.
@@ -750,7 +750,7 @@ fn classify(rec: &Record, check: &Check) -> Result<Achieved, String> {
 /// turn one red line into a log nobody reads, and escaped, so a
 /// trailing-newline difference is visible rather than invisible.
 ///
-/// sc54: the hash-only case says so. `[proto.record.fields]` inlines at
+/// #51: the hash-only case says so. `[proto.record.fields]` inlines at
 /// most 4096 bytes and hashes always, so a record with a hash and no
 /// inline text is legal — and printing nothing after the hash there left
 /// a reader unable to tell "not inlined" from "this rig never prints
@@ -790,7 +790,7 @@ fn exit_text(rec: &Record) -> String {
     }
 }
 
-/// The red line for a cross-lane divergence (sc54). Before, a `stdout`
+/// The red line for a cross-lane divergence (#51). Before, a `stdout`
 /// divergence read "wolfc says exit(0), native says exit(0)": the one
 /// class whose whole content is the bytes printed none of them, and the
 /// JSONL beside it carried two hashes. Each lane's stdout now follows,

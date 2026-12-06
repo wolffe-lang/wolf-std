@@ -1,4 +1,4 @@
-//! Binary acquisition honesty (the ls00 doctrine, adopted verbatim):
+//! Binary acquisition honesty (a doctrine adopted verbatim):
 //! this repository consumes `lupin` and `wolf` as *binaries*, never as
 //! source, never as cargo deps. Resolution order per implementation:
 //! `$LUPIN_BIN` / `$WOLF_BIN` → `.wolf-bin/` → `PATH`. Absence is legal
@@ -12,9 +12,9 @@ use std::process::Command;
 use std::time::Duration;
 
 /// The three observation lanes. `Wolf` and `Native` are the SAME binary
-/// at two rungs — `conform-run --checked` (the miri-lite interpreter,
-/// s23) and `conform-run --native` (compile, link, execute, s28) — and
-/// they refuse different things, which is exactly why sc04 records both:
+/// at two rungs — `conform-run --checked` (the miri-lite interpreter)
+/// and `conform-run --native` (compile, link, execute) — and
+/// they refuse different things, which is exactly why `49ac20a` records both:
 /// the checked tier refuses float literals outright while the native
 /// rung executes them, and the native rung refuses `List` and globals
 /// while the checked tier runs them.
@@ -166,10 +166,10 @@ pub fn resolve(imp: Impl, repo: &Path) -> Option<Resolved> {
 pub struct ToolPin {
     pub version: String,
     /// wolf-lang commit the binary conforms to. BOTH binaries name it in
-    /// `--version` now — lupin since 0.1.0, wolf since v0.2.0 (r03's D57
+    /// `--version` now — lupin since 0.1.0, wolf since v0.2.0 (r03's the release-tag rule
     /// clause: `wolf 0.2.0 (wolfgang, pin c88ab64)`) — and doctor GATES
-    /// on the match; the sc24-era "trusted from acquisition" WARN
-    /// retired at sc28 with the surface that forced it.
+    /// on the match; the older "trusted from acquisition" WARN
+    /// retired at `299df32` with the surface that forced it.
     pub pin: String,
 }
 
@@ -230,7 +230,7 @@ pub struct VersionLine {
     /// 7886559`. That second sha is the INTERPRETER's commit in the
     /// wolf-interp repository, not a wolf-lang commit, so reading it as
     /// this tool's conformance pin compares two histories and fails
-    /// doctor at every pin (measured at sc11's bump). Identity is the
+    /// doctor at every pin (measured at `f1f7c5a`'s bump). Identity is the
     /// first line's business; the rest is reported and never gated.
     pub pairing: Option<String>,
 }
@@ -292,8 +292,8 @@ mod tests {
         assert!(parse_version_line("garbage").is_none());
     }
 
-    /// The r03 release's two-line `--version` (sc28): line 1 carries
-    /// D57's doctor-parseable pin clause — the compiler finally names
+    /// The r03 release's two-line `--version` (`299df32`): line 1 carries
+    /// the release-tag rule's doctor-parseable pin clause — the compiler finally names
     /// its OWN wolf-lang pin — while line 2 stays the pairing
     /// (reported, never gated). Both shas parse from where they belong.
     #[test]

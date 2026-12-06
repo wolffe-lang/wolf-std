@@ -1,7 +1,7 @@
-//! What the WORKFLOW runs, read from the workflow file (sc41, F-0113,
+//! What the WORKFLOW runs, read from the workflow file (#14, F-0113,
 //! wolf-std#13).
 //!
-//! For four sprints `cargo xtask ci` ran eleven steps and
+//! For four changes `cargo xtask ci` ran eleven steps and
 //! `.github/workflows/ci.yml` ran seven, and nothing said so. A broken
 //! `net.write` doc example (F-0112) was green on ubuntu, macOS and
 //! windows for the commit that carried it, because no runner had ever
@@ -14,7 +14,7 @@
 //! against the cargo invocations parsed out of `ci.yml`. A step added to
 //! one side and not the other is a test failure (`selftest.rs`) and a
 //! line of output on the author's box the day it happens, instead of a
-//! finding four sprints later.
+//! finding four changes later.
 
 use std::path::Path;
 
@@ -73,7 +73,7 @@ pub const CI_STEPS: &[Step] = &[
         name: "lint-conventions",
         command: "cargo xtask std-test --lint-conventions",
     },
-    // sc45, F-0117, wolf-std#21 — THE STEP THAT WAS NEVER HERE. D34
+    // #29, F-0117, wolf-std#21 — THE STEP THAT WAS NEVER HERE. the `wolf fmt` rule
     // ("`wolf fmt` is law for every committed `.lu`") had no mechanism:
     // `fmt` above gates the RUST, and until this entry nothing in either
     // list gated the WOLF. Thirty-two files had been off the fixed point
@@ -100,7 +100,7 @@ pub const CI_STEPS: &[Step] = &[
         name: "ulp",
         command: "cargo xtask ulp",
     },
-    // sc84, wolf-std#151: the objects generated for the secret-handling
+    // #159, wolf-std#151: the objects generated for the secret-handling
     // crypto modules hold no integer division, default or release, and
     // their release builds still give the published answers. It sits in
     // `gates` beside `doc-examples`, where the toolchain is acquired.
@@ -113,13 +113,13 @@ pub const CI_STEPS: &[Step] = &[
 /// A step of `ci.yml` that RUNS and GATES NOTHING on some host, because
 /// `continue-on-error` rewrites what its red becomes.
 ///
-/// sc47 / wolf-std#34. This module already refused to count
+/// #35 / wolf-std#34. This module already refused to count
 /// `nightly.yml` as coverage, and said why: "counting its steps as
 /// coverage would let a step be 'in CI' while no merge ever waited on
 /// it — the exact confusion F-0113 records." That rule was applied to a
 /// whole workflow at the JOB level and never to a STEP inside `ci.yml`,
-/// which is the hole `std-test` sat in for four sprints: it ran on three
-/// hosts, it was RED on one of them from sc43 onward, and two lanes read
+/// which is the hole `std-test` sat in for four changes: it ran on three
+/// hosts, it was RED on one of them from #22 onward, and two lanes read
 /// the green and reported it.
 ///
 /// What makes it worse than "the job says success" is that the STEP says
@@ -146,10 +146,10 @@ pub struct Advisory {
 /// `selftest.rs` asserts that what `ci.yml` carries is exactly this
 /// list, in both directions, so an advisory marker cannot be added,
 /// widened, or outlive its issue without the `rig` job going red on
-/// every host — the gate that would have caught wolf-std#34 at sc43,
+/// every host — the gate that would have caught wolf-std#34 at #22,
 /// on the author's box, before the push.
 pub const ADVISORY_STEPS: &[Advisory] = &[
-    // sc52 (wolf-std#34): empty. std-test gates on every host;
+    // #46 (wolf-std#34): empty. std-test gates on every host;
     // a new advisory step must be blessed here with its issue.
 ];
 
@@ -333,10 +333,10 @@ pub fn report(repo: &Path) -> Result<(), String> {
     for c in &extra {
         println!("ci: WORKFLOW-ONLY — `{c}` runs on the runner and not here");
     }
-    // sc47 / wolf-std#34 — a step that RUNS is not a step that GATES.
+    // #35 / wolf-std#34 — a step that RUNS is not a step that GATES.
     // Printed on the author's box beside LOCAL-ONLY because it is the
     // same fact one level down: `std-test` was in this list, and green,
-    // and red on windows, for four sprints.
+    // and red on windows, for four changes.
     for (command, expr) in advisory_invocations(&yaml) {
         let issue = ADVISORY_STEPS
             .iter()
@@ -402,9 +402,9 @@ jobs:\n\
 \x20     - run: cargo xtask std-test\n\
 ";
         // The four of F-0113 are exactly the four this fixture cannot
-        // cover, and they still are. sc45's `fmt-lu` joins them because
+        // cover, and they still are. #29's `fmt-lu` joins them because
         // that workflow did not run it either — it did not exist — so
-        // the list includes sc70's oracle too. Keep the frozen input
+        // the list includes #90's oracle too. Keep the frozen input
         // but extend the expected absent steps whenever the gauntlet
         // grows: the historical workflow cannot cover a later gate.
         assert_eq!(
@@ -428,7 +428,7 @@ jobs:\n\
         assert_eq!(workflow_only(extra), vec!["cargo xtask sync-pin --write"]);
     }
 
-    /// sc47 / wolf-std#34 — the marker is read per STEP, and a step
+    /// #35 / wolf-std#34 — the marker is read per STEP, and a step
     /// that carries it is not coverage.
     #[test]
     fn an_advisory_step_is_read_off_its_own_marker() {
@@ -515,7 +515,7 @@ jobs:\n\
     }
 
     /// Prose about `continue-on-error` is not a marker. `ci.yml` carries
-    /// four such comment lines from sc41, sc42 and sc45, and every one of
+    /// four such comment lines from #14, #17 and #29, and every one of
     /// them would be a false advisory reading if comments were not
     /// dropped first.
     #[test]

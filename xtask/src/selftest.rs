@@ -48,7 +48,7 @@ fn every_test_is_ledgered_and_entry_shaped() {
 
 #[test]
 fn std_tree_files_are_members() {
-    // The layout law (D32): everything under std/ is module mass, staged
+    // The layout law: everything under std/ is module mass, staged
     // through an entry — `member: true`, never `check:`/`phase:`
     // ([conf.directive.member]).
     let repo = repo_root();
@@ -70,11 +70,11 @@ fn std_tree_files_are_members() {
 
 /// **wolf-std#8's gate.** `std.net.accept`'s clause and upstream's
 /// `[os.net.accept]` describe the same call from two repositories, and
-/// for one release they disagreed: the clause was written at sc08 ("no
-/// non-blocking accept and no way to poll … waits forever"), sc37 landed
+/// for one release they disagreed: the clause was written at `6338fec` ("no
+/// non-blocking accept and no way to poll … waits forever"), `42a0a4a` landed
 /// `net.wait` thirty lines below it in the same file, and wolf-lang#242
 /// bounded the park at v0.2.6. Nothing could see the drift — the words
-/// are prose, and prose is what no gauntlet reads — so lobo's ws18 found
+/// are prose, and prose is what no gauntlet reads — so lobo found
 /// it by writing a prefork server against it.
 ///
 /// This holds the four things the corrected clause must keep saying, and
@@ -144,16 +144,16 @@ fn net_accept_clause_agrees_with_os_net_accept() {
     );
 }
 
-/// **wolf-std#9's gate, and the second use of sc38's shape.** The first
+/// **wolf-std#9's gate, and the second use of `fe997c1`'s shape.** The first
 /// retracted-sentence lint was written after a clause went stale for a
-/// whole sprint with the call that falsified it thirty lines below.
+/// whole change with the call that falsified it thirty lines below.
 /// `net.adopt_listener`'s clause went stale the same way and faster: it
 /// said "There is no `std.process` half of this pair at this pin", which
-/// was true when sc37 wrote it and false the moment `process.start_with`
+/// was true when `42a0a4a` wrote it and false the moment `process.start_with`
 /// landed. Nothing could have seen it — the two halves are in different
 /// modules and no test reads either sentence.
 ///
-/// So the pair is linted from BOTH ends, which is the half sc38's lint
+/// So the pair is linted from BOTH ends, which is the half `fe997c1`'s lint
 /// did not have: each clause must name the other's function. A future
 /// lane that deletes one half has to answer for the other's doc in the
 /// same commit, and a legitimate rewording moves these needles where a
@@ -228,7 +228,7 @@ fn doc_block_before(src: &str, sig: &str) -> String {
 /// The staging round-trip the rig exists to prove: the exemplar entry
 /// FAILS to resolve its module in place (no std root, and the package
 /// root — the entry file's directory — holds no modules), and runs green
-/// once staged and rooted. Since sc04 the interpreter takes
+/// once staged and rooted. Since `49ac20a` the interpreter takes
 /// `--std-root` like the compiler (wolf-interp#6, F-0010 closed), so the
 /// staged tree is pointed at rather than mirrored. Needs lupin; SKIPs
 /// loudly without it.
@@ -286,10 +286,10 @@ fn conform(bin: &PathBuf, entry: &PathBuf, std_root: Option<&std::path::Path>) -
     record::parse(&got.stdout, "lupin").unwrap()
 }
 
-/// sc41 (F-0113, wolf-std#13): the two lists, diffed, on every host.
+/// #14 (F-0113, wolf-std#13): the two lists, diffed, on every host.
 ///
 /// `cargo xtask ci` ran eleven steps and `.github/workflows/ci.yml` ran
-/// seven, for four sprints, and the only reason anyone found out was a
+/// seven, for four changes, and the only reason anyone found out was a
 /// doc example that broke and stayed green on three platforms. This is
 /// the gate that makes the next divergence a red `cargo test` instead of
 /// a finding. It lives in `selftest` on purpose: the `rig` job was
@@ -330,11 +330,11 @@ fn every_ci_step_runs_in_the_ci_workflow() {
 
 /// Every `continue-on-error:` in `ci.yml` is a BLESSED advisory step.
 ///
-/// sc47 / wolf-std#34. `every_ci_step_runs_in_the_ci_workflow` above
+/// #35 / wolf-std#34. `every_ci_step_runs_in_the_ci_workflow` above
 /// asks whether a step RUNS on a runner. It cannot ask whether the step
-/// GATES anything, and for four sprints `std-test` answered yes to the
+/// GATES anything, and for four changes `std-test` answered yes to the
 /// first question and no to the second on two of three hosts: it was RED
-/// on `rig (windows-latest)` from sc43 onward and the job reported
+/// on `rig (windows-latest)` from #22 onward and the job reported
 /// success. Two lanes read that green and wrote it into wolf-std#20 as a
 /// windows pass, twice.
 ///

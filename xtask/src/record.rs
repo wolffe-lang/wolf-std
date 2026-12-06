@@ -42,13 +42,13 @@ pub struct Record {
     /// and an empty one are the same record to this rig.
     ///
     /// This is the whole warning signal available here: `conform-run`
-    /// still rejects `--deny-warnings` (F-0046, re-verified at the sc09
+    /// still rejects `--deny-warnings` (F-0046, re-verified at the `d132ce6`
     /// pin), so the gate `runner` applies is "the array is empty" rather
     /// than a flag. It covers the ENTRY file only — a warning in a std
     /// module body is invisible from here, which is the open half of
-    /// F-0053. Both executing implementations populate it as of the sc09
-    /// pins (wolfc since s67, lupin since 0.1.6's lint wave), so the gate
-    /// now reads two lanes where sc08 could read one.
+    /// F-0053. Both executing implementations populate it as of the `d132ce6`
+    /// pins (wolfc since wolf-lang `5fb500e`, lupin since 0.1.6's lint wave), so the gate
+    /// now reads two lanes where `6338fec` could read one.
     pub warnings: Vec<String>,
     /// The refusal SENTENCE behind an `unsupported` verdict, when the
     /// implementation names one: lupin spells the key `x-unsupported`,

@@ -1,17 +1,17 @@
-//! The wolf-std test rig (sc00): a plain Rust xtask — no build scripts,
-//! ever (D33); no source dependency on any `wolf_*` crate or on
+//! The wolf-std test rig (`e39f8cf`): a plain Rust xtask — no build scripts,
+//! ever; no source dependency on any `wolf_*` crate or on
 //! wolf-interp (binaries and pinned data are the only couplings).
 //!
 //! Subcommands: `std-test`, `doc-examples`, `ulp`, `doctor`, `sync-pin`,
 //! `ledger-check`, `fmt-lu`, `time-oracle`, `codegen`, `ci`.
 //!
-//! `ci` is the fourteen-step local gate, and since sc41 it ends by naming
+//! `ci` is the fourteen-step local gate, and since #14 it ends by naming
 //! which of those `.github/workflows/ci.yml` also runs (F-0113).
-//! The twelfth is sc45's `fmt-lu` (F-0117, wolf-std#21): `cargo fmt
-//! --all --check` gated the Rust and nothing gated the wolf, so D34 was
-//! asserted in commit messages for a dozen sprints and enforced by
-//! nobody. sc70 adds the thirteenth, the cross-host `time-oracle`, and
-//! sc84 the fourteenth, `codegen`: no integer division in the objects
+//! The twelfth is #29's `fmt-lu` (F-0117, wolf-std#21): `cargo fmt
+//! --all --check` gated the Rust and nothing gated the wolf, so the `wolf fmt` rule was
+//! asserted in commit messages for a dozen changes and enforced by
+//! nobody. #90 adds the thirteenth, the cross-host `time-oracle`, and
+//! #159 the fourteenth, `codegen`: no integer division in the objects
 //! generated for the secret-handling crypto modules (wolf-std#151).
 
 mod anchors;
@@ -50,7 +50,7 @@ pub fn repo_root() -> PathBuf {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
-        // `std-test --lint-conventions` (sc06) checks the test-authoring
+        // `std-test --lint-conventions` (`da3fe1b`) checks the test-authoring
         // conventions of API-CONVENTIONS §13 without running anything —
         // it reads directives and source text only, so it is instant and
         // is a `ci` step in its own right.
@@ -62,14 +62,14 @@ fn main() {
         Some("ulp") => ulp::ulp(),
         Some("time-oracle") => time_oracle::time_oracle(),
         Some("ledger-check") => runner::ledger_check(),
-        // sc45: `wolf fmt --check` over every committed `.lu` (D34).
+        // #29: `wolf fmt --check` over every committed `.lu`.
         Some("fmt-lu") => fmt_lu::fmt_lu(),
-        // sc16: regenerate the crypto vector tests from `vendor/vectors/`
+        // `1d7f630`: regenerate the crypto vector tests from `vendor/vectors/`
         // (`--check` verifies the committed files instead of writing).
         Some("gen-vectors") => genvec::gen_vectors(args.iter().any(|a| a == "--check")),
         Some("doctor") => doctor::doctor(),
         Some("sync-pin") => sync_pin::sync_pin(),
-        // sc84: no integer division in the crypto modules' objects.
+        // #159: no integer division in the crypto modules' objects.
         Some("codegen") => codegen::codegen(),
         Some("ci") => ci(),
         other => {
@@ -94,7 +94,7 @@ fn main() {
 /// ceiling on every spawned step.
 ///
 /// The step list lives in [`workflow::CI_STEPS`] and is iterated, not
-/// re-spelled here (sc41): the same list is diffed against
+/// re-spelled here (#14): the same list is diffed against
 /// `.github/workflows/ci.yml` at the end of the run and by
 /// `selftest::every_ci_step_runs_in_the_ci_workflow`, so a step cannot
 /// drift out of CI's reach without saying so on the author's box. F-0113

@@ -1,6 +1,6 @@
 //! A strict subset-of-TOML parser for this repository's own data files
 //! (`tests/ledger.toml`, `vendor/tools.toml`). Deliberately tiny so the
-//! rig stays dependency-light (sc00): sections `[name]` or
+//! rig stays dependency-light (`e39f8cf`): sections `[name]` or
 //! `[name."quoted key"]`, entries `key = "string"`, `#` comments, LF.
 //! Anything outside that subset is an error, loudly — these are files we
 //! author, not files we receive.
