@@ -8,7 +8,10 @@ fn json_membership_does_not_snapshot_pairs() {
         .split("\n}")
         .next()
         .unwrap();
-    assert!(!body.contains(".pairs()"), "membership snapshots every entry");
+    assert!(
+        !body.contains(".pairs()"),
+        "membership snapshots every entry"
+    );
 }
 
 #[test]
@@ -17,7 +20,13 @@ fn generic_container_contracts_do_not_claim_parse_failure() {
         ("set", include_str!("../../std/set/set.lu")),
         ("deque", include_str!("../../std/deque/deque.lu")),
     ] {
-        assert!(!source.contains("E0201"), "{name} claims generic data fails to parse");
-        assert!(!source.contains("does not parse"), "{name} claims generic data fails to parse");
+        assert!(
+            !source.contains("E0201"),
+            "{name} claims generic data fails to parse"
+        );
+        assert!(
+            !source.contains("does not parse"),
+            "{name} claims generic data fails to parse"
+        );
     }
 }

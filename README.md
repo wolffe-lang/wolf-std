@@ -39,6 +39,14 @@ without notice.
 Every function names the capability it reaches and records which
 execution rungs run it.
 
+The inventory names modules, not an availability guarantee. At wolf 0.2.43
+and lupin 0.1.63, `List`, `Map`, generic structs and a generic Map-backed
+wrapper execute, as does the byte-backed `std.strbuf` builder. `std.set`
+and `std.deque` are contract-only modules at this revision: generic struct
+parsing is supported, but the container implementations are absent. See
+`tests/map/generic_wrapper.lu` for a small executable prerequisite, not a
+complete Set. Map iteration order is unspecified; sort for ordered output.
+
 The library is pre-alpha, with the compiler. At wolf 0.2.43, `std.net`
 adds bounded synchronous `resolve` and `resolve_until`, returning
 `List[str]` directly usable by `connect_addrs_within` and

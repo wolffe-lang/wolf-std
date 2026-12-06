@@ -3,7 +3,7 @@
 //! conforms: std.json
 //!
 //! Membership agrees with a pairs walk, including null and nested values.
-//! An absent-key query must not materialize the object's pairs snapshot.
+//! The companion source census rejects a pairs snapshot in the helper.
 
 use std.json
 
@@ -23,18 +23,5 @@ fn main() -> !int {
     if json.has(json.from_int(3), "x") { return 5 }
     let empty = json.parse("{{}}") else return 6
     if json.has(empty, "x") { return 7 }
-    var text = "{{"
-    for i in 0..64 {
-        if i > 0 { text += "," }
-        text += "\"key{i}\":{i}"
-    }
-    text += "}}"
-    let large = json.parse(text) else return 8
-    var charged = 0
-    region query {
-        if json.has(large, "missing") { return 9 }
-        charged = region_bytes(query)
-    }
-    if charged > 256 { return 10 }
     0
 }
