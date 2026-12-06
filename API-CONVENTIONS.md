@@ -56,7 +56,7 @@ defaults and handling, `?` for propagation. Domain tags in force:
 `gone` (dead weak upgrade, `[mem.shared.rc.3]`), and `eof`, reserved for
 the io tier. A new absence-flavored tag cites this list or amends
 it here. There are two recorded interims, each filed upstream and
-flipped with the pin bump that fixes it (`docs/findings.md`):
+flipped with the pin bump that fixes it (the findings register, in the history at `d651cf92`):
 - Spelling: std code writes the tag `None` today, because neither
   pinned implementation resolves a lowercase bare tag in raise position
   (F-0003).
@@ -610,7 +610,7 @@ carries a digit table.
 
 This section is the binding statement about what an error row carries.
 §2 remains the binding statement about when a row is used at all.
-`docs/error-taxonomy.md` is the audit behind it, holding every row
+The error audit, in the history at `d651cf92`, is behind it, holding every row
 shipped in `39b2b37` to `77bb253`, its sites, and its verdict. `std.errors` is this
 section's worked home, as `std.option` is §2's.
 

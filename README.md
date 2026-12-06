@@ -154,8 +154,12 @@ all 740 tests. A test that passes deeper than its ledger entry claims
 fails CI, the same as one that passes shallower, so the ledger has to
 be kept accurate in both directions.
 
-When a test finds a gap in the language, the gap is filed in
-`docs/findings.md` and upstream. The library does not work around it.
+When a test finds a gap in the language, the gap is filed as a wolf-lang
+issue. The library does not work around it.
+
+The work notes, witness records and registers once kept under `docs/`
+(the findings register and the error audit among them) are in the history
+at `d651cf92`; a comment that cites one reads it with `git show d651cf92:<path>`.
 
 ## Building
 
