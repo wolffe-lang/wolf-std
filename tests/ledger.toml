@@ -6080,3 +6080,13 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+[tests."json/membership_no_snapshot.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."map/generic_wrapper.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"

@@ -1,0 +1,38 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: std.json
+//!
+//! Membership agrees with a pairs walk, including null and nested values.
+//! An absent-key query must not materialize the object's pairs snapshot.
+
+use std.json
+
+fn main() -> !int {
+    let obj = json.parse("{\"null\":null,\"false\":false,\"nested\":[1,{\"x\":2}],\"again\":0,\"again\":3}") else return 1
+    for key in ["null", "false", "nested", "again", "absent", ""] {
+        var scanned = false
+        let entries = json.as_obj(obj) else return 2
+        for pair in entries.pairs() {
+            if pair.0 == key { scanned = true }
+        }
+        if json.has(obj, key) != scanned { return 3 }
+    }
+    if json.has(json.null(), "null") { return 4 }
+    if json.has(json.from_int(3), "x") { return 5 }
+    let empty = json.parse("{}") else return 6
+    if json.has(empty, "x") { return 7 }
+    var text = "{"
+    for i in 0..64 {
+        if i > 0 { text += "," }
+        text += "\"key{i}\":{i}"
+    }
+    text += "}"
+    let large = json.parse(text) else return 8
+    var charged = 0
+    region query {
+        if json.has(large, "missing") { return 9 }
+        charged = region_bytes(query)
+    }
+    if charged > 256 { return 10 }
+    0
+}

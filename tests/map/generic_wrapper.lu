@@ -1,0 +1,32 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: std.map
+//!
+//! Generic data and a Map-backed wrapper are executable prerequisites,
+//! not an implementation of the contract-only Set or Deque modules.
+
+use std.cmp
+use std.map
+
+struct Box[T] {
+    value: T,
+}
+
+struct Seen[K] {
+    entries: Map[K, bool],
+}
+
+fn fresh[K: cmp.Eq]() -> Seen[K] {
+    Seen { entries: Map[K, bool]() }
+}
+
+fn main() -> !int {
+    let b: Box[int] = Box { value: 3 }
+    if b.value != 3 { return 1 }
+    var seen = fresh[str]()
+    seen.entries["a"] = false
+    if map.has(seen.entries, "a") == false { return 2 }
+    if map.has(seen.entries, "absent") { return 3 }
+    if (seen.entries["absent"] else true) == false { return 4 }
+    0
+}
