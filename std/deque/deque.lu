@@ -3,15 +3,14 @@
 //! std.deque — `Deque[T]`, the double-ended queue. Stability tier: core
 //! (the API; the generic implementation is blocked).
 //!
-//! Same blocker as `std.set`, same honesty: a `Deque[T]` is std-defined
-//! generic data, `struct Deque[T] { … }` is E0201 in both implementations
-//! at the pins (s16), and no implementation provides a deque builtin.
-//! The difference is that a deque needs no element protocol at all — only
-//! storage — so the semantics ARE provable today at a concrete element
-//! type: **`std/x/deque_int/` is the running prototype** (nursery, D31
-//! clock), a `DequeInt` over one `List[int]` plus a head index, with all
-//! ten operations executing under both implementations. This module's
-//! generic version is that prototype with `int` replaced by `T`.
+//! This module is a contract, not a usable generic queue. Generic structs
+//! execute at wolf 0.2.43 and lupin 0.1.63; generic data parsing is not
+//! the blocker (`tests/map/generic_wrapper.lu`). No Deque type or
+//! operations are defined here. The missing work is a storage algorithm
+//! with explicit ownership, reclamation and amortized end-operation
+//! bounds. The concrete `std.x.deque_int` prototype runs, but rebuilds on
+//! `push_front` and retains its consumed prefix. Replacing `int` by `T`
+//! would not establish the amortized-constant contract below.
 //!
 //! Reviewed inventory (10), each with its contract, exactly as it will
 //! land:
@@ -41,4 +40,4 @@
 //!
 //! No tests ship against this module (nothing to run; an itemless import
 //! is E0305). The prototype's tests are `tests/x/deque_int/*`, and they
-//! are the evidence for the contract above.
+//! show concrete behavior, not a proof of the generic cost contract.
