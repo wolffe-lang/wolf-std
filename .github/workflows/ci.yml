@@ -507,7 +507,7 @@ jobs:
   # the whole point of this lane was to be read. Ordering is preserved
   # WITHIN the job; the two jobs are independent across it.
   #
-  # BUDGET vs MEASURED (docs/findings.md, "The #14 CI lane"). The budget
+  # BUDGET vs MEASURED (the findings register at `d651cf92`, "The #14 CI lane"). The budget
   # was written before the first run; the measurement is the second run,
   # green on all three hosts, and it was wrong by more than an order of
   # magnitude in the cheap direction:
@@ -589,7 +589,7 @@ jobs:
   #   compiler and interpreter invocations per host, and the native rung
   #   links a binary for each of its share of them.
   #
-  # See docs/findings.md, "The #17 relit lane", for this budget's
+  # See the findings register at `d651cf92`, "The #17 relit lane", for this budget's
   # reasoning and for what the first lit run actually cost.
   #
   # `timeout-minutes` went UP to 90 for the first landing, from the 20

@@ -222,7 +222,7 @@ pub fn gen_vectors(check_only: bool) -> Result<(), String> {
         // vectors: the whole set is differential under the interpreter,
         // and per-vector cost there grows with the number of vectors
         // already run in the same program (superlinear — the finding is
-        // in docs/findings.md), so one big file blows the ceiling that
+        // wolf-interp#41), so one big file blows the ceiling that
         // several small ones sit far under.
         let src = vec_dir.join(format!("cavp/{stem}ShortMsg.rsp"));
         let vectors = parse_rsp_msgs(&read(&src)?, &show(&src))?;

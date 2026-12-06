@@ -85,7 +85,7 @@
 //!
 //! **What the rename is worth, measured through THIS module's own
 //! producers rather than synthetically** (F-0104's after-table, re-run at
-//! the io sites — `docs/findings.md`): a 64 KiB buffer read by
+//! the io sites — the findings register at `d651cf92`): a 64 KiB buffer read by
 //! `std.fs.read_bytes` charges **65,584 native and 65,536 checked**,
 //! where the same read as `List[int]` charged 1,048,560 and 1,048,576.
 //! **16.0x -> 1.00x native, 16.0x -> 1.00x checked.** The native number

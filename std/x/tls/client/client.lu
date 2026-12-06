@@ -1828,7 +1828,7 @@ pub fn close(take c: Client) -> () ! {io} {
 /// success, and the failure path never needs one.
 ///
 /// The payload is the tag's own NAME, the word this module's header
-/// and `docs/error-taxonomy.md` already use — `"expired"`,
+/// and the error audit (in the history at `d651cf92`) already use — `"expired"`,
 /// `"name_mismatch"`, `"handshake_failure"`. §12 forbids a payload
 /// that carries a rendered SENTENCE (it would force the caller to
 /// accept this library's wording and make the position unrecoverable);

@@ -224,7 +224,7 @@ native = "run"
 # tightening, and four letters (#206, #198, #209, #205); lupin 0.1.20
 # -> the v0.1.22 TAG = 753d686, TWO releases (lupin 0.1.21's ledger, lupin 0.1.22's cap
 # twin), conformance pin b80d239 -> 2bfbe5e) MOVED ZERO ROWS.
-# The prediction (written first, docs/findings.md `1a5a7df` register) said
+# The prediction (written first; the findings register at `d651cf92`, `1a5a7df` section) said
 # zero and named a reason per surface, each grepped for its SHAPE: the
 # region ledger and cap are a real new capability with NO CARRIER here
 # (no region_bytes, no cap:, no spawn/proc/select anywhere in std/ or
@@ -261,7 +261,7 @@ native = "run"
 # #192's two region diagnostics) plus the Windows archive fix the tag
 # exists to prove; lupin 0.1.19 -> the v0.1.20 TAG = e3736c1, lupin 0.1.20 —
 # the arms agree, conformance pin 83f83bb -> b80d239) MOVED ZERO ROWS.
-# The prediction (written first, docs/findings.md `2d810dd` register) said
+# The prediction (written first; the findings register at `d651cf92`, `2d810dd` section) said
 # zero and named a reason per surface, and each reason was grepped for
 # its SHAPE before the run: the tree holds ONE executable `defer` and
 # it is function-body (scope exit and frame return are the same
@@ -293,7 +293,7 @@ native = "run"
 # match arms take the product domain; lupin 0.1.18 -> the v0.1.19 TAG
 # = 23dcf62, lupin 0.1.18 — the shape binds, conformance pin addcd7f ->
 # 83f83bb) MOVED THREE ROWS, all lupin, all DEEPER — and the
-# prediction (written first, docs/findings.md `3d24c59` register) named
+# prediction (written first; the findings register at `d651cf92`, `3d24c59` section) named
 # TWO of them and called the third's verdict word wrong in the
 # right direction. The two predicted: net/bytes_round_trip and
 # net/write_bytes_invalid_row flip `unsupported` -> `run` (F-0102
@@ -340,7 +340,7 @@ native = "run"
 # release machinery only, five commits, nothing semantic; lupin 0.1.17
 # -> the v0.1.18 TAG = 66dc06c, lupin 0.1.18 — the first arm yields) MOVED SIX
 # ROWS, all on the lupin lane, all paid by lupin 0.1.18's two heals — and the
-# prediction (written first, docs/findings.md `299df32` register) named
+# prediction (written first; the findings register at `d651cf92`, `299df32` section) named
 # FOUR of them: the four `divergent(...)` rows observed their HEALS
 # (the runner's designed red, read and flipped on it) exactly as
 # pre-verified — net/refused_row `handled: -1` + `error: refused`
@@ -424,7 +424,7 @@ native = "run"
 # by the letter: zero `#![` markers and zero `#!` lines in std/ or
 # tests/. Native wall clocks measured per-row on this rig for the first
 # time (the knife-edge duty): NOTHING within 20% of the 60s ceiling —
-# see the `ae4234f` note in docs/findings.md for the numbers.
+# see the `ae4234f` note in the findings register at `d651cf92` for the numbers.
 #
 # THE `22c9021` PIN BUMP (wolf trunk 87405ac -> 21b129e, the wolf-lang `d27b5c9` and wolf-lang `21b129e` span;
 # lupin UNCHANGED at 0.1.13 for the FOURTH change — lupin 0.1.14's F-0093 fix is
@@ -801,35 +801,35 @@ native = "run"
 
 [tests."list/map_tier.lu"]
 # #43: `map` over fn VALUES, the element type changing across the call.
-# Predicted run/run/run before the body existed (docs/findings.md, #43).
+# Predicted run/run/run before the body existed (the findings register at `d651cf92`, #43).
 lupin = "run"
 wolfc = "run"
 native = "run"
 
 [tests."list/filter_tier.lu"]
 # #43: `filter` over fn VALUES, order kept, operand untouched.
-# Predicted run/run/run before the body existed (docs/findings.md, #43).
+# Predicted run/run/run before the body existed (the findings register at `d651cf92`, #43).
 lupin = "run"
 wolfc = "run"
 native = "run"
 
 [tests."list/fold_tier.lu"]
 # #43: `fold` over fn VALUES, a left fold with an accumulator type of its own.
-# Predicted run/run/run before the body existed (docs/findings.md, #43).
+# Predicted run/run/run before the body existed (the findings register at `d651cf92`, #43).
 lupin = "run"
 wolfc = "run"
 native = "run"
 
 [tests."list/sum_tier.lu"]
 # #43: `sum` over `List[int]`, monomorphic because a generic bound costs a lane.
-# Predicted run/run/run before the body existed (docs/findings.md, #43).
+# Predicted run/run/run before the body existed (the findings register at `d651cf92`, #43).
 lupin = "run"
 wolfc = "run"
 native = "run"
 
 [tests."list/sum_overflow_trap.lu"]
 # #43: `sum` traps `overflow`, `search.sum`'s contract word for word.
-# Predicted run/run/run before the body existed (docs/findings.md, #43).
+# Predicted run/run/run before the body existed (the findings register at `d651cf92`, #43).
 lupin = "run"
 wolfc = "run"
 native = "run"
@@ -860,7 +860,7 @@ native = "run"
 
 [tests."list/sorted_by_tier.lu"]
 # #43 item 2: `sorted_by`, `[type.comb.set]`'s returning sort. Predicted
-# run/run/run before the body existed (docs/findings.md, #43 item 2).
+# run/run/run before the body existed (the findings register at `d651cf92`, #43 item 2).
 lupin = "run"
 wolfc = "run"
 native = "run"
@@ -2571,7 +2571,7 @@ native = "run"  # `299df32`: as wolfc
 # Counts, per family: CAVP short 65/129/129 (differential — chunked into
 # 2/4/4 part files because per-vector cost under the interpreter grows
 # with the number of vectors already run in one program, the superlinear
-# finding in docs/findings.md), CAVP long 64/128/128 and Monte 100/100/100
+# finding, wolf-interp#41), CAVP long 64/128/128 and Monte 100/100/100
 # checkpoints (native-lane, lupin `slow` — the honest-slow-skip), RFC
 # 4231 HMAC 21, RFC 5869 HKDF 3 (+ four SHA-1 cases omitted by name),
 # Wycheproof valid HKDF 83/80/80 full (native, lupin slow) with a

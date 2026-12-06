@@ -17,7 +17,7 @@
 //! both answered `unsupported`. The language's `m.remove(k)`
 //! (`[type.map]`, wolf-lang#344) is one scan and one shift with nothing
 //! allocated, and it runs on all three lanes. The measurement is in
-//! `docs/findings.md` F-0139.
+//! findings register's F-0139, in the history at `d651cf92`.
 
 use std.map
 

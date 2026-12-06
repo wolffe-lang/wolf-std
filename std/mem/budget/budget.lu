@@ -41,7 +41,7 @@
 //! the payload: 8x because a byte buffer is one machine int per byte,
 //! 2x because the doubling growth's history stays charged. This
 //! library's own measurement at the `1a5a7df` pin agrees to the byte and is
-//! recorded in `docs/findings.md`.
+//! recorded in the findings register, in the history at `d651cf92`.
 //!
 //! **THE 16x IS COLLECTED, AND THE CAVEAT SHRINKS TO A GROWTH HISTORY
 //! (`b0df3f3`).** The paragraph above is now history and is kept as history.
