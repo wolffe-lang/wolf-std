@@ -35,7 +35,7 @@ and pinned data only** (the acquisition honesty):
   Absence is legal and LOUD (`SKIP: no lupin at pin …`). A binary that
   contradicts `vendor/tools.toml` fails `cargo xtask doctor`.
 - **No invented surface, ever.** A gap in what the language can express
-  is a finding filed to wolf-lang (see `docs/findings.md`), not a
+  is a finding filed as a wolf-lang issue (the findings register up to `d651cf92` is in the history), not a
   workaround here. `e39f8cf`'s F-0001 (the std search path) is the founding
   example.
 

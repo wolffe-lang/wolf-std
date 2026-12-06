@@ -2099,7 +2099,7 @@ timeouts 75 -> 120 and 20 -> 60. The linker question #17 left untested
 is answered off the driver's own discovery order before the run —
 `find-msvc-tools` for `LIB`, then `lld-link`, the VS-bundled `lld-link`,
 rustup's `rust-lld`, MSVC `link.exe` — and the prediction, with the other
-three, is in `docs/findings.md` where the run can be read against it.
+three, is in the findings register, in the history at `d651cf92`, where the run can be read against it.
 
 ### The ubuntu runner is not dying of what wolf-std#19 said (F-0116)
 
@@ -2263,7 +2263,7 @@ author's box for the first time.
 
 The budget was written before the run and committed with it, constant
 term first. Both windows predictions fired and both are in
-`docs/findings.md` with their dispositions; the numbers, and the one the
+the findings register (in the history at `d651cf92`) with their dispositions; the numbers, and the one the
 budget got badly wrong (the differential is 5.5x the doc examples, so
 `rig` is the expensive job now and `gates` is the cheap one), are there
 too.
@@ -3278,8 +3278,8 @@ spawn, monitor, `select` and `is_alloc_contract()`, into one call whose
 failure is the ordinary row `exhausted`. That is the shape lobo's
 per-request 503 consumes. Fifteen probes ran before a line of the module
 was written and five of them changed it (this list carried four of the
-five until 2026-09-08, wolf-std#11 item 26; `docs/findings.md`'s `1a5a7df`
-register numbers all five). The first is the parenthesis
+five until 2026-09-08, wolf-std#11 item 26; the findings register's `1a5a7df`
+section, in the history at `d651cf92`, numbers all five). The first is the parenthesis
 above — a `read` parameter retains an affine value, so `charged(r)` can be
 a std function at all (p1/p14). The other four: a region may be taken and
 never returned (native refuses `-> region`); the work's value cannot come back
