@@ -329,7 +329,7 @@ The full 10k program stays mandatory on checked and native; lupin runs a
 1k companion and records 10k as slow at its 60-second ceiling. Its old-walk
 char comparison is explicitly unsupported, with the exact refusal gated.
 
-## 2026-11-03 — a strict Ed25519 verify (#121)
+## sc77 — 2026-11-03 — a strict Ed25519 verify
 
 `std.x.crypto.curve25519.verify_strict(pubkey, message, sig)` is new
 (wolf-std#120). It checks everything `verify` checks and also answers false
