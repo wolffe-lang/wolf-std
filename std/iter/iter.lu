@@ -2,9 +2,9 @@
 //!
 //! std.iter — the iterator protocol, prototyped. Stability tier: x
 //! (this module is the working evidence for the F1 spec-amendment
-//! filing; it graduates or dies with the filing, D31 clock).
+//! filing; it graduates or dies with the filing, the nursery clock).
 //!
-//! Today `for` over `List`/`Pool`/ranges is a sema builtin (s21) with
+//! Today `for` over `List`/`Pool`/ranges is a sema builtin with
 //! no user-implementable iteration. The filed trait shape is
 //! `Iter[T]` with `next(mut self) -> T ! {done}` and a `for` desugar;
 //! these two monomorphic prototypes prove that shape's semantics
@@ -14,11 +14,11 @@
 //!
 //! INTERIM SPELLINGS, each part of the filing's evidence:
 //! - The end tag is `done`, which is the convention's own lowercase mark
-//!   and no longer an interim (F-0003 died at the sc05 pins; the rename
-//!   landed at sc06, and this line kept describing the interim in a
-//!   sentence that contradicted itself until sc12).
+//!   and no longer an interim (F-0003 died at the `77bb253` pins; the rename
+//!   landed at `da3fe1b`, and this line kept describing the interim in a
+//!   sentence that contradicted itself until `7175949`).
 //! - `next` is a free function with an explicit `mut` first parameter,
-//!   not a method: at the sc01 pins lupin executes no user methods
+//!   not a method: at the `39b2b37` pins lupin executes no user methods
 //!   (finding F-0002), and free functions collide across element
 //!   sources — hence `range_next`/`list_next`. The collision IS
 //!   evidence for the trait: one `next`, dispatched, is the fix (F1).

@@ -2,13 +2,13 @@
 //!
 //! std.x.crypto.passwd — password hashing in crypt(5)'s `$7$` form:
 //! scrypt (RFC 7914) behind the string a shadow(5) line stores. The
-//! module name is `passwd` (sprint sc80 chose it: the layer a `passwd`,
-//! `login`, `su` or `sudo` calls). Stability tier: x — the D53 crypto
+//! module name is `passwd` (change #138 chose it: the layer a `passwd`,
+//! `login`, `su` or `sudo` calls). Stability tier: x — the crypto
 //! ladder's memory-hard rung, the hash under PAX's passwords.
 //!
-//! **The nursery banner (D31).** `std.x.crypto.passwd` is not
+//! **The nursery banner.** `std.x.crypto.passwd` is not
 //! `std.crypto`: its path, names and behaviour may change or vanish in
-//! one sprint; no other std module may depend on it; its reason and
+//! one change; no other std module may depend on it; its reason and
 //! graduation trigger live in `std/x/README.md`. scrypt is
 //! `std.x.crypto.scrypt`'s through the module boundary, a
 //! resident-on-resident edge the graduation move must resolve.
@@ -26,7 +26,7 @@
 //! **The string.** crypt(5) gives `$7$`'s shape as
 //! `\$7\$[./A-Za-z0-9]{11,97}\$[./A-Za-z0-9]{43}` and nothing of its
 //! inner encoding. That encoding was learned from Ubuntu 24.04's crypt
-//! (libxcrypt 4.4.36) run as a black box, and is held to it by sc80's
+//! (libxcrypt 4.4.36) run as a black box, and is held to it by #138's
 //! interop rows. After `$7$` come: one character, log2 N; five, r; five,
 //! p; then the salt characters; then `$` and 43 characters of the
 //! 32-octet derived key. The alphabet is crypt's
@@ -64,7 +64,7 @@
 //! `List[byte]` they are given. A password containing a zero octet
 //! therefore hashes differently here than under crypt(3).
 //!
-//! **What is and is not constant-time** (D53's retrofit clause; c28
+//! **What is and is not constant-time** (the crypto ladder's retrofit clause; c28
 //! does not exist yet, so these are recorded, not verified):
 //! - `verify`'s comparison of the derived key with the stored one is
 //!   constant-time over the 32 octets: it ORs every octet's XOR into one

@@ -1,11 +1,11 @@
 //! member: true
 //!
 //! std.x.testing_text — the string assertion, parked outside the facade
-//! because of what it costs there. Stability tier: x (nursery, D31 clock:
+//! because of what it costs there. Stability tier: x (nursery, the nursery clock:
 //! it graduates INTO `std.testing` verbatim, or is deleted, at the stdc02
 //! closeout).
 //!
-//! The measurement, made in this sprint and worth keeping: a builtin
+//! The measurement, made in this change and worth keeping: a builtin
 //! `str` method anywhere in an imported module makes every importer
 //! `unsupported` at RESOLVE under wolfc (F-0018's resolve-level half,
 //! mapped in F-0026). `assert_starts_with` needs exactly one such call,
@@ -16,7 +16,7 @@
 //!
 //! Its siblings do not exist yet, and the reason is now the SAME as this
 //! module's own: `assert_ends_with` and a substring assertion need
-//! `ends_with`/`find`, which exist and execute as of s37 (sc09 spends
+//! `ends_with`/`find`, which exist and execute as of wolf-lang `01ab40c` (`d132ce6` spends
 //! them in `std.str`) — so what keeps all three out of the facade is
 //! purely the resolve-level half above, not the primitive. This module
 //! gains them and then dissolves into `std.testing` when a builtin `str`
@@ -31,7 +31,7 @@ use std.testing
 /// Asserts `s` begins with `p`; a miss prints one line and traps
 /// `assert` (`[conf.trap.map]`). Never returns normally on a miss.
 ///
-/// `starts_with` is the one boundary-safe string probe (sc03): it is
+/// `starts_with` is the one boundary-safe string probe (`7e8dc2a`): it is
 /// total over arbitrary UTF-8 and cannot trap `bounds`, which is why this
 /// is the only string assertion std can offer honestly today.
 ///

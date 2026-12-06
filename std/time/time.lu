@@ -6,7 +6,7 @@
 //!
 //! **Capability: `Clock` (I13).** Every function that reads a clock or
 //! sleeps is tagged `Clock` in the toolchain's sandbox table and is
-//! categorically refused at comptime (D33), for the reason X12 gives:
+//! categorically refused at comptime, for the reason X12 gives:
 //! *determinism — two identical builds must not observe different times*.
 //! The refusal is `E0701` and `tests/time/comptime_refuses.lu` holds it,
 //! one level down at the builtin, because a `comptime fn` cannot call
@@ -43,7 +43,7 @@
 //! is the caller's information, not this module's to discard.
 //!
 //! **Neither struct has a private field, because this pin has none**
-//! (sc07's `fs.File` lesson): a caller can write `time.Instant { ms: 0 }`
+//! (`1750278`'s `fs.File` lesson): a caller can write `time.Instant { ms: 0 }`
 //! and read `t.ms` directly. Nothing here traps on a forged value — a
 //! nonsense `Instant` produces a nonsense `Duration`, which is arithmetic
 //! and not a fault. Read the millisecond count through `as_millis`
@@ -112,7 +112,7 @@
 //!     for that clock and a library cannot invent precision it was not
 //!     given; a `_ns` face over a `_ms` source would report a
 //!     thousand-fold lie. (`monotonic_ns()`, reviewed here beside it,
-//!     landed verbatim at sc69 over wolf 0.2.34's `os_clock_ns`.)
+//!     landed verbatim at #86 over wolf 0.2.34's `os_clock_ns`.)
 //! ```
 
 /// A reading of the MONOTONIC clock, in milliseconds from an arbitrary
@@ -142,7 +142,7 @@ pub struct Duration {
 /// one process; the value has no meaning outside comparison and
 /// subtraction (see the module header's two-clocks note).
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_now_ms`.
 ///
 /// ```wolf-doc-example
@@ -154,7 +154,7 @@ pub fn now() -> Instant {
     Instant { ms: time_now_ms() }
 }
 
-/// **s248 (`[os.clock.ns]`): the monotonic clock in NANOSECONDS**, from
+/// **wolf-lang#804 (`[os.clock.ns]`): the monotonic clock in NANOSECONDS**, from
 /// the anchor `now` reads (`time_now_ms`'s): `monotonic_ns() / 1000000`
 /// read after a `now()` is never smaller than its `ms`. A value is a
 /// duration to compare and subtract, never a timestamp; it never goes
@@ -165,7 +165,7 @@ pub fn now() -> Instant {
 /// mach clock, `QueryPerformanceCounter`).
 ///
 /// Total: no rows, no traps. Capability `Clock`; refused at comptime
-/// (D33), charged nothing in a manifest. lupin serves it from 0.1.56
+///, charged nothing in a manifest. lupin serves it from 0.1.56
 /// (0.1.55 did not resolve the call, wolf-interp#268). Delegates to
 /// `os_clock_ns`.
 ///
@@ -186,7 +186,7 @@ pub fn monotonic_ns() -> int {
 /// is the wrong thing to measure an elapsed interval with. Use `now` and
 /// `elapsed` for durations and this for timestamps.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_unix_ms`.
 ///
 /// ```wolf-doc-example
@@ -204,15 +204,15 @@ pub fn unix_ms() -> int {
 /// rather than trusting the argument.
 ///
 /// Total: no rows, no traps. **This blocks the whole thread**, and as of the
-/// sc11 pin that sentence has teeth on every lane: s73 lowers tasks, channels
+/// `f1f7c5a` pin that sentence has teeth on every lane: wolf-lang `8f49989` lowers tasks, channels
 /// and procs natively, so a wolf program can now have several tasks on all
 /// three rungs — and `time_sleep_ms` still parks the OS thread rather than the
 /// task, so sleeping inside one task stops the others that share its thread.
-/// There is no task-aware sleep at this tier. The s35 reactor has the parking
+/// There is no task-aware sleep at this tier. The wolf-lang `bcbae98` reactor has the parking
 /// story and reaches std when its builtin tier does; until then, a program
 /// that must not stall its peers waits on a channel instead of sleeping.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_sleep_ms`.
 ///
 /// ```wolf-doc-example
@@ -236,7 +236,7 @@ pub fn sleep(d: Duration) {
 ///
 /// Total: no rows, no traps.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_now_ms`.
 ///
 /// ```wolf-doc-example
@@ -263,7 +263,7 @@ pub fn elapsed(since: Instant) -> Duration {
 /// local to the process that read it: compare it only with readings of
 /// the same run, and never send it anywhere as a deadline.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_now_ms`.
 ///
 /// ```wolf-doc-example
@@ -292,7 +292,7 @@ pub fn deadline_after(within: Duration) -> Instant ! {invalid} {
 /// never negative, so the difference always fits. Unlike `between`, the
 /// answer is clamped, because a wait cannot be negative.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_now_ms`.
 ///
 /// ```wolf-doc-example
@@ -315,7 +315,7 @@ pub fn remaining(until: Instant) -> Duration {
 /// Total: no rows, no traps. A forged end in the past is simply expired
 /// and one at the largest `int` is never reached.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_now_ms`.
 ///
 /// ```wolf-doc-example
@@ -334,7 +334,7 @@ pub fn is_expired(until: Instant) -> bool {
 /// as a date, which the types cannot stop because both are `int` at the
 /// boundary and this doc is where that is said.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_unix_ms`.
 ///
 /// ```wolf-doc-example
@@ -594,7 +594,7 @@ pub fn to_iso8601(unix_millis: int) -> str {
 
 /// `unix_ms()` rendered — see `to_iso8601`, which does the work.
 ///
-/// Capability `Clock`; refused at comptime (D33). Delegates to
+/// Capability `Clock`; refused at comptime. Delegates to
 /// `time_unix_ms`. Kept beside `now_iso8601` because the two read
 /// different clocks in every other language and the same one here: this
 /// is the honest name, and `now_iso8601` is the one a caller reaches for.

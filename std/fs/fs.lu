@@ -4,13 +4,13 @@
 //! file-descriptor tier for the streaming cases, directories, metadata,
 //! and pure path arithmetic. Stability tier: core.
 //!
-//! **Errors are rows, never traps** (D30, and API-CONVENTIONS §2's
+//! **Errors are rows, never traps** (and API-CONVENTIONS §2's
 //! trap rule): a missing file, a refused permission, a host failure and
 //! a text that is not UTF-8 are all ORDINARY outcomes a caller handles
 //! with `else` or propagates with `?`. Nothing in this module traps, and
 //! nothing returns a sentinel. The vocabulary is the builtin tier's,
-//! adopted verbatim so that std adds no translation layer — s38's five,
-//! and s90's three:
+//! adopted verbatim so that std adds no translation layer — wolf-lang `5be3dd2`'s five,
+//! and wolf-lang `17ba766`'s three:
 //!
 //! - `not_found` — the path does not exist (or, on a write, its parent
 //!   directory does not)
@@ -26,7 +26,7 @@
 //!   create it (`create_dir`, the exclusive creates `create_new`,
 //!   `create_new_with_mode` and `create_private`, `create_dir_mode`,
 //!   `symlink` and `link`)
-//! - `invalid` — DECLARED AND UNREACHABLE FROM TYPED CODE since sc35.
+//! - `invalid` — DECLARED AND UNREACHABLE FROM TYPED CODE since `b0df3f3`.
 //!   It named a `List[int]` element that is not a byte (outside 0..255)
 //!   offered to a byte write — the WRITE's spelling of the refusal
 //!   `str_from_utf8` makes on the way in (writing is not decoding, so
@@ -38,32 +38,32 @@
 //! - `cross_device` — declared by `fs_rename` and never raised by this
 //!   module: `move_file` HANDLES it, which is what the fallback below is
 //!   for
-//! - `busy` — not now, and not the host's fault (sc72, wolf 0.2.35): a
+//! - `busy` — not now, and not the host's fault (#96, wolf 0.2.35): a
 //!   lock another open holds (`lock`), a non-blocking handle that takes
 //!   no byte now (`write_some`), the host's `EAGAIN` either way
 //!
 //! **Capability: `fs` (I13).** Every function here reaches the host
 //! filesystem, is tagged `fs` in the toolchain's sandbox table, and is
-//! categorically refused at comptime (D33) — a `comptime fn` cannot read
-//! a file, and the refusal names the reason. s90 widened the surface and
+//! categorically refused at comptime — a `comptime fn` cannot read
+//! a file, and the refusal names the reason. wolf-lang `17ba766` widened the surface and
 //! did NOT widen the sandbox: the fifteen new builtins carry the same tag
 //! and the same categorical refusal. The pure path helpers at the bottom
 //! of this module are the exception in both directions: they touch
 //! nothing and are comptime-safe.
 //!
 //! **The three-way split** (§8/§9's rule, applied to files). The
-//! IMPLEMENTATION owns the builtins this module delegates to — s38's
+//! IMPLEMENTATION owns the builtins this module delegates to — wolf-lang `5be3dd2`'s
 //! nine (`fs_read_text`, `fs_write_text`, `fs_open`, `fs_create`,
 //! `fs_read`, `fs_write`, `fs_close`, `fs_remove`, `fs_exists`) and
-//! s90's fifteen (`fs_open_mode`, `fs_read_bytes`, `fs_write_bytes`,
+//! wolf-lang `17ba766`'s fifteen (`fs_open_mode`, `fs_read_bytes`, `fs_write_bytes`,
 //! `fs_read_chunk`, `fs_write_chunk`, `fs_read_dir`, `fs_create_dir`,
 //! `fs_create_dir_all`, `fs_remove_dir`, `fs_remove_dir_all`,
 //! `fs_rename`, `fs_is_file`, `fs_is_dir`, `fs_size`,
-//! `fs_modified_ms`), s142's `fs_fstat`, s199's three
+//! `fs_modified_ms`), wolf-lang#269's `fs_fstat`, #48's three
 //! (`fs_seek`, `fs_tell`, `fs_read_at` — wolf-lang#426, with the
-//! standard streams as handles 0, 1 and 2, #424), s248's three
+//! standard streams as handles 0, 1 and 2, #424), wolf-lang#804's three
 //! (`fs_sync`, `fs_sync_dir`, `fs_realpath`, wolf 0.2.34), and wolf
-//! 0.2.35's eight: s253's `fs_adopt` and s254's seven (`fs_access`,
+//! 0.2.35's eight: wolf-lang#847's `fs_adopt` and wolf-lang#848's seven (`fs_access`,
 //! `fs_fstat_record`, `fs_lock`, `fs_unlock`, `fs_mkfifo`,
 //! `fs_set_nonblock`, `fs_write_some`), with open-mode bit 16
 //! (`NOFOLLOW`, this module's first constants beside `LOCK_SHARED` and
@@ -87,12 +87,12 @@
 //! `str` the host interprets. Write forward slashes in wolf literals on
 //! every platform — windows accepts them at the API, and a backslash in a
 //! wolf literal is an ESCAPE (`"C:\Users"` does not lex, seven times over
-//! in the s38 test sweep). The path helpers here therefore split on `/`
+//! in the wolf-lang `5be3dd2` test sweep). The path helpers here therefore split on `/`
 //! only, and say so.
 //!
 //! **THE WORKAROUNDS ARE GONE, AND WHAT REPLACED THEM IS WORTH NAMING**
-//! (s90, wolf-lang#51/#52, F-0044 and F-0045 both CLOSED). For seven
-//! sprints three of this module's functions were shaped by builtins that
+//! (wolf-lang `17ba766`, wolf-lang#51/#52, F-0044 and F-0045 both CLOSED). For seven
+//! changes three of this module's functions were shaped by builtins that
 //! did not exist, and their docs said so:
 //!
 //! - `append_text` read the whole file, concatenated in memory and wrote
@@ -124,7 +124,7 @@
 //!   guarantee, and there is no second name for the same call. The one
 //!   atomically-promisable primitive the language DOES offer everywhere
 //!   is `fs_open_mode`'s create-new mode, which nothing in std needed
-//!   until wolf 0.2.34 gave a save its syncs: sc69 wraps it as
+//!   until wolf 0.2.34 gave a save its syncs: #86 wraps it as
 //!   `create_new` (and `create_new_with_mode`), the first of the atomic
 //!   save's five calls — `create_new`, write, `sync`, `move_file` (a
 //!   rename in one directory, atomic on every unix), `sync_dir` — which
@@ -152,14 +152,14 @@
 //! though the fallback's body — `copy_file` then `remove` — is two
 //! tested functions.
 //!
-//! **Lanes (re-measured at the sc12 pin, one call at a time).** BOTH
+//! **Lanes (re-measured at the `7175949` pin, one call at a time).** BOTH
 //! compiler rungs are executing lanes: the checked tier performs real
 //! host operations and the native rung lowers all twenty-four fs
-//! builtins over the eu ABI (s90, `RT_SYMBOLS` 83 -> 94), so every new
+//! builtins over the eu ABI (wolf-lang `17ba766`, `RT_SYMBOLS` 83 -> 94), so every new
 //! function here lands with two lanes from its first commit rather than
 //! gaining the second one later. The comptime sandbox is the one place
-//! these operations are refused (D33). lupin has no fs builtins by
-//! design, and the refusal for the s90 names is the generic
+//! these operations are refused. lupin has no fs builtins by
+//! design, and the refusal for the wolf-lang `17ba766` names is the generic
 //! unknown-name one (``unsupported: `fs_read_dir` does not resolve``,
 //! measured) rather than a reasoned decline — but lupin resolves module
 //! bodies LAZILY, so the pure path helpers RUN there:
@@ -210,7 +210,7 @@ pub struct File {
 /// `read_bytes` is the same read without the decode, and it is what a
 /// program reaches for when the file is not text.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_text`, whose whole-file read is not incremental: a file
 /// larger than the process wants to hold is the fd tier's business.
 ///
@@ -238,7 +238,7 @@ pub fn read_text(path: str) -> str ! {not_found, denied, io, utf8} {
 /// rather than atomicity (see its doc, and the module header on why the
 /// atomic name does not exist).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_write_text`.
 ///
 /// ```wolf-doc-example
@@ -259,7 +259,7 @@ pub fn write_text(path: str, text: str) -> () ! IoErrors {
 /// when the host refuses, `io` for any other host failure. Never traps.
 ///
 /// **It is an append now, and the three things that used to be true
-/// about it are not.** Until s90 there was no append-mode open, so this
+/// about it are not.** Until wolf-lang `17ba766` there was no append-mode open, so this
 /// function read the whole file, concatenated in memory and wrote it
 /// back — behind an `fs_exists` check that was a check-then-use race its
 /// own doc had to warn about. It opens the file in append mode, writes
@@ -284,7 +284,7 @@ pub fn write_text(path: str, text: str) -> () ! IoErrors {
 /// `defer` — which is the idiom §12 records for exactly this and the
 /// reason a failed write here does not leak a descriptor.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_mode` (mode 2), `fs_write` and `fs_close`.
 ///
 /// ```wolf-doc-example
@@ -310,7 +310,7 @@ pub fn append_text(path: str, text: str) -> () ! IoErrors {
 /// vocabulary for what comes back; `std.bytes.to_str` is the way to text
 /// when the caller wants to find out whether it IS text.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_bytes`.
 ///
 /// ```wolf-doc-example
@@ -334,7 +334,7 @@ pub fn read_bytes(path: str) -> List[byte] ! IoErrors {
 ///
 /// Rows: `not_found` when the path's parent directory does not exist,
 /// `denied` when the host refuses, `io` for any other host failure, and
-/// **`invalid` — declared and UNREACHABLE from typed code (sc35).** It
+/// **`invalid` — declared and UNREACHABLE from typed code (`b0df3f3`).** It
 /// named an element of `b` that is not a byte (outside 0..255), which
 /// the interim `List[int]` currency (§11) made spellable; `b` is a
 /// `List[byte]` now and cannot hold one. Never traps.
@@ -348,7 +348,7 @@ pub fn read_bytes(path: str) -> List[byte] ! IoErrors {
 /// static E0401 rejection now.
 ///
 /// The row was a deliberate departure from §11's encoder rule, which
-/// has `hex.encode` TRAP on an element out of range — and at sc35 both
+/// has `hex.encode` TRAP on an element out of range — and at `b0df3f3` both
 /// halves of that disagreement are moot, because neither door can be
 /// reached. The reasoning is kept because it is still the rule for the
 /// next row: a library that traps where the toolchain raises has taken
@@ -356,7 +356,7 @@ pub fn read_bytes(path: str) -> List[byte] ! IoErrors {
 ///
 /// Not atomic, exactly as `write_text` is not.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_write_bytes`.
 ///
 /// ```wolf-doc-example
@@ -385,7 +385,7 @@ pub fn write_bytes(path: str, b: List[byte]) -> () ! {not_found, denied, invalid
 /// `is_dir` are the two that say WHICH, and they are total for the same
 /// reason this one is.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_exists`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_exists`.
 ///
 /// ```wolf-doc-example
 /// fs.exists("doc-exists.tmp") == false
@@ -410,7 +410,7 @@ pub fn exists(path: str) -> bool {
 /// between this call and the next one, and only the row from the
 /// operation itself is authoritative.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_is_file`.
 ///
 /// ```wolf-doc-example
@@ -429,7 +429,7 @@ pub fn is_file(path: str) -> bool {
 /// Total: no rows, no traps — `is_file`'s twin, with the same
 /// probe-not-lock caveat.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_is_dir`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_is_dir`.
 ///
 /// ```wolf-doc-example
 /// fs.create_dir("doc-is-dir.tmp")?
@@ -457,7 +457,7 @@ pub fn is_dir(path: str) -> bool {
 /// the read that follows it, which is why nothing in this module sizes a
 /// file in order to read it.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_size`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_size`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-size.tmp", "héllo")?
@@ -493,7 +493,7 @@ pub fn size(path: str) -> int ! IoErrors {
 /// Resolution is the host's: a filesystem that stores seconds answers
 /// multiples of 1000, and nothing here rounds or pretends otherwise.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_modified_ms`.
 ///
 /// ```wolf-doc-example
@@ -519,7 +519,7 @@ pub fn modified_ms(path: str) -> int ! IoErrors {
 /// refusal differently and no caller acts differently on them. Never
 /// traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_remove`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_remove`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-remove.tmp", "x")?
@@ -536,7 +536,7 @@ pub fn remove(path: str) -> () ! IoErrors {
 /// directory does not, `denied` when the host refuses either half, `io`
 /// for any other host failure. Never traps.
 ///
-/// **It is a byte copy now, and the row it lost says so.** Until s90 it
+/// **It is a byte copy now, and the row it lost says so.** Until wolf-lang `17ba766` it
 /// was `read_text` + `write_text`, which meant a file holding a lone
 /// `0x80` came back refused with `utf8` — a copy that works on text and
 /// corrupts (or declines) everything else. It is `fs_read_bytes` +
@@ -556,7 +556,7 @@ pub fn remove(path: str) -> () ! IoErrors {
 /// `write_chunk` in a loop. Copying a file onto itself truncates it and
 /// is not a supported operation.
 ///
-/// Capability `fs`; refused at comptime (D33).
+/// Capability `fs`; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-copy-src.tmp", "wolves\n")?
@@ -612,7 +612,7 @@ pub fn copy_file(from: str, to: str) -> () ! IoErrors {
 /// header says so. Its body is `copy_file` followed by `remove`, both of
 /// which are tested.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_rename`,
+/// Capability `fs`; refused at comptime. Delegates to `fs_rename`,
 /// and to `copy_file` + `fs_remove` on the fallback.
 ///
 /// ```wolf-doc-example
@@ -665,7 +665,7 @@ pub fn move_file(from: str, to: str) -> () ! IoErrors {
 /// time the caller opens it, which is the same check-then-use caveat
 /// `exists` carries.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_dir`.
 ///
 /// ```wolf-doc-example
@@ -697,7 +697,7 @@ pub fn read_dir(path: str) -> List[str] ! {not_found, denied, utf8, io} {
 /// creation is the point — a lock directory, a run whose output must not
 /// land on top of an earlier one.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_create_dir`.
 ///
 /// ```wolf-doc-example
@@ -724,7 +724,7 @@ pub fn create_dir(path: str) -> () ! {exists, not_found, denied, io} {
 /// no `not_found` either — a missing parent is the thing this function
 /// makes.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_create_dir_all`.
 ///
 /// ```wolf-doc-example
@@ -750,7 +750,7 @@ pub fn create_dir_all(path: str) -> () ! {denied, io} {
 /// `remove_dir_all` is the recursive form, and it is the one that
 /// deletes data a caller did not name.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_remove_dir`.
 ///
 /// ```wolf-doc-example
@@ -777,7 +777,7 @@ pub fn remove_dir(path: str) -> () ! IoErrors {
 /// It is not atomic: a failure part-way leaves part of the tree, exactly
 /// as the host's walk does.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_remove_dir_all`.
 ///
 /// ```wolf-doc-example
@@ -804,7 +804,7 @@ pub fn remove_dir_all(path: str) -> () ! IoErrors {
 /// neither is available inside a doc example, so the example below
 /// closes explicitly.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_open`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_open`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-open.tmp", "abcdef")?
@@ -835,7 +835,7 @@ pub fn open(path: str) -> File ! IoErrors {
 ///
 /// The handle must be closed with `close`, which consumes it.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_mode` (mode 2).
 ///
 /// ```wolf-doc-example
@@ -862,7 +862,7 @@ pub fn open_append(path: str) -> File ! IoErrors {
 /// point: `create` is how a program writes a file it means to own. The
 /// handle must be closed with `close`, which consumes it.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_create`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_create`.
 ///
 /// ```wolf-doc-example
 /// var f = fs.create("doc-create.tmp")?
@@ -890,9 +890,9 @@ pub fn create(path: str) -> File ! {denied, io} {
 /// link, a dangling one included); `not_found` when the parent directory
 /// is missing; `denied` when the host refuses; `io` otherwise. Never
 /// traps. Served on every machine, lupin included, and on windows
-/// (ruling #97 R3: no third spelling in the toolchain; this is std's).
+/// (no third spelling in the toolchain; this is std's).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_mode` (mode 4).
 ///
 /// ```wolf-doc-example
@@ -935,7 +935,7 @@ pub fn create_new(path: str) -> File ! {exists, not_found, denied, io} {
 /// (windows, by name: `create_new` is the call there); `io` otherwise.
 /// Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_perm`.
 ///
 /// ```wolf-doc-example
@@ -980,7 +980,7 @@ pub fn create_new_with_mode(path: str, mode: int) -> File ! {
 /// value names even though its `fd` field does not change. `max` at or
 /// below zero reads nothing and answers the empty string.
 ///
-/// Never traps. Capability `fs`; refused at comptime (D33). Delegates
+/// Never traps. Capability `fs`; refused at comptime. Delegates
 /// to `fs_read`.
 ///
 /// ```wolf-doc-example
@@ -1011,7 +1011,7 @@ pub fn read(mut f: File, max: int) -> str ! {eof, io, utf8} {
 /// `mut f` for the same reason `read` takes it: the position advances,
 /// and the bytes a second call sees depend on the first.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_chunk`.
 ///
 /// ```wolf-doc-example
@@ -1044,7 +1044,7 @@ pub fn read_chunk(mut f: File, max: int) -> List[byte] ! {eof, io} {
 /// the moment of each write, so "current position" means what the mode
 /// says rather than what an earlier write left behind.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_write`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_write`.
 ///
 /// ```wolf-doc-example
 /// var f = fs.create("doc-write.tmp")?
@@ -1071,7 +1071,7 @@ pub fn write(mut f: File, text: str) -> () ! {io} {
 ///
 /// Unbuffered, exactly as `write` is, and `mut f` for the same reason.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_write_chunk`.
 ///
 /// ```wolf-doc-example
@@ -1114,7 +1114,7 @@ pub fn write_chunk(mut f: File, b: List[byte]) -> () ! {invalid, io} {
 /// Never traps.
 ///
 /// `mut src` and `mut dst`: both positions advance. Capability `fs`;
-/// refused at comptime (D33). Delegates to `fs_copy_chunk`, which every
+/// refused at comptime. Delegates to `fs_copy_chunk`, which every
 /// lane serves; the checked machine and lupin move the bytes through a
 /// buffer of their own, with the same bytes and offsets.
 ///
@@ -1153,7 +1153,7 @@ pub fn copy_chunk(mut src: File, mut dst: File, max: int) -> int ! {eof, io} {
 /// caller's file. Do not depend on that beyond this pin: the mode system
 /// is the guarantee, the table's behaviour is an implementation detail.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_close`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_close`.
 ///
 /// ```wolf-doc-example
 /// var f = fs.create("doc-close.tmp")?
@@ -1231,8 +1231,8 @@ pub struct Stat {
 /// §14's stream rule has the call site spell it. The handle's read
 /// position is not disturbed.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_fstat`
-/// (s142) — both compiler lanes. The clause says every tier-1 host on
+/// Capability `fs`; refused at comptime. Delegates to `fs_fstat`
+/// (wolf-lang#269) — both compiler lanes. The clause says every tier-1 host on
 /// every tier serves it, "the checked machine reads the same handle
 /// metadata the runtime does", and lupin still answers `unsupported`:
 /// the REFERENCE machine has no filesystem at all by design, so the
@@ -1334,7 +1334,7 @@ fn info_of(w: List[int]) -> Info {
 ///
 /// `[os.fs.stat]`: one host call (`stat`). Rows: `not_found`, `denied`,
 /// `io` — `size`'s. Never traps. Capability `fs`; refused at comptime
-/// (D33). Delegates to `fs_stat`.
+///. Delegates to `fs_stat`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-stat.tmp", "wolves")?
@@ -1353,7 +1353,7 @@ pub fn stat(path: str) -> Info ! IoErrors {
 ///
 /// `[os.fs.stat]`: one host call (`lstat`). Rows as `stat`'s; a dangling
 /// link answers a record here and `not_found` there. Capability `fs`;
-/// refused at comptime (D33). Delegates to `fs_lstat`.
+/// refused at comptime. Delegates to `fs_lstat`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-lstat.tmp", "x")?
@@ -1507,7 +1507,7 @@ pub fn has_answer(v: FileSystem, word: int) -> bool {
 /// refuses, `io` otherwise (a path holding a NUL included), the host's
 /// number in `os_error()`: `stat`'s rows. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_statfs`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_statfs`.
 /// lupin 0.1.62 answers a missing path's row and refuses a record by name,
 /// since it has no `statfs` of its own (wolf-interp#315).
 ///
@@ -1527,7 +1527,7 @@ pub fn statfs(path: str) -> FileSystem ! IoErrors {
 ///
 /// `[os.fs.readlink]`. Rows: `invalid` when `path` exists and is not a
 /// link, `not_found`, `denied`, `io`. Capability `fs`; refused at
-/// comptime (D33). Delegates to `fs_read_link`.
+/// comptime. Delegates to `fs_read_link`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-read-link.tmp", "x")?
@@ -1543,7 +1543,7 @@ pub fn read_link(path: str) -> List[byte] ! {not_found, denied, invalid, io} {
     fs_read_link(path)?
 }
 
-/// **s248 (`[os.fs.realpath]`): the canonical name of `path`** — absolute,
+/// **wolf-lang#804 (`[os.fs.realpath]`): the canonical name of `path`** — absolute,
 /// every symbolic link followed, every `.` and `..` taken (a `..` AFTER
 /// the link before it, so `l/..` is the parent of the link's TARGET),
 /// and no trailing slash: what `realpath(3)` resolves. A relative path is
@@ -1560,7 +1560,7 @@ pub fn read_link(path: str) -> List[byte] ! {not_found, denied, invalid, io} {
 /// lupin 0.1.56 canonicalizes inside its served tree and refuses a path
 /// outside it by name (0.1.55 did not resolve the call, wolf-interp#268).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_realpath`.
 ///
 /// ```wolf-doc-example
@@ -1594,7 +1594,7 @@ pub struct Entry {
 /// and one odd name cannot fail it (`read_dir` keeps its sorted `str`
 /// names and its `utf8`). The order differs between filesystems, so a
 /// program that wants one sorts. Rows: `not_found`, `denied`, `io`.
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_dir_entries`.
 ///
 /// ```wolf-doc-example
@@ -1625,7 +1625,7 @@ pub fn entries(path: str) -> List[Entry] ! IoErrors {
 /// reading forward to get there.
 ///
 /// **What it serves:** `fstat`, `seek`, `seek_by`, `seek_end`, `tell`
-/// and `read_at` (wolf 0.2.22, s199), and, from wolf 0.2.26 (s200,
+/// and `read_at` (wolf 0.2.22, #48), and, from wolf 0.2.26 (wolf-lang#627,
 /// wolf-lang#405), the BYTES: `read`, `read_chunk`, `write` and
 /// `write_chunk` serve 0, 1 and 2 as the descriptors themselves
 /// (`[os.fs.std]`). A read of 0 starts at the offset this process
@@ -1689,7 +1689,7 @@ pub fn stderr() -> File {
 ///
 /// `mut f` because the position moves.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_seek`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_seek`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-seek.tmp", "0123456789")?
@@ -1711,7 +1711,7 @@ pub fn seek(mut f: File, off: int) -> int ! {invalid, io, unseekable} {
 /// would land below zero (the position does not move), `unseekable`,
 /// `io`. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_seek`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_seek`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-seek-by.tmp", "0123456789")?
@@ -1734,7 +1734,7 @@ pub fn seek_by(mut f: File, delta: int) -> int ! {invalid, io, unseekable} {
 /// `seek`'s: `invalid` when the position would land below zero,
 /// `unseekable`, `io`. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_seek`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_seek`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-seek-end.tmp", "0123456789")?
@@ -1760,7 +1760,7 @@ pub fn seek_end(mut f: File, off: int) -> int ! {invalid, io, unseekable} {
 /// `mut f` for the stream rule (§14): the call site spells that the
 /// handle is in play, as `fstat` does.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_tell`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_tell`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-tell.tmp", "wolves")?
@@ -1791,7 +1791,7 @@ pub fn tell(mut f: File) -> int ! {io, unseekable} {
 /// forward touched all of it. Because the position does not move, two
 /// readers of one `File` need no seek between them.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_at`.
 ///
 /// ```wolf-doc-example
@@ -1904,7 +1904,7 @@ pub fn file_name(path: str) -> str ! {none} {
 /// `unsupported` on a host with no permission bits (windows, by name);
 /// `io` otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_set_mode`.
 ///
 /// ```wolf-doc-example
@@ -1934,7 +1934,7 @@ pub fn set_mode(path: str, mode: int) -> () ! {not_found, denied, invalid, unsup
 /// private file there is an access-control list, which this call does
 /// not pretend to write); `io` otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_perm`.
 ///
 /// ```wolf-doc-example
@@ -1972,7 +1972,7 @@ pub fn create_private(path: str) -> File ! {exists, not_found, denied, unsupport
 /// `denied`; `unsupported` on a host with no permission bits; `io`
 /// otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_perm`.
 ///
 /// ```wolf-doc-example
@@ -2013,7 +2013,7 @@ pub fn create_with_mode(path: str, mode: int) -> File ! {
 /// `not_found`, `denied`; `unsupported` on a host with no permission
 /// bits; `io` otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_create_dir_mode`.
 ///
 /// ```wolf-doc-example
@@ -2047,7 +2047,7 @@ pub fn create_dir_mode(path: str, mode: int) -> () ! {
 /// without unprivileged symbolic links (windows, by name); `io`
 /// otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_symlink`.
 ///
 /// ```wolf-doc-example
@@ -2081,7 +2081,7 @@ pub fn symlink(target: str, path: str) -> () ! {
 /// file systems (copy instead); `denied` for a directory, and wherever
 /// the host refuses; `io` otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_link`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_link`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-link-a.tmp", "wolves")?
@@ -2151,7 +2151,7 @@ pub fn time_keep() -> Time {
 /// second nor one of the two special values; `not_found`; `denied`;
 /// `io` otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_set_times`.
 ///
 /// ```wolf-doc-example
@@ -2172,7 +2172,7 @@ pub fn set_times(path: str, atime: Time, mtime: Time) -> () ! {not_found, denied
 /// `[os.fs.times]`. Rows as `set_times`'s. lupin, which has no host
 /// call for a link's own times, declines a link here by name.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_set_times`.
 ///
 /// ```wolf-doc-example
@@ -2223,7 +2223,7 @@ pub fn owner_keep() -> int {
 /// `not_found` (a dangling link included); `unsupported` on a host with
 /// no owners (windows, by name); `io` otherwise. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_set_owner`.
 ///
 /// ```wolf-doc-example
@@ -2248,7 +2248,7 @@ pub fn set_owner(path: str, uid: int, gid: int) -> () ! {
 /// `[os.fs.owner]`. Rows as `set_owner`'s; a dangling link is changed
 /// like any other, since nothing is followed.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_set_owner`.
 ///
 /// ```wolf-doc-example
@@ -2279,7 +2279,7 @@ pub fn set_link_owner(path: str, uid: int, gid: int) -> () ! {
 /// host with no owners (windows, by name); `io` for a closed or forged
 /// handle and for every other host refusal. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_set_owner_fd`.
 ///
 /// ```wolf-doc-example
@@ -2309,7 +2309,7 @@ pub fn set_file_owner(mut f: File, uid: int, gid: int) -> () ! {denied, invalid,
 /// with `EINVAL`, where linux sets the pipe's mode). Never traps.
 ///
 /// `mut f`, as `set_file_owner`: the call acts on the file the handle
-/// names. Capability `fs`; refused at comptime (D33). Delegates to
+/// names. Capability `fs`; refused at comptime. Delegates to
 /// `fs_set_mode_fd`, which every lane serves.
 ///
 /// ```wolf-doc-example
@@ -2340,7 +2340,7 @@ pub fn set_file_mode(mut f: File, mode: int) -> () ! {denied, invalid, io, unsup
 /// — a handle not open for writing, a directory, a pipe — and for a
 /// closed or forged handle. Never traps.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_truncate`.
 ///
 /// ```wolf-doc-example
@@ -2356,7 +2356,7 @@ pub fn truncate(mut f: File, len: int) -> () ! {invalid, io} {
     fs_truncate(f.fd, len)?
 }
 
-/// **s248 (`[os.fs.sync]`): put `f`'s bytes and metadata on the disk**
+/// **wolf-lang#804 (`[os.fs.sync]`): put `f`'s bytes and metadata on the disk**
 /// before answering — `fsync(2)` on linux, `F_FULLFSYNC` on macOS (whose
 /// `fsync` leaves them in the drive's cache), `FlushFileBuffers` on
 /// windows. A write that answered has reached the host, not the disk; a
@@ -2377,7 +2377,7 @@ pub fn truncate(mut f: File, len: int) -> () ! {invalid, io} {
 /// runner (upstream's measurement).
 ///
 /// `mut f`, as `truncate`: the call acts on the file the handle names.
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_sync`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_sync`.
 ///
 /// ```wolf-doc-example
 /// var f = fs.create("doc-sync.tmp")?
@@ -2392,18 +2392,18 @@ pub fn sync(mut f: File) -> () ! {io} {
     fs_sync(f.fd)?
 }
 
-/// **s248 (`[os.fs.sync]`): put the directory `path`'s entries on the
+/// **wolf-lang#804 (`[os.fs.sync]`): put the directory `path`'s entries on the
 /// disk**, so that a creation, a rename or a removal in it survives a
 /// crash — the last call of `sync`'s atomic save.
 ///
 /// Rows: `not_found` for a missing name; `invalid` for a name that is
 /// not a directory; `denied` for a refused search; `unsupported` on
 /// windows, by name, before the path is read (no directory opens as a
-/// file there, and NTFS orders a rename through its own log; ruling #97
-/// R4); `io` otherwise. Never traps. lupin serves it from 0.1.56 (0.1.55
+/// file there, and NTFS orders a rename through its own log);
+/// `io` otherwise. Never traps. lupin serves it from 0.1.56 (0.1.55
 /// did not resolve the call, wolf-interp#268).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_sync_dir`.
 ///
 /// ```wolf-doc-example
@@ -2474,7 +2474,7 @@ pub const DIRECTORY: int = 32
 /// serves the six modes inside its tree, and both flags from 0.1.60
 /// (wolf-interp#278).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_mode`.
 ///
 /// ```wolf-doc-example
@@ -2519,7 +2519,7 @@ pub fn open_mode(path: str, mode: int) -> File ! {not_found, denied, exists, inv
 /// name; `denied`; `io` otherwise. Never traps. lupin serves it inside its
 /// tree.
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_open_mode`.
 ///
 /// ```wolf-doc-example
@@ -2559,7 +2559,7 @@ pub fn open_dir(path: str) -> File ! {not_found, denied, invalid, io} {
 ///
 /// `dir` is read: the call acts on a name the directory holds, never on
 /// the handle, so one handle serves any number of calls. Capability `fs`;
-/// refused at comptime (D33). Delegates to `fs_open_at`.
+/// refused at comptime. Delegates to `fs_open_at`.
 ///
 /// ```wolf-doc-example
 /// fs.create_dir_all("doc-open-dir-at.tmp/sub")?
@@ -2603,7 +2603,7 @@ pub fn open_dir_at(dir: File, name: str) -> File ! {denied, invalid, io, not_fou
 /// the call by name (wolf-interp#321).
 ///
 /// `dir` is read, as in every `…_at` call. Capability `fs`; refused at
-/// comptime (D33). Delegates to `fs_open_at`.
+/// comptime. Delegates to `fs_open_at`.
 ///
 /// ```wolf-doc-example
 /// fs.create_dir_all("doc-open-at.tmp")?
@@ -2642,7 +2642,7 @@ pub fn open_at(dir: File, name: str, mode: int, perm: int) -> File ! {
 /// forged handle and otherwise. Never traps. lupin 0.1.62 refuses the call
 /// by name (wolf-interp#321).
 ///
-/// `dir` is read. Capability `fs`; refused at comptime (D33). Delegates to
+/// `dir` is read. Capability `fs`; refused at comptime. Delegates to
 /// `fs_stat_at`.
 ///
 /// ```wolf-doc-example
@@ -2670,7 +2670,7 @@ pub fn stat_at(dir: File, name: str) -> Info ! {denied, invalid, io, not_found, 
 /// `[os.fs.at.lstat]` (wolf-std#141). Rows as `stat_at`'s. lupin 0.1.62
 /// refuses the call by name (wolf-interp#321).
 ///
-/// `dir` is read. Capability `fs`; refused at comptime (D33). Delegates to
+/// `dir` is read. Capability `fs`; refused at comptime. Delegates to
 /// `fs_lstat_at`.
 ///
 /// ```wolf-doc-example
@@ -2701,7 +2701,7 @@ pub fn lstat_at(dir: File, name: str) -> Info ! {denied, invalid, io, not_found,
 /// does; `io` for a closed or forged handle and otherwise. Never traps.
 /// lupin 0.1.62 refuses the call by name (wolf-interp#321).
 ///
-/// `dir` is read. Capability `fs`; refused at comptime (D33). Delegates to
+/// `dir` is read. Capability `fs`; refused at comptime. Delegates to
 /// `fs_remove_at`.
 ///
 /// ```wolf-doc-example
@@ -2733,7 +2733,7 @@ pub fn remove_at(dir: File, name: str) -> () ! {denied, invalid, io, not_found, 
 /// for a closed or forged handle and otherwise. Never traps. lupin 0.1.62
 /// refuses the call by name (wolf-interp#321).
 ///
-/// `dir` is read. Capability `fs`; refused at comptime (D33). Delegates to
+/// `dir` is read. Capability `fs`; refused at comptime. Delegates to
 /// `fs_remove_dir_at`.
 ///
 /// ```wolf-doc-example
@@ -2766,7 +2766,7 @@ pub fn remove_dir_at(dir: File, name: str) -> () ! {denied, invalid, io, not_fou
 /// or forged handle and otherwise. Never traps. lupin 0.1.62 checks the
 /// shape and refuses the call by name (wolf-interp#321).
 ///
-/// `dir` is read. Capability `fs`; refused at comptime (D33). Delegates to
+/// `dir` is read. Capability `fs`; refused at comptime. Delegates to
 /// `fs_create_dir_at`.
 ///
 /// ```wolf-doc-example
@@ -2804,7 +2804,7 @@ pub fn create_dir_at(dir: File, name: str, mode: int) -> () ! {
 /// handle and otherwise. Never traps. lupin 0.1.62 checks the shape and
 /// refuses the call by name (wolf-interp#321).
 ///
-/// `dir` is read. Capability `fs`; refused at comptime (D33). Delegates to
+/// `dir` is read. Capability `fs`; refused at comptime. Delegates to
 /// `fs_symlink_at`.
 ///
 /// ```wolf-doc-example
@@ -2843,7 +2843,7 @@ pub fn symlink_at(target: str, dir: File, name: str) -> () ! {
 /// handle and otherwise. Never traps. lupin 0.1.62 checks the shape and
 /// refuses the call by name (wolf-interp#321).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_link_at`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_link_at`.
 ///
 /// ```wolf-doc-example
 /// fs.create_dir_all("doc-link-at.tmp")?
@@ -2877,7 +2877,7 @@ pub fn link_at(src_dir: File, src: str, dst_dir: File, dst: str) -> () ! {
 /// followed is `not_found`. lupin 0.1.62 checks the shape and refuses the
 /// call by name (wolf-interp#321).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_link_at`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_link_at`.
 ///
 /// ```wolf-doc-example
 /// fs.create_dir_all("doc-link-followed-at.tmp")?
@@ -2922,7 +2922,7 @@ pub fn link_followed_at(src_dir: File, src: str, dst_dir: File, dst: str) -> () 
 /// forged handle and otherwise. Never traps. lupin 0.1.62 refuses the call
 /// by name (wolf-interp#321).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to
+/// Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_dir_entries_at`.
 ///
 /// ```wolf-doc-example
@@ -2947,7 +2947,7 @@ pub fn entries_at(mut dir: File) -> List[Entry] ! {denied, invalid, io, not_foun
     out
 }
 
-/// **s254 (`[os.fs.access]`, wolf 0.2.35): may this process do what
+/// **wolf-lang#848 (`[os.fs.access]`, wolf 0.2.35): may this process do what
 /// `mode` asks of `path`**, by its REAL user and group ids — `access(2)`,
 /// a final link followed. `mode` is **0** (the name exists) or a sum of
 /// **4** read, **2** write and **1** execute (POSIX's `R_OK`, `W_OK`,
@@ -2971,7 +2971,7 @@ pub fn entries_at(mut dir: File) -> List[Entry] ! {denied, invalid, io, not_foun
 /// directory, a loop of links), the host's number in `os_error()`. Never
 /// traps. lupin resolves the call from 0.1.59 (wolf-interp#278).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_access`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_access`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-access.tmp", "x")?
@@ -2986,7 +2986,7 @@ pub fn access(path: str, mode: int) -> () ! {denied, invalid, io, not_found, uns
     fs_access(path, mode)?
 }
 
-/// **s254 (`[os.fs.fstat.record]`, wolf 0.2.35; ruling asked R-sc72-1):
+/// **wolf-lang#848 (`[os.fs.fstat.record]`, wolf 0.2.35):
 /// the full record of the file `f` HOLDS**, `stat`'s twenty words as an
 /// `Info`, from one metadata read on the handle (`fstat(2)`, `statx(2)`
 /// on linux) — its identity (`dev`, `ino`), link count, mode, owner and
@@ -3009,7 +3009,7 @@ pub fn access(path: str, mode: int) -> () ! {denied, invalid, io, not_found, uns
 /// list, `stat`'s. lupin serves the call from 0.1.60
 /// (wolf-interp#278).
 ///
-/// `mut f`, as `fstat`. Capability `fs`; refused at comptime (D33).
+/// `mut f`, as `fstat`. Capability `fs`; refused at comptime.
 /// Delegates to `fs_fstat_record`.
 ///
 /// ```wolf-doc-example
@@ -3042,7 +3042,7 @@ pub const LOCK_SHARED: int = 1
 /// ```
 pub const LOCK_EXCLUSIVE: int = 2
 
-/// **s254 (`[os.fs.lock]`, wolf 0.2.35): an advisory lock on the file
+/// **wolf-lang#848 (`[os.fs.lock]`, wolf 0.2.35): an advisory lock on the file
 /// behind `f`**, `LOCK_SHARED` or `LOCK_EXCLUSIVE`, **tried once and
 /// never waited for** — a conflicting lock held through ANOTHER OPEN of
 /// the file is `busy` (a program polls with its own deadline; a wait in
@@ -3068,7 +3068,7 @@ pub const LOCK_EXCLUSIVE: int = 2
 /// (wolf-interp#278).
 ///
 /// `mut f`: the call acts on the file the handle names. Capability `fs`;
-/// refused at comptime (D33). Delegates to `fs_lock`.
+/// refused at comptime. Delegates to `fs_lock`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-lock.tmp", "x")?
@@ -3088,14 +3088,14 @@ pub fn lock(mut f: File, kind: int) -> () ! {busy, invalid, io, unsupported} {
     fs_lock(f.fd, kind)?
 }
 
-/// **s254 (`[os.fs.lock]`, wolf 0.2.35): release the lock `f`'s open
+/// **wolf-lang#848 (`[os.fs.lock]`, wolf 0.2.35): release the lock `f`'s open
 /// file holds.** A handle that holds none is ok on every host.
 ///
 /// Rows: `io` for a closed or forged handle; `unsupported` where the
 /// kernel has no lock call. Never traps. lupin 0.1.56 does not resolve
 /// the call (wolf-interp#278).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_unlock`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_unlock`.
 ///
 /// ```wolf-doc-example
 /// fs.write_text("doc-unlock.tmp", "x")?
@@ -3111,7 +3111,7 @@ pub fn unlock(mut f: File) -> () ! {io, unsupported} {
     fs_unlock(f.fd)?
 }
 
-/// **s254 (`[os.fs.mkfifo]`, wolf 0.2.35): make a fifo named `path`**,
+/// **wolf-lang#848 (`[os.fs.mkfifo]`, wolf 0.2.35): make a fifo named `path`**,
 /// `mkfifo(3)`, its permission bits `perm` less the process's umask
 /// (`create_dir_mode`'s rule). It is `stat`'s kind 4; `open_mode(path,
 /// 5)` is the open that does not park on it with no writer, and a plain
@@ -3125,7 +3125,7 @@ pub fn unlock(mut f: File) -> () ! {io, unsupported} {
 /// write of the directory; `io` otherwise. Never traps. lupin 0.1.56
 /// does not resolve the call (wolf-interp#278).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_mkfifo`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_mkfifo`.
 ///
 /// ```wolf-doc-example
 /// var made = true
@@ -3139,7 +3139,7 @@ pub fn mkfifo(path: str, perm: int) -> () ! {denied, exists, invalid, io, not_fo
     fs_mkfifo(path, perm)?
 }
 
-/// **s254 (`[os.fs.nonblock]`, wolf 0.2.35): set (`on`) or clear the
+/// **wolf-lang#848 (`[os.fs.nonblock]`, wolf 0.2.35): set (`on`) or clear the
 /// non-blocking flag on the open file behind `f`** (`O_NONBLOCK`). On a
 /// handle with the flag, `write_some` answers `busy` where it would park
 /// and `read_chunk` answers `io` (`EAGAIN` in `os_error()`) where there
@@ -3155,7 +3155,7 @@ pub fn mkfifo(path: str, perm: int) -> () ! {denied, exists, invalid, io, not_fo
 /// call (wolf-interp#278).
 ///
 /// `mut f`: the call acts on the file the handle names. Capability `fs`;
-/// refused at comptime (D33). Delegates to `fs_set_nonblock`. The
+/// refused at comptime. Delegates to `fs_set_nonblock`. The
 /// example uses a standard stream, since a pipe comes from
 /// `std.process`; a clipboard writer sets its pipe's write end with
 /// `fs.set_nonblock(mut w, true)?`, writes with `write_some` until
@@ -3171,7 +3171,7 @@ pub fn set_nonblock(mut f: File, on: bool) -> () ! {invalid, io, unsupported} {
     fs_set_nonblock(f.fd, on)?
 }
 
-/// **s254 (`[os.fs.nonblock]`, wolf 0.2.35): ONE write of `b` to `f`, and
+/// **wolf-lang#848 (`[os.fs.nonblock]`, wolf 0.2.35): ONE write of `b` to `f`, and
 /// how many bytes the host took** — all of them or a first part; at least
 /// 1 for a non-empty list, 0 for an empty one (the handle still checked).
 /// On a non-blocking handle that can take nothing now it is `busy`; on a
@@ -3189,7 +3189,7 @@ pub fn set_nonblock(mut f: File, on: bool) -> () ! {invalid, io, unsupported} {
 /// Never traps. The cost: one `write(2)`, no copy of the list. lupin
 /// 0.1.56 does not resolve the call (wolf-interp#278).
 ///
-/// `mut f`, as `write_chunk`. Capability `fs`; refused at comptime (D33).
+/// `mut f`, as `write_chunk`. Capability `fs`; refused at comptime.
 /// Delegates to `fs_write_some`.
 ///
 /// ```wolf-doc-example
@@ -3204,7 +3204,7 @@ pub fn set_nonblock(mut f: File, on: bool) -> () ! {invalid, io, unsupported} {
 /// n == 4 && none == 0 && text == "wolf"
 /// ```
 ///
-/// **The partial-write loop** (sc82): a server keeps one output queue per
+/// **The partial-write loop** (#146): a server keeps one output queue per
 /// client and never parks on one. The handle is non-blocking; each call
 /// takes what fits, and the queue's offset moves by the count; `busy`
 /// means "nothing fits now", and the server waits for `WRITE` on the
@@ -3239,7 +3239,7 @@ pub fn write_some(mut f: File, b: List[byte]) -> int ! {busy, invalid, io} {
     fs_write_some(f.fd, b)?
 }
 
-/// **s253 (`[os.proc.adopt]`, wolf 0.2.35): a descriptor this process
+/// **wolf-lang#847 (`[os.proc.adopt]`, wolf 0.2.35): a descriptor this process
 /// INHERITED, as a `File` that owns it** — `prog 5>out`, a supervisor's
 /// pipe, the ready descriptor a test driver hands its child. Every
 /// handle call serves the answer, `close` closes the descriptor, and a
@@ -3263,7 +3263,7 @@ pub fn write_some(mut f: File, b: List[byte]) -> int ! {busy, invalid, io} {
 /// the `wolf` process's own inherited descriptor. lupin 0.1.56 does not
 /// resolve the call (wolf-interp#277).
 ///
-/// Capability `fs`; refused at comptime (D33). Delegates to `fs_adopt`.
+/// Capability `fs`; refused at comptime. Delegates to `fs_adopt`.
 ///
 /// ```wolf-doc-example
 /// var row = "adopted"
@@ -3297,11 +3297,11 @@ pub fn adopt(fd: int) -> File ! {invalid, io, unsupported} {
 /// handle is closed or foreign or the host failed (`read_chunk`'s two),
 /// and on a row `buf` is as it was. `max` at or below zero reads nothing,
 /// empties `buf` and answers 0. Never traps. lupin 0.1.56 does not
-/// resolve `List.reset` (wolf-interp#289, is81), so the call is
+/// resolve `List.reset` (wolf-interp#289, wolf-interp#296 and wolf-interp#303), so the call is
 /// `unsupported` there.
 ///
 /// `mut f` (the position advances) and `mut buf` (its contents are the
-/// answer). Capability `fs`; refused at comptime (D33). Delegates to
+/// answer). Capability `fs`; refused at comptime. Delegates to
 /// `fs_read_chunk`.
 ///
 /// ```wolf-doc-example
@@ -3331,7 +3331,7 @@ pub fn read_into(mut f: File, mut buf: List[byte], max: int) -> int ! {eof, io} 
 /// reach coarsened to `io`.
 ///
 /// Private, and the one place in this module that names a MODE number
-/// for a caller (`open_mode`, sc72, takes the caller's own).
+/// for a caller (`open_mode`, #96, takes the caller's own).
 /// `fs_open_mode` declares `{not_found, denied, exists, invalid, io}`
 /// across its five modes; with the mode fixed at 2 by this function
 /// rather than by a caller, `invalid` (a mode outside the set) and

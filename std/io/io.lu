@@ -1,7 +1,7 @@
 //! member: true
 //!
 //! std.io — standard output, standard error, and standard input as
-//! functions: the facade over the language's `print` family and the s38
+//! functions: the facade over the language's `print` family and the wolf-lang `5be3dd2`
 //! line-read builtin. Stability tier: core.
 //!
 //! **Why a facade at all, when `print` is ambient.** `print` is a
@@ -18,20 +18,20 @@
 //! **The format spec is the CALLER's, and it passes through untouched.**
 //! Every function here takes an already-rendered `str`, so
 //! `io.write_line("{n:>8}")` is the caller's f-string with the caller's
-//! spec (spec §7.4, the s38 lowering) and this module adds nothing to it
+//! spec (spec §7.4, the wolf-lang `5be3dd2` lowering) and this module adds nothing to it
 //! — no second interpolation pass, no reformatting, nothing that could
 //! disagree with what the literal says. The operations that BUILD a
 //! rendered string out of data live in `std.fmt` (§11's split), and this
 //! module is where the result goes.
 //!
-//! **`is_terminal` (s215) is the one function here that takes a handle**,
+//! **`is_terminal` (wolf-interp#213) is the one function here that takes a handle**,
 //! so this module imports `std.fs` for the `File` it asks about; it is
 //! the terminal question a prompt depends on, which is why it lives with
 //! the prompt rather than with the files.
 //!
 //! **Capability: `io` (I13).** The four writers and the line read reach the
 //! host's standard streams, are tagged `io` in the toolchain's sandbox
-//! table, and are categorically refused at comptime (D33): a `comptime
+//! table, and are categorically refused at comptime: a `comptime
 //! fn` cannot read a line, and — because a comptime program's output
 //! would be neither reproducible nor visible — cannot write one either.
 //!
@@ -49,7 +49,7 @@
 //! `eof` is not in ITS row at all: the end of input is what makes it
 //! return.
 //!
-//! `input_all` was a reviewed contract for four sprints and it is worth
+//! `input_all` was a reviewed contract for four changes and it is worth
 //! recording why, because the reason was never "nobody wrote it". The loop
 //! must stop on ONE tag and re-raise the others, and no handler could tell
 //! tags apart: a bare identifier in a handler BINDS rather than matching, so
@@ -58,8 +58,8 @@
 //! every tag on the lane that executed, with no diagnostic (F-0052). A loop
 //! written over that would have treated a read error as the end of input,
 //! which is a silent truncation of someone's data, and §14 forbids shipping
-//! an operation whose failure mode a module cannot distinguish. s70's match
-//! tier and s71's payload-pattern ruling closed both, and the function is
+//! an operation whose failure mode a module cannot distinguish. wolf-lang `feb29b8`'s match
+//! tier and wolf-lang `3d5cee6`'s payload-pattern ruling closed both, and the function is
 //! four lines and one handler.
 //!
 //! What is still a reviewed contract is the byte-exact read:
@@ -88,10 +88,10 @@
 //! the real std surface replaces them" — and rule the shadowing question
 //! explicitly for the names that stay.
 //!
-//! **Lanes (re-measured at the sc11 pin).** Both compiler rungs execute
+//! **Lanes (re-measured at the `f1f7c5a` pin).** Both compiler rungs execute
 //! everything here — the native rung lowers the io tier as of #40, so both
 //! of this module's tests run natively where both were `unsupported` in
-//! sc07. Standard input is still EMPTY on the checked lane (`conform-run`
+//! `1750278`. Standard input is still EMPTY on the checked lane (`conform-run`
 //! has no stdin injection at this pin, F-0046 unmoved), so the `eof` path
 //! is the one the rig witnesses and the hit path is proven upstream. The
 //! writers' stdout is compared by hash; stderr is not in the record
@@ -116,8 +116,8 @@ use std.fs
 /// process's own streams; a file or a pipe end (`std.process.pipe`) asks
 /// that handle.
 ///
-/// Capability `io`; refused at comptime (D33). Delegates to `os_isatty`
-/// (wolf-lang s215, `[os.fs.isatty]`).
+/// Capability `io`; refused at comptime. Delegates to `os_isatty`
+/// (wolf-lang wolf-interp#213, `[os.fs.isatty]`).
 ///
 /// A prose example, because a doc example imports exactly the documented
 /// module (§4) and cannot reach `std.fs` for a `File`: under the test rig,
@@ -134,7 +134,7 @@ pub fn is_terminal(f: fs.File) -> bool ! {io} {
 ///
 /// Total: no rows, no traps (see the module header on the builtin's
 /// infallible-write contract). Capability `io`; refused at comptime
-/// (D33). Delegates to `print_raw`.
+///. Delegates to `print_raw`.
 ///
 /// This is the function to build a line out of pieces with, and the one
 /// to use when the bytes must be exact: a progress indicator, a prompt,
@@ -150,7 +150,7 @@ pub fn write(text: str) {
 
 /// Write `text` to standard output followed by a newline.
 ///
-/// Total: no rows, no traps. Capability `io`; refused at comptime (D33).
+/// Total: no rows, no traps. Capability `io`; refused at comptime.
 /// Delegates to `print`, whose terminator is exactly one `"\n"` on every
 /// platform — no `"\r\n"` translation anywhere, which is what keeps a
 /// stdout hash comparable across the tier-1 hosts.
@@ -165,7 +165,7 @@ pub fn write_line(text: str) {
 
 /// Write `text` to standard error exactly as given — no newline.
 ///
-/// Total: no rows, no traps. Capability `io`; refused at comptime (D33).
+/// Total: no rows, no traps. Capability `io`; refused at comptime.
 /// Delegates to `eprint_raw`.
 ///
 /// Standard error is the stream for what a program says ABOUT its work
@@ -184,7 +184,7 @@ pub fn write_err(text: str) {
 
 /// Write `text` to standard error followed by a newline.
 ///
-/// Total: no rows, no traps. Capability `io`; refused at comptime (D33).
+/// Total: no rows, no traps. Capability `io`; refused at comptime.
 /// Delegates to `eprint`.
 ///
 /// ```wolf-doc-example
@@ -210,7 +210,7 @@ pub fn write_err_line(text: str) {
 /// the bytes as they are wants `read_all`, which is a contract at this
 /// pin (F-0046).
 ///
-/// Capability `io`; refused at comptime (D33). Delegates to the prelude's
+/// Capability `io`; refused at comptime. Delegates to the prelude's
 /// `read_line`, whose name this function deliberately does not share —
 /// see the module header.
 ///
@@ -240,7 +240,7 @@ pub fn input_line() -> str ! {eof, io, utf8} {
 /// program that needs a guaranteed flush before a blocking read wants
 /// the flush operation, which no builtin offers yet (F-0046).
 ///
-/// Capability `io`; refused at comptime (D33).
+/// Capability `io`; refused at comptime.
 ///
 /// ```wolf-doc-example
 /// (io.prompt("name? ") else "anonymous") == "anonymous"
@@ -269,16 +269,16 @@ pub fn prompt(text: str) -> str ! {eof, io, utf8} {
 /// for the same reason.
 ///
 /// **Why this function exists only now.** It was a reviewed contract for
-/// four sprints because the loop it needs must stop on ONE tag and re-raise
+/// four changes because the loop it needs must stop on ONE tag and re-raise
 /// the others, and no handler could tell tags apart: a bare binding catches
 /// everything (F-0043) and a `match` inside a handler matched its first arm
 /// for every tag on the lane that executed (F-0052). Both are closed at
-/// this pin — the match tier at s70, the payload pattern at s71 — so the
+/// this pin — the match tier at wolf-lang `feb29b8`, the payload pattern at wolf-lang `3d5cee6` — so the
 /// handler below discriminates on all three lanes, and the alternative std
 /// refused to ship is visible in what it would have done: treated a read
 /// error as the end of input and truncated someone's data (§14).
 ///
-/// Capability `io`; refused at comptime (D33). Delegates to the prelude's
+/// Capability `io`; refused at comptime. Delegates to the prelude's
 /// `read_line`, once per line.
 ///
 /// ```wolf-doc-example

@@ -4,9 +4,9 @@
 //! on. Stability tier: core.
 //!
 //! **Three functions.** `cpus()` answers how many cores this process may
-//! actually be scheduled on (`[os.cpus]`); `name()` and `arch()` (sc72,
-//! wolf 0.2.35's s253, `[os.uname]`) which OS and which architecture the
-//! program runs on, as the kernel answers. Until sc72 `cpus` was the
+//! actually be scheduled on (`[os.cpus]`); `name()` and `arch()` (#96,
+//! wolf 0.2.35's wolf-lang#847, `[os.uname]`) which OS and which architecture the
+//! program runs on, as the kernel answers. Until #96 `cpus` was the
 //! whole module, and the reasoning it was placed by holds for all three:
 //! it is a module rather than a function in
 //! `std.env` because `std.env` is the program's ARGUMENTS and the host's
@@ -19,7 +19,7 @@
 //! `Command`, and answering it there would have made `std.process` the
 //! module you import to learn a number while starting nothing.
 //!
-//! **Errors are rows, never traps** (D30, §2, §14). One tag:
+//! **Errors are rows, never traps** (§2, §14). One tag:
 //!
 //! - `io` — the host cannot answer. It is a ROW and not a silent `1` on
 //!   purpose, and the clause is unusually explicit about why: a program
@@ -32,12 +32,12 @@
 //! **Capability: `env` (I13)** — the same capability `os_cwd` and
 //! `os_exe` carry, and for the clause's own reason: the number is
 //! MACHINE STATE, so it is not comptime-readable and the call is
-//! categorically refused at comptime (D33, `E0701`). A `comptime fn`
+//! categorically refused at comptime (`E0701`). A `comptime fn`
 //! that could read the builder's core count would bake the builder's
 //! machine into the artifact.
 //!
 //! **The lanes disagree at this pin, and the reason is a release date.**
-//! `os_cpus` arrives in wolf-lang v0.2.5 (s137, wolf-lang#233). The
+//! `os_cpus` arrives in wolf-lang v0.2.5 (wolf-lang#240, wolf-lang#233). The
 //! reference interpreter's newest release, lupin 0.1.26, conforms to
 //! `982f857` = v0.2.4, so it does not resolve the name at all and the
 //! whole module is `unsupported` there. That is F-0110: a lane word
@@ -71,7 +71,7 @@
 /// number is the runner's, and `tests/os/cpus.lu` asserts `>= 1` and
 /// cross-lane agreement rather than any particular count.
 ///
-/// Capability `env`; refused at comptime (D33). Delegates to `os_cpus`.
+/// Capability `env`; refused at comptime. Delegates to `os_cpus`.
 ///
 /// ```wolf-doc-example
 /// let n = os.cpus()?
@@ -81,7 +81,7 @@ pub fn cpus() -> int ! {io} {
     os_cpus()?
 }
 
-/// **s253 (`[os.uname]`, wolf 0.2.35): the OS this program runs on**, as
+/// **wolf-lang#847 (`[os.uname]`, wolf 0.2.35): the OS this program runs on**, as
 /// the KERNEL answers (`uname(2)`'s `sysname`, lowercased) and not what
 /// the program was built for: **`linux`**, **`macos`** (Darwin's),
 /// **`freebsd`**, **`pax`** on PAX, and **`windows`** there (which has no
@@ -95,7 +95,7 @@ pub fn cpus() -> int ! {io} {
 /// (wolf-interp#277).
 ///
 /// Capability `env` (machine state, with `cpus`); refused at comptime
-/// (D33): the host that compiles is not the one that runs. Delegates to
+///: the host that compiles is not the one that runs. Delegates to
 /// `os_name`.
 ///
 /// ```wolf-doc-example
@@ -106,7 +106,7 @@ pub fn name() -> str {
     os_name()
 }
 
-/// **s253 (`[os.uname]`, wolf 0.2.35): the architecture this program
+/// **wolf-lang#847 (`[os.uname]`, wolf 0.2.35): the architecture this program
 /// runs on**, as the kernel answers (`uname(2)`'s `machine`, lowercased),
 /// with macOS's and the BSDs' spellings of the two tier-1 architectures
 /// as linux's: **`x86_64`** (`amd64`) and **`aarch64`** (`arm64`). A
@@ -116,7 +116,7 @@ pub fn name() -> str {
 /// Total: no row, no trap. The checked machine answers the host's.
 /// lupin resolves the call from 0.1.59 (wolf-interp#277).
 ///
-/// Capability `env`; refused at comptime (D33). Delegates to `os_arch`.
+/// Capability `env`; refused at comptime. Delegates to `os_arch`.
 ///
 /// ```wolf-doc-example
 /// let a = os.arch()

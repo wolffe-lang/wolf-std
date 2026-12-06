@@ -4,7 +4,7 @@
 //! the growable sequence every other module hands back. Stability tier:
 //! core.
 //!
-//! **What is the language's and what is std's** (sc02's structural
+//! **What is the language's and what is std's** (`3762a3c`'s structural
 //! finding, F-0011): `List[T]` is a language-blessed core type — both
 //! implementations provide it natively, the spec owns its semantics, and
 //! the three operations below stay the language's own:
@@ -19,7 +19,7 @@
 //! as their first parameter with an honest X1 mode: `mut` where mutation
 //! IS the operation, the bare `read` default everywhere else.
 //!
-//! Two operations joined the language's list at the sc44 pins and they
+//! Two operations joined the language's list at the #28 pins and they
 //! are worth naming because a learner reaches for them first: SLICING
 //! (`xs[..n]`, `xs[1..]`, `[mem.list.slice]`) runs on all three lanes
 //! now, and it is the language's, not std's. There is no
@@ -41,13 +41,13 @@
 //! ledger rows (`list/insert_remove.lu`, `list/clear_truncate_fill.lu`)
 //! — so the gap the issue found is a gap in what a learner is TOLD, not
 //! in what std ships. None of the three is written over the slice; since
-//! sc72 none rebuilds either (the paragraph below).
+//! #96 none rebuilds either (the paragraph below).
 //!
-//! **The mutators work in place (sc72, wolf-std#92).** `set`, `insert`,
+//! **The mutators work in place (#96, wolf-std#92).** `set`, `insert`,
 //! `remove`, `swap_remove`, `swap`, `clear`, `truncate`, `reverse`,
 //! `fill`, `pop` and `sort_by` change the caller's list through `mut` by
 //! the language's index store (`xs[i] = copy v`), its `push` and `pop`,
-//! and its `clear` — where through sc71 each rebuilt its result into a
+//! and its `clear` — where through #95 each rebuilt its result into a
 //! fresh `List[T]()` and assigned it back. Two things follow. A call
 //! keeps nothing per call where it used to allocate a whole list (an
 //! element type that reaches no storage allocates nothing at all, and a
@@ -65,11 +65,11 @@
 //! (`concat`, `repeat`, `map`, `filter`, `sorted_by`, …) build it fresh,
 //! which is what they are for.
 //!
-//! Regions (D10): every function that builds a list allocates it in the
+//! Regions: every function that builds a list allocates it in the
 //! ambient region, a mutator's stores land in the list's own, and no
-//! signature asks for one. The `.in(r)` targets are s37's plumbing, not
-//! this module's. **s76 made that sentence true of the machine and not
-//! only of the API** (the sc12 pin): a `List` allocates in the ambient
+//! signature asks for one. The `.in(r)` targets are wolf-lang `01ab40c`'s plumbing, not
+//! this module's. **wolf-lang `fa1ede7` made that sentence true of the machine and not
+//! only of the API** (the `7175949` pin): a `List` allocates in the ambient
 //! region AT THE SITE, so a list built inside `region r { }` is freed with
 //! it and growth stays in the region it was born in. Nothing here changed
 //! to earn that, which is the point — a region-silent algorithm inherits
@@ -77,8 +77,8 @@
 //! intention.
 //!
 //! HISTORY, kept because two campaigns of bodies were shaped by it:
-//! - **The single-read rule is DEAD** (s72's D40, `[mem.iter.excl]`, closed
-//!   at the sc11 pin). wolfc's mem tier used to treat every read of a
+//! - **The single-read rule is DEAD** (wolf-lang `26fa98e`'s `[mem.iter.excl]`, closed
+//!   at the `f1f7c5a` pin). wolfc's mem tier used to treat every read of a
 //!   container place as a MOVE, so two read SITES over one binding in one
 //!   body was E1001 (`xs.len` twice; `xs.len` then `xs[i]`; `for x in xs`
 //!   then anything), and that is why every body here reads through `len`
@@ -90,9 +90,9 @@
 //!   correct and rewriting them would be churn; new code in this module
 //!   does not need the ceremony.
 //! - The absence-spelling interim is retired: the tag is lowercase
-//!   everywhere as of sc06 (F-0003 dead), and this header carried a
+//!   everywhere as of `da3fe1b` (F-0003 dead), and this header carried a
 //!   half-renamed sentence about it — "`none`, not the convention's
-//!   `none`" — for six sprints afterwards. A rename that touches 148 sites
+//!   `none`" — for six changes afterwards. A rename that touches 148 sites
 //!   should have a reader on the prose too.
 //!
 //! INTERIM SPELLINGS (each filed, flipped by the pin bump that fixes it):
@@ -292,7 +292,7 @@ pub fn insert[T](mut xs: List[T], i: int, v: T) {
         (mut xs).push(copy v)
         return
     }
-    // In place (sc72, #92): the last element pushed once more, everything
+    // In place (#96, #92): the last element pushed once more, everything
     // from `i` moved one slot right, `v` stored at `i`.
     (mut xs).push(copy xs[n - 1])
     var k = n - 1
@@ -317,7 +317,7 @@ pub fn insert[T](mut xs: List[T], i: int, v: T) {
 pub fn remove[T](mut xs: List[T], i: int) -> T {
     let n = len(xs)
     let v = at(xs, i)
-    // In place (sc72, #92): everything after `i` moved one slot left, the
+    // In place (#96, #92): everything after `i` moved one slot left, the
     // last slot dropped.
     var k = i
     while k + 1 < n {
@@ -370,7 +370,7 @@ pub fn swap[T](mut xs: List[T], i: int, j: int) {
 }
 
 /// Empties `xs`, keeping it usable. Total: no error row, no traps.
-/// D10 note: the elements' storage belongs to the region, so clearing
+/// Note: the elements' storage belongs to the region, so clearing
 /// drops no elements one by one for POD element types.
 ///
 /// ```wolf-doc-example
@@ -401,13 +401,13 @@ pub fn truncate[T](mut xs: List[T], n: int) {
     }
 }
 
-// RETIRED (sc72) — the BLOCKED `reserve[T](mut xs: List[T], n: int)`
+// RETIRED (#96) — the BLOCKED `reserve[T](mut xs: List[T], n: int)`
 // that waited here for a capacity. `List` grew one at wolf 0.2.35 as the
-// LANGUAGE's (s255, `[type.list.storage]`): `xs.reserve(n)` grows the
+// LANGUAGE's (wolf-lang#859, `[type.list.storage]`): `xs.reserve(n)` grows the
 // capacity in the list's own region and `xs.reset()` empties it keeping
 // its buffer. Those two methods are the spellings, and std adds no second
 // name for them: §8 forbids a std name over a working builtin, and on
-// lupin 0.1.56, which resolves neither method (wolf-interp#289, is81), a
+// lupin 0.1.56, which resolves neither method (wolf-interp#289, wolf-interp#296 and wolf-interp#303), a
 // `pub fn reserve` here is exactly what `xs.reserve(n)` would resolve to
 // (`[type.method.resolve]`'s step two) — its own body, recursing. The
 // in-place mutators above need neither: an index store and the builtin
@@ -430,7 +430,7 @@ pub fn truncate[T](mut xs: List[T], n: int) {
 // row from `run` into `unsupported` (F-0012). Budgeting a module by its
 // worst body is house doctrine, so the six wait outside.
 //
-// Their reviewed bodies live in the nursery — `std/x/list_eq/` (D31
+// Their reviewed bodies live in the nursery — `std/x/list_eq/` (the nursery rule
 // clock running) — with tests ledgered `unsupported`/`unsupported`;
 // they move here verbatim, imports and all, on the pin that executes
 // trait dispatch.
@@ -533,10 +533,10 @@ pub fn repeat[T](xs: List[T], n: int) -> List[T] {
 }
 
 // The functional family, which this comment listed as BLOCKED(c05) from
-// sc02 until sc50: `any`, `all`, `min_by`, `max_by` and the
+// `3762a3c` until #43: `any`, `all`, `min_by`, `max_by` and the
 // `count_where`/`index_where`/`find_where` spellings of `count_if` and
-// `position` shipped at sc13 over fn VALUES, and `map`, `filter`, `fold`,
-// `sum`, `enumerate`, `zip` and `sort_by` at sc50 (below). None of them
+// `position` shipped at `aad9939` over fn VALUES, and `map`, `filter`, `fold`,
+// `sum`, `enumerate`, `zip` and `sort_by` at #43 (below). None of them
 // waited for closures in the end: a named fn value was enough, and a
 // lambda passes where one is written. Still unwritten: `each` (a `for`
 // is the language's spelling, and a std name over it would shadow it)
@@ -545,7 +545,7 @@ pub fn repeat[T](xs: List[T], n: int) -> List[T] {
 // is `std.sort`'s returning twin, still on the `Ordering` comparator.
 
 // ------------------------------------------------------------------
-// The callable tier (sc13): predicates and relations as fn VALUES —
+// The callable tier (`aad9939`): predicates and relations as fn VALUES —
 // the c22 `call.ind` surface, probe-proven on all three lanes. Bool-
 // shaped by measurement, not taste: a comparator returning
 // `cmp.Ordering` cannot be examined across the module boundary
@@ -655,8 +655,8 @@ pub fn is_sorted_by[T](xs: List[T], le: fn(T, T) -> bool) -> bool {
 }
 
 // ------------------------------------------------------------------
-// The combinators (sc50, wolf-lang#390): the free-function half of the
-// method surface s166's clauses place on std data. Same tier, same
+// The combinators (#43, wolf-lang#390): the free-function half of the
+// method surface wolf-lang#409's clauses place on std data. Same tier, same
 // rules as the callable tier above: a fn VALUE parameter, a walk in
 // order, a fresh list where the answer is a list. Nothing here consumes
 // its operand, so nothing here is spelled `take`.
@@ -669,7 +669,7 @@ pub fn is_sorted_by[T](xs: List[T], le: fn(T, T) -> bool) -> bool {
 // and the checked machine answers `unsupported — closures in checked
 // execution` for it, which the doc gate accepts from a compiler lane.
 // The three-lane witness for each is its test file, over top-level fns.
-// One more constraint, measured red by the first sc50 gauntlet: §4's
+// One more constraint, measured red by the first #43 gauntlet: §4's
 // extractor classifies a LINE by its text, so a lambda holding `==` or
 // `<` in a `let` or `for` line becomes an `if let …` / `if for …` and
 // fails to parse. A lambda that compares rides inside an assertion line.
@@ -692,13 +692,13 @@ pub fn is_sorted_by[T](xs: List[T], le: fn(T, T) -> bool) -> bool {
 /// the call, which is what a `read` parameter is for, and an `f` that
 /// hands its own argument back is the caller's site, not this one.
 /// Because `f(x)` is a temporary this activation owns, the right
-/// spelling under wolf-lang#385 (ruled option 3, s167, unreleased) is
+/// spelling under wolf-lang#385 (ruled option 3, wolf-lang#410, unreleased) is
 /// `(mut out).push(take f(x))`, which MOVES it where the default copies.
 /// It is not written yet because it does not exist yet: at wolf 0.2.14
 /// both compiler rungs answer `E1007 — `push` takes `value` as plain
 /// `read`, no mode is written for it` (measured, F-0136), and that is a
 /// static refusal of this whole module, so every `std.list` row on both
-/// rungs would pay for it. It lands with the pin that carries s167, and
+/// rungs would pay for it. It lands with the pin that carries wolf-lang#410, and
 /// the cost line above changes with it.
 ///
 /// ```wolf-doc-example
@@ -735,7 +735,7 @@ pub fn map[T, U](xs: List[T], f: fn(T) -> U) -> List[U] {
 /// elements do escape, in the returned list. That clause says in its own
 /// words that it does not reach the builtin store which keeps a `read`
 /// argument inside its receiver; that is wolf-lang#385, **ruled option
-/// 3** (s167, unreleased): `push` COPIES a non-`Copy` element by
+/// 3** (wolf-lang#410, unreleased): `push` COPIES a non-`Copy` element by
 /// default, and `push(take v)` moves it. The default copy is exactly the
 /// copy this function needs, so writing `copy x` here would buy a second
 /// one. `push`'s copy is deep on the native tiers (`[mem.tier0.move.3]`,
@@ -830,7 +830,7 @@ pub fn sum(xs: List[int]) -> int {
 /// pairs, indices from 0, plus `push`'s own copy of each pair — the
 /// pairs escape with the element inside them
 /// (`[mem.tier0.mode.read]`, wolf-lang#366), and the store that copies
-/// them is wolf-lang#385's, ruled option 3 (s167, unreleased): `push`
+/// them is wolf-lang#385's, ruled option 3 (wolf-lang#410, unreleased): `push`
 /// copies a non-`Copy` element by default, deeply on the native tiers
 /// (`[mem.tier0.move.3]`, wolf-lang#384) — a scalar costs nothing, a
 /// `str` shares its bytes, a `List` element copies its buffer. No `copy`
@@ -868,7 +868,7 @@ pub fn enumerate[T](xs: List[T]) -> List[(int, T)] {
 /// BOTH lists are `read` parameters and both elements escape inside the
 /// pairs (`[mem.tier0.mode.read]`, wolf-lang#366), and the copy that
 /// makes that legal is `push`'s under wolf-lang#385, ruled option 3
-/// (s167, unreleased), deep on the native tiers
+/// (wolf-lang#410, unreleased), deep on the native tiers
 /// (`[mem.tier0.move.3]`, wolf-lang#384). It stops at the shorter list
 /// because a length mismatch is not an access out of range.
 ///
@@ -940,7 +940,7 @@ pub fn sort_by[T](mut xs: List[T], less: fn(T, T) -> bool) {
         return
     }
     // The merge runs over scratch lists in the ambient region; the sorted
-    // order is written back into `xs` by index (sc72, #92), so `xs` keeps
+    // order is written back into `xs` by index (#96, #92), so `xs` keeps
     // its storage and its region and only the scratch is per call.
     var src = List[T]()
     for x in xs {
@@ -1002,7 +1002,7 @@ pub fn sort_by[T](mut xs: List[T], less: fn(T, T) -> bool) {
 /// building that copy — the elements escape in the returned list and
 /// `xs` is a `read` parameter (`[mem.tier0.mode.read]`, wolf-lang#366),
 /// and the store that copies them is wolf-lang#385's, ruled option 3
-/// (s167, unreleased), deep on the native tiers
+/// (wolf-lang#410, unreleased), deep on the native tiers
 /// (`[mem.tier0.move.3]`, wolf-lang#384).
 /// `std.sort.sorted_by` is the `Ordering` twin that runs on no lane
 /// (F-0029) and keeps its qualified spelling.
@@ -1098,7 +1098,7 @@ fn sort_ord[T: cmp.Ord](mut xs: List[T]) {
 /// combinators).
 ///
 /// **Its lanes, and the two rows behind them** (F-0135). It ships at
-/// wolf-std `42d42b9` and not before: until sc49 rewrote `std.cmp`'s
+/// wolf-std `42d42b9` and not before: until #40 rewrote `std.cmp`'s
 /// `Ordering` impls without a product pattern, the `use std.cmp` above
 /// made EVERY importer of this module `unsupported` on the native rung,
 /// which is the "budget a module by its worst body" rule. The checked

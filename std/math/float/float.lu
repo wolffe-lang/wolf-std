@@ -3,7 +3,7 @@
 //! std.math.float — floating-point numerics over `f64`: predicates,
 //! decomposition, rounding, and the transcendentals. Stability tier: core.
 //!
-//! **The pure-wolf decision (sc04's Target 2, D31 applied).** Every
+//! **The pure-wolf decision (`49ac20a`'s Target 2 applied).** Every
 //! function here is implemented in ordinary wolf — range reduction plus
 //! polynomial evaluation — and NOT delegated to a platform libm. The
 //! reason is differential testability: a libm binding would make
@@ -22,7 +22,7 @@
 //! bound is a measurement, not an aspiration: where a function does not
 //! reach 2 ulp on some input class, the function says so. Faithful
 //! rounding (≤ 1 ulp) is NOT claimed anywhere, and correctly-rounded
-//! (≤ 0.5 ulp) is not a v1 promise for any transcendental — the s37
+//! (≤ 0.5 ulp) is not a v1 promise for any transcendental — the wolf-lang `01ab40c`
 //! intrinsics layer is where a hardware `sqrt` and friends would earn
 //! those, and this source stays the semantic reference either way
 //! (F-0028).
@@ -40,7 +40,7 @@
 //! false there and true everywhere else (F-0027). Every inequality here
 //! is spelled `!(x == y)`, which agrees on all three lanes.
 //!
-//! Not here, by contract: float parsing and printing (sc05 owns the
+//! Not here, by contract: float parsing and printing (`77bb253` owns the
 //! decimal boundary; this module ships only the binary `to_bits`
 //! currency), statistics, complex, decimal, and any SIMD or intrinsic
 //! fast path.

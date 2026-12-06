@@ -5,10 +5,10 @@
 //! kill it, and end this process. Stability tier: core.
 //!
 //! **The PARENT half of descriptor inheritance lives here** (`start_with`,
-//! sc39), and the child half is `std.net.adopt_listener` (sc37). A prefork
+//! `551357e`), and the child half is `std.net.adopt_listener` (`42a0a4a`). A prefork
 //! master binds its listeners once, spawns each worker with the set, and
 //! each worker adopts by POSITION — descriptors `3, 4, …` in the order
-//! given, `[os.proc.inherit]`. Until sc39 that handshake was written
+//! given, `[os.proc.inherit]`. Until `551357e` that handshake was written
 //! across two tiers, the parent through the builtin and the child through
 //! `std.net`, which is the one thing wolf-std#6's consumer named that was
 //! wolf-std's to fix rather than a consumer's to accept (wolf-std#9). **The
@@ -34,7 +34,7 @@
 //! `set_core_limit` and `core_off` reach the host's process table
 //! (`own_group`, `own_session` and `core_limit` read this process's
 //! context: `env`), are tagged `exec` in the toolchain's
-//! sandbox table, and are categorically refused at comptime (D33) — with
+//! sandbox table, and are categorically refused at comptime — with
 //! the sandbox table's own reason, which is worth quoting because it is
 //! sharper than "determinism": *compiling a package must never run or
 //! terminate programs on the machine that compiles it*. `wolf add` may not
@@ -55,11 +55,11 @@
 //! comptime-unreachable at the same time — exactly where `std.net`'s address
 //! helpers and `std.fs`'s path helpers stand.
 //!
-//! **Errors are rows, never traps** (D30, §14): a program that is not
+//! **Errors are rows, never traps** (§14): a program that is not
 //! there, a directory that will not execute, a child that died on a
 //! signal, a handle that was already reaped — every one of them is an
 //! ORDINARY outcome a caller handles with `else` or propagates with `?`.
-//! Nothing here traps. The vocabulary is the s40 builtin tier's, adopted
+//! Nothing here traps. The vocabulary is the wolf-lang `73ea338` builtin tier's, adopted
 //! verbatim so std adds no translation layer:
 //!
 //! - `not_found` — no such program (and the same tag for an EMPTY argv,
@@ -85,26 +85,26 @@
 //! says so once so that no caller writes the convention out).
 //!
 //! **A child's stdio is INHERITED, and this paragraph said the opposite
-//! for four sprints.** It was headed "the stdio of a child is CLOSED at
+//! for four changes.** It was headed "the stdio of a child is CLOSED at
 //! this pin" and said `os_spawn` wired all three streams to the host's
 //! null device, so nothing a child wrote reached the parent's streams.
-//! **Measured at sc39 and false**: a self-spawned child's `print` lands
+//! **Measured at `551357e` and false**: a self-spawned child's `print` lands
 //! in the PARENT's stdout on the native lane, and on the checked lane the
 //! child's diagnostics land on the parent's stderr. Both spawn builtins
 //! behave this way, with an empty inherit set and with a non-empty one.
-//! The claim was never checkable here, because until sc39 no test in this
+//! The claim was never checkable here, because until `551357e` no test in this
 //! repository ran a child at all (F-0066); `tests/process/prefork_handoff.lu`
 //! is the first, and it is what caught this.
 //!
 //! So: a child's output and diagnostics go WHERE THIS PROGRAM'S GO. Its
 //! input does not: `[os.proc.spawn]` wires a child's descriptor 0 to the
-//! null device, and the sentence that stood here until s215 ("a child can
+//! null device, and the sentence that stood here until wolf-interp#213 ("a child can
 //! read this program's input") was never what the clause said. A library
 //! that spawns a helper is putting that helper's chatter into its
 //! caller's streams — plan for it.
 //!
-//! **Capture arrived at s215, and it is a map, not a mode.** wolf-lang
-//! s215 added `os_pipe` and `os_spawn_fds` (`[os.proc.pipe]`,
+//! **Capture arrived at wolf-interp#213, and it is a map, not a mode.** wolf-lang
+//! wolf-interp#213 added `os_pipe` and `os_spawn_fds` (`[os.proc.pipe]`,
 //! `[os.proc.fds]`): a `Command` now carries a DESCRIPTOR MAP, built with
 //! `set_stdin`, `set_stdout`, `set_stderr`, `set_fd` and `close_fd`, and
 //! `pipe()` makes the two `std.fs` files a map hands down. A pipeline is
@@ -133,8 +133,8 @@
 //! field is private at this pin, so a forged handle is a checkable
 //! condition rather than a contract violation.
 //!
-//! **Jobs: the poll, the status and the group (sc64, wolf 0.2.31's s241
-//! and s242, rulings #79 and #84).** A shell's children change in three
+//! **Jobs: the poll, the status and the group (#71, wolf 0.2.31's wolf-interp#252
+//! and wolf-interp#254).** A shell's children change in three
 //! ways, and `Status` keeps them apart: an exit (0..255), an end by a
 //! signal (`-N`) and a stop (`256 + N`), which is not an ending — a
 //! stopped job is alive and waits for `fg` or `bg`. `poll` looks at every
@@ -146,7 +146,7 @@
 //! member. `lead_group` and `join_group` move THIS process (an interactive
 //! shell at start and at exit; GNU `timeout` before its command).
 //!
-//! **A core, and the end by a signal (sc66, wolf 0.2.33's s246, ruling
+//! **A core, and the end by a signal (#78, wolf 0.2.33's wolf-lang#789, ruling
 //! #88).** The released `wait_status` and `poll` answer `-N` for an end by
 //! signal `N` whether or not the host wrote a core, and `Status` keeps
 //! every answer it gave (R3 = D). A program that must say "(core dumped)"
@@ -156,7 +156,7 @@
 //! Which ends dump core is the host's. `exit_signal` ends THIS process by
 //! a signal, so its parent reads the end its command had (R2).
 //!
-//! **The fork (sc69, wolf 0.2.34's s247, rulings #90 and #95).** `fork`
+//! **The fork (#86, wolf 0.2.34's wolf-lang#803).** `fork`
 //! makes a child that runs on from the call, a copy of this program — a
 //! shell's subshell, where `start` runs another program. The parent's
 //! answer names the child as a `Child` every call above serves; the
@@ -166,7 +166,7 @@
 //! and windows answer `unsupported`, and a program's in-process path
 //! runs there.
 //!
-//! **The core a process's end may leave (sc72, wolf 0.2.35's s253,
+//! **The core a process's end may leave (#96, wolf 0.2.35's wolf-lang#847,
 //! `[os.proc.core]`).** `core_limit` reads this process's core limit as a
 //! `CoreLimit` (soft and hard, -1 unlimited; read first, the limit it was
 //! born with), `set_core_limit` sets it for this process and every child
@@ -176,7 +176,7 @@
 //! reader is `env` (it reads this process's context, with `own_group`);
 //! the set and the off call are `exec`, with `exit_signal`.
 //!
-//! **A session of its own (sc81, wolf 0.2.39's s290, `[os.proc.session]`,
+//! **A session of its own (#143, wolf 0.2.39's wolf-lang#1089 and wolf-lang#1102, `[os.proc.session]`,
 //! `[os.term.session]`).** A session is the unit a terminal belongs to:
 //! its keys, its hangup and its background stops reach every group of the
 //! session that holds it, and nothing outside. `start_session` starts a
@@ -196,7 +196,7 @@
 //! output(c: Command) -> str ! {not_found, denied, signal, io}
 //! stdin_text(mut c: Command, text: str)
 //!     A child's whole stdout as a `str`, and text written to its stdin,
-//!     as one call each. Buildable since s215 from `pipe` and the map,
+//!     as one call each. Buildable since wolf-interp#213 from `pipe` and the map,
 //!     and left out on purpose until a consumer needs the convenience:
 //!     the only correct `output` reads the pipe WHILE the child runs (a
 //!     child that fills a pipe nobody drains blocks forever), which
@@ -211,8 +211,8 @@
 //!     not documented as if it were the same.
 //! try_wait(mut ch: Child) -> int ! {none, signal, io}
 //!     Has THIS one finished? Not a per-handle try: since wolf 0.2.31
-//!     `poll` (s242, ruling #84) answers "has any child of mine ended or
-//!     stopped?" without blocking, and ruling #84 R1 chose that shape
+//!     `poll` (wolf-interp#254) answers "has any child of mine ended or
+//!     stopped?" without blocking, and that shape was chosen
 //!     over a try per handle (one call per job per look).
 //! wait_timeout(mut ch: Child, d: Duration)
 //!     Same gap as the net tier's deadline (F-0049): no builtin arms one.
@@ -220,7 +220,7 @@
 //!     The `Child`'s field is the MACHINE's table index, not the host's
 //!     process id, so an accessor named `pid` would name something this
 //!     tier does not have. Nothing reports a real pid (F-0065).
-//! signal_of(…) -> int  (arrived: `signal_of(Status)`, sc64)
+//! signal_of(…) -> int  (arrived: `signal_of(Status)`, #71)
 //!     Which signal killed it. `wait`'s `signal` row still carries no
 //!     payload; `wait_status` and `poll` answer the number, and
 //!     `Status` reads it (an end by signal, apart from a stop).
@@ -230,21 +230,21 @@
 //!     goes on serving after the parent returns to its loop, and a call
 //!     that blocks until the child exits is the opposite of that. `run`
 //!     earns its place for the commonest case; this one would have no
-//!     case at all, and a convenience nobody can use is surface (sc39).
+//!     case at all, and a convenience nobody can use is surface (`551357e`).
 //! ```
 //!
 //! **Lanes, and the paragraph that used to stand here was out of date.**
 //! It said the checked tier was the only lane that starts a process and
 //! that the native rung refused the whole module by name ("process
-//! builtins in native lowering (checked lane only at s40)"). Both were
-//! true when written and neither is now: **s107 (`1b149ba`) crossed the
+//! builtins in native lowering (checked lane only at wolf-lang `73ea338`)"). Both were
+//! true when written and neither is now: **wolf-lang `3f4a007` (`1b149ba`) crossed the
 //! process trio natively**, and the ledger has said `native = "run"` for
 //! every file in `tests/process/` since. lupin was declined by design at
-//! s40 and its conformance pin now carries the whole os family, so
+//! wolf-lang `73ea338` and its conformance pin now carries the whole os family, so
 //! `not_found_row`, `forged_handle_io_rows`, `use_after_wait`,
 //! `exit_code` and `builder` are all THREE-lane today. The stale sentence
-//! survived four sprints because prose is what no gauntlet reads (sc38's
-//! lesson, one module over); it is corrected here at sc39 against the
+//! survived four changes because prose is what no gauntlet reads (`fe997c1`'s
+//! lesson, one module over); it is corrected here at `551357e` against the
 //! ledger, which is the artifact that measured.
 //!
 //! **`start_with` is the one function whose lanes are still uneven, and
@@ -263,8 +263,8 @@
 //! Three refusals, three reasons, and none of them a calendar.
 //!
 //! **No doc example in this module starts a real program**, and that is a
-//! portability statement rather than a shortcut. (Rows do since sc64 —
-//! `process/poll_job.lu` starts `/bin/sleep`, sc66's
+//! portability statement rather than a shortcut. (Rows do since #71 —
+//! `process/poll_job.lu` starts `/bin/sleep`, #78's
 //! `process/wait_core_rows.lu` `/bin/sh` — and print their lines for that
 //! reason on windows, which has neither; the rest of this paragraph is the
 //! record from before them.) There is no program every tier-1 host has
@@ -278,14 +278,14 @@
 //! in the toolchain's own unix-gated tests, and this module's inability to
 //! witness it here is filed as F-0066 rather than papered over.
 //!
-//! **One of F-0066's three legs came off at the sc12 pin, and the filing
+//! **One of F-0066's three legs came off at the `7175949` pin, and the filing
 //! stays open — which is worth stating precisely rather than leaving to be
 //! inferred from a closed finding.** The filing named the cheapest fix as
-//! an `os_exe` builtin, "which lets a test spawn ITSELF", and s90 landed
+//! an `os_exe` builtin, "which lets a test spawn ITSELF", and wolf-lang `17ba766` landed
 //! exactly that (wolf-lang#69: `os_exe() -> str ! {io}`, the running
 //! executable's path, capability `Env` and comptime-refused beside
 //! `os_cwd`). So the clause "a wolf program cannot learn its own path" is
-//! RETIRED: it was true from sc11 to sc12 and it is not true now. The
+//! RETIRED: it was true from `f1f7c5a` to `7175949` and it is not true now. The
 //! finding is not closed, because its other two legs hold. A self-spawn
 //! test would run on the CHECKED lane alone — the native rung still refuses
 //! the process trio by name and lupin still declines it by design, both
@@ -450,9 +450,9 @@ pub struct Pipe {
 /// `read` never sees `eof` while any copy is. The pipeline idiom is: make
 /// the pipe, start both stages, close this program's two ends, wait.
 ///
-/// Capability `exec` (ruling #54: a pipe exists to wire a child, so
+/// Capability `exec` (a pipe exists to wire a child, so
 /// `os_pipe` is charged with the spawn family, not `io`); refused at
-/// comptime (D33). Delegates to `os_pipe` (wolf-lang s215,
+/// comptime. Delegates to `os_pipe` (wolf-lang wolf-interp#213,
 /// `[os.proc.pipe]`).
 ///
 /// A prose example, because a doc example imports exactly the documented
@@ -555,7 +555,7 @@ fn place(mut c: Command, child: int, source: int) {
 /// goes where this program's writes go. Its standard INPUT is the null
 /// device — it reads end-of-file at once and never this program's input
 /// (`[os.proc.spawn]`; this doc said "it can read this program's input"
-/// until s215, which the clause never did). **With a map** (`set_stdin`,
+/// until wolf-interp#213, which the clause never did). **With a map** (`set_stdin`,
 /// `set_stdout`, `set_stderr`, `set_fd`, `close_fd`) each descriptor it
 /// names is what the child gets, and the rest keep that posture — so
 /// `set_stdout(mut c, p.write)` with `p = process.pipe()?` is how a caller
@@ -573,8 +573,8 @@ fn place(mut c: Command, child: int, source: int) {
 /// that borrowed the keyword's word for the other one would have invited
 /// the confusion the type system then has to unpick.
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to `os_spawn`,
-/// or to `os_spawn_fds` (wolf-lang s215, `[os.proc.fds]`) when the
+/// Capability `Exec`; refused at comptime. Delegates to `os_spawn`,
+/// or to `os_spawn_fds` (wolf-lang wolf-interp#213, `[os.proc.fds]`) when the
 /// command carries a descriptor map.
 ///
 /// ```wolf-doc-example
@@ -619,8 +619,8 @@ pub fn start(c: Command) -> Child ! {unsupported, invalid, not_found, denied, io
 ///
 /// **The set is on the SPAWN and not on the `Command`, and that is the
 /// one design decision in this function.** It was asked as a question at
-/// sc37 and answered from real code by the consumer that needed it
-/// (lobo, ws18): a master binds its listeners ONCE and keeps them for
+/// `42a0a4a` and answered from real code by the consumer that needed it
+/// (lobo): a master binds its listeners ONCE and keeps them for
 /// its whole life, because a REPLACEMENT worker has to inherit the same
 /// socket; it then spawns worker 1, worker 2, … and re-spawns worker 2
 /// after a `kill -9`. The listener set is a property of the MASTER and
@@ -692,7 +692,7 @@ pub fn start(c: Command) -> Child ! {unsupported, invalid, not_found, denied, io
 /// A started child MUST be waited for — `wait(take ch)` is what reaps it
 /// — exactly as for `start`.
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to
+/// Capability `Exec`; refused at comptime. Delegates to
 /// `os_spawn_with`.
 ///
 /// A prose example, because a doc example imports exactly the documented
@@ -746,7 +746,7 @@ fn split_argv(c: Command) -> (str, List[str], bool) {
     (exe, args, named)
 }
 
-/// **s219 (`[os.proc.job]`): start `c` as a job.** `group` -1 leaves the
+/// **wolf-interp#217 (`[os.proc.job]`): start `c` as a job.** `group` -1 leaves the
 /// child in this process's group, 0 makes it the leader of a new group
 /// (whose id is `pid(child)`), a positive id joins that group — a
 /// pipeline's later stages join the first's. `defaults` is a set of
@@ -782,7 +782,7 @@ pub fn start_foreground(c: Command, group: int, tty: fs.File, defaults: int) -> 
     Child { slot: os_spawn_job(exe, args, c.fds, group, tty.fd, defaults)? }
 }
 
-/// **s290 (`[os.proc.session]`, sc81): start `c` as the leader of a new
+/// **wolf-lang#1089 and wolf-lang#1102 (`[os.proc.session]`, #143): start `c` as the leader of a new
 /// session**, WITHOUT waiting for it. The child's session id, group id and
 /// process id are one number (`pid(child)`, and `group_of(child)` names its
 /// group). The spawn itself gives it no controlling terminal; `defaults`
@@ -810,7 +810,7 @@ pub fn start_foreground(c: Command, group: int, tty: fs.File, defaults: int) -> 
 /// host's number in `os_error()`. Never traps, and a row starts nothing.
 /// A started child MUST be waited for, as `start`'s.
 ///
-/// Capability `Exec`; refused at comptime (D33). The checked machine
+/// Capability `Exec`; refused at comptime. The checked machine
 /// spawns through its own path, its child taking the same first step.
 /// lupin 0.1.61 answers the shape rows and refuses a well-formed spawn by
 /// name (Rust's standard library has no stable new-session spawn).
@@ -844,7 +844,7 @@ pub fn pid(ch: Child) -> int ! {io} {
     os_proc_pid(ch.slot)?
 }
 
-/// **s219 (`[os.proc.status]`): wait, and say how it ended.** The exit
+/// **wolf-interp#217 (`[os.proc.status]`): wait, and say how it ended.** The exit
 /// code (0..255), or `-N` for a child ended by signal N — the number a
 /// shell reports as `128 + N` (`killed_by` reads it). Reaps, as `wait`.
 pub fn wait_status(take ch: Child) -> int ! {io} {
@@ -871,7 +871,7 @@ pub fn killed_by(status: int) -> int {
 /// `is_signalled` and `is_stopped`, and `exit_code`, `signal_of` and
 /// `stopped_by`. `N` is this host's signal number (`signal.number`
 /// gives a meaning's): `SIGSTOP` is 19 on linux and 17 on macOS. A value
-/// no host answers — 256, or 512 and above, which ruling #84 R4 keeps
+/// no host answers — 256, or 512 and above, which stay
 /// free for a continue — is of no kind: all three predicates are false.
 pub struct Status {
     value: int,
@@ -1007,7 +1007,7 @@ pub struct Change {
 }
 
 /// Look, without waiting, for a child of this program's that ended or
-/// stopped since it was last looked at (`[os.proc.poll]`, ruling #84):
+/// stopped since it was last looked at (`[os.proc.poll]`):
 /// the first such child in the order they were started, reaped if it
 /// ended. One `waitpid(pid, WNOHANG | WUNTRACED)` per live child and
 /// never the host's "any child", so a child this program did not start
@@ -1032,7 +1032,7 @@ pub struct Change {
 /// cannot see a stop).
 ///
 /// Capability `Exec` (it reaps, with `wait_status`); refused at comptime
-/// (D33). Delegates to `os_wait_poll` (wolf-lang s242).
+///. Delegates to `os_wait_poll` (wolf-lang wolf-interp#254).
 ///
 /// ```wolf-doc-example
 /// let c = process.poll() else |_| { process.Change { changed: true, child: process.Child { slot: -1 }, status: process.status_from(512), live: -1 } }
@@ -1052,7 +1052,7 @@ pub fn poll() -> Change ! {io} {
     Change { changed: true, child: Child { slot: h }, status: Status { value: s }, live: -1 }
 }
 
-/// **s246 (`[os.proc.status]`, ruling #88 R3 = D): wait, and say how it
+/// **wolf-lang#789 (`[os.proc.status]`): wait, and say how it
 /// ended, a core included.** `wait_status`'s answer — the exit code
 /// (0..255), or `-N` for an end by signal `N` — except that a child that
 /// dumped core (the host's `WCOREDUMP`) answers **`-(256 + N)`**, below
@@ -1067,8 +1067,8 @@ pub fn poll() -> Change ! {io} {
 /// pattern only where the limit allows, and windows never.
 ///
 /// Rows: `io` for a forged or reaped handle. Never traps. Capability
-/// `Exec`; refused at comptime (D33). The checked machine answers it as
-/// the runtime does, and so does lupin 0.1.55 (is77, wolf-interp#263:
+/// `Exec`; refused at comptime. The checked machine answers it as
+/// the runtime does, and so does lupin 0.1.55 (wolf-interp#264, wolf-interp#263:
 /// an exit and a forged handle measured). Delegates to
 /// `os_wait_status_core`.
 ///
@@ -1125,7 +1125,7 @@ pub struct CoreChange {
     core: bool,
 }
 
-/// **s246 (`[os.proc.poll]`, ruling #88 R3 = D): `poll`, a core
+/// **wolf-lang#789 (`[os.proc.poll]`): `poll`, a core
 /// included.** The same look at every child this program started,
 /// without waiting, in the order they were started, with an end that
 /// dumped core reported as such — what a shell needs to say "(core
@@ -1135,11 +1135,11 @@ pub struct CoreChange {
 ///
 /// Rows: `poll`'s (`io` once for a child the host reaped behind the
 /// table's back). Never traps, never blocks but behind a blocking `wait`
-/// on another task. Capability `Exec`; refused at comptime (D33). The
+/// on another task. Capability `Exec`; refused at comptime. The
 /// checked machine answers it as the runtime does. lupin 0.1.55 answers
 /// the poll with no child as `poll` does and refuses one with a live
 /// child by name, since its host has no stop to report (std's
-/// `try_wait`; is77, wolf-interp#263). Delegates to `os_wait_poll_core`.
+/// `try_wait`; wolf-interp#264, wolf-interp#263). Delegates to `os_wait_poll_core`.
 ///
 /// ```wolf-doc-example
 /// let c = process.poll_core() else |_| { process.CoreChange { change: process.Change { changed: true, child: process.Child { slot: -1 }, status: process.status_from(512), live: -1 }, core: true } }
@@ -1172,7 +1172,7 @@ pub fn poll_core() -> CoreChange ! {io} {
 }
 
 /// A process GROUP: the unit a job is, and what `std.signal`'s
-/// `send_group` reaches (ruling #79 R1: the type is std's, over the
+/// `send_group` reaches (the type is std's, over the
 /// builtin tier's group ids). A shell starts each job as a group
 /// (`start_job` with group 0, the later stages of a pipeline joining the
 /// first's), and `kill %1`, `fg`, `bg` and Ctrl-Z act on the whole group:
@@ -1210,8 +1210,8 @@ pub fn group_of(leader: Child) -> Group ! {io} {
 /// host without groups (windows). lupin declines by name, so the example
 /// is prose: `signal.send_group(process.own_group()?, m)` is `kill -m 0`.
 ///
-/// Capability `env` (process context, as `term.group`, ruling #70 R8);
-/// refused at comptime (D33). Delegates to `os_pgid`.
+/// Capability `env` (process context, as `term.group`);
+/// refused at comptime. Delegates to `os_pgid`.
 pub fn own_group() -> Group ! {unsupported} {
     Group { id: os_pgid()? }
 }
@@ -1229,7 +1229,7 @@ pub fn own_group() -> Group ! {unsupported} {
 /// is prose: after `process.lead_group()?`, `process.own_group()?.id` is
 /// this process's id.
 ///
-/// Capability `Exec` (ruling #79 R6); refused at comptime (D33).
+/// Capability `Exec` ; refused at comptime.
 /// Delegates to `os_set_pgid(0)`.
 pub fn lead_group() -> () ! {denied, invalid, io, unsupported} {
     os_set_pgid(0)?
@@ -1246,7 +1246,7 @@ pub fn lead_group() -> () ! {denied, invalid, io, unsupported} {
 /// one that does not exist; `io` otherwise. Never traps. lupin answers the
 /// `invalid` rows and declines a well-formed call by name.
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to
+/// Capability `Exec`; refused at comptime. Delegates to
 /// `os_set_pgid`.
 ///
 /// ```wolf-doc-example
@@ -1258,7 +1258,7 @@ pub fn join_group(g: Group) -> () ! {denied, invalid, io, unsupported} {
     os_set_pgid(g.id)?
 }
 
-/// **s290 (`[os.term.session]`, sc81): make THIS process the leader of a
+/// **wolf-lang#1089 and wolf-lang#1102 (`[os.term.session]`, #143): make THIS process the leader of a
 /// new session**, and of a new group in it, both ids its process id
 /// (`own_session()`, `own_group().id` and `std.env.pid()` agree after),
 /// with no controlling terminal. The terminal it had stops being its
@@ -1284,13 +1284,13 @@ pub fn join_group(g: Group) -> () ! {denied, invalid, io, unsupported} {
 /// a fork's child, `process.lead_session()?` and then
 /// `process.own_session()? == env.pid()`.
 ///
-/// Capability `Exec`, with `lead_group`; refused at comptime (D33).
+/// Capability `Exec`, with `lead_group`; refused at comptime.
 /// Delegates to `os_setsid`.
 pub fn lead_session() -> () ! {denied, io, unsupported} {
     os_setsid()?
 }
 
-/// **s290 (`[os.term.session]`, sc81): this process's session id**
+/// **wolf-lang#1089 and wolf-lang#1102 (`[os.term.session]`, #143): this process's session id**
 /// (`getsid(0)`): its own process id when it leads its session, the
 /// leader's otherwise. A session id is compared, never passed: no call
 /// takes one, so it is an `int` (a `Group` is a type because
@@ -1300,7 +1300,7 @@ pub fn lead_session() -> () ! {denied, io, unsupported} {
 /// the `wolf` process's session. lupin 0.1.61 refuses the call by name.
 ///
 /// Capability `env` (process context, with `own_group`); refused at
-/// comptime (D33). Delegates to `os_sid`.
+/// comptime. Delegates to `os_sid`.
 ///
 /// ```wolf-doc-example
 /// let s = process.own_session() else -1
@@ -1326,7 +1326,7 @@ pub fn own_session() -> int ! {unsupported} {
 /// table afterwards, so a second wait is a use-after-move the compiler
 /// rejects rather than an `io` row at run time (§14's handle rule).
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to `os_wait`.
+/// Capability `Exec`; refused at comptime. Delegates to `os_wait`.
 ///
 /// ```wolf-doc-example
 /// var forged = process.Child { slot: 4242 }
@@ -1353,7 +1353,7 @@ pub fn wait(take ch: Child) -> int ! {signal, io} {
 /// `std.fs.read` takes `mut` for advancing a position: the handle's fields
 /// do not move, the thing it names does (§14).
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to `os_kill`.
+/// Capability `Exec`; refused at comptime. Delegates to `os_kill`.
 ///
 /// ```wolf-doc-example
 /// var forged = process.Child { slot: 4242 }
@@ -1378,7 +1378,7 @@ pub fn kill(mut ch: Child) -> () ! {io} {
 /// that fills a pipe nobody is reading blocks with it — capture with
 /// `start`, read the pipe, then `wait`.
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to `os_spawn`
+/// Capability `Exec`; refused at comptime. Delegates to `os_spawn`
 /// and `os_wait`.
 ///
 /// ```wolf-doc-example
@@ -1439,8 +1439,8 @@ pub fn is_success(exit_code: int) -> bool {
 /// when the one found may not be run. A failed exec leaves this process as
 /// it was, its descriptors included.
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to `os_exec`
-/// (wolf-lang s225, `[os.proc.exec]`). lupin serves descriptors 0, 1 and
+/// Capability `Exec`; refused at comptime. Delegates to `os_exec`
+/// (wolf-lang wolf-interp#224, `[os.proc.exec]`). lupin serves descriptors 0, 1 and
 /// 2 in the map and refuses any other by name, as it does for `start`.
 ///
 /// ```wolf-doc-example
@@ -1459,7 +1459,7 @@ pub fn exec(c: Command, env: List[str]) -> () ! {unsupported, invalid, not_found
 
 /// Make THIS process another user, for good.
 ///
-/// **s236 (`[os.proc.ids.set]`).** After it the process is user `uid`,
+/// **wolf-interp#244 (`[os.proc.ids.set]`).** After it the process is user `uid`,
 /// group `gid`, with exactly the supplementary groups `groups` — its
 /// real, effective and saved ids all, in every thread. It is what `su`,
 /// `login` and a server that has bound its low port do, and it is one
@@ -1484,8 +1484,8 @@ pub fn exec(c: Command, env: List[str]) -> () ! {unsupported, invalid, not_found
 /// `unsupported` on every host but linux, by name (macOS has no way to
 /// read a drop back); `io` otherwise. Never traps.
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to
-/// `os_set_ids` (wolf-lang s236). lupin answers the `invalid` rows and
+/// Capability `Exec`; refused at comptime. Delegates to
+/// `os_set_ids` (wolf-lang wolf-interp#244). lupin answers the `invalid` rows and
 /// declines a well-formed call by name.
 ///
 /// ```wolf-doc-example
@@ -1510,9 +1510,9 @@ pub fn set_ids(uid: int, gid: int, groups: List[int]) -> () ! {denied, invalid, 
 /// wants a portable status writes one in `0..255`, and this sentence is
 /// where that is documented rather than discovered.
 ///
-/// Capability `Exec`; refused at comptime (D33) — a comptime program that
+/// Capability `Exec`; refused at comptime — a comptime program that
 /// could end the compiler is the sharpest case of that rule. Delegates to
-/// `os_exit`, which is the one member of the s40 `exec` family every rung
+/// `os_exit`, which is the one member of the wolf-lang `73ea338` `exec` family every rung
 /// executes: this function therefore runs under the interpreter too, and the
 /// only reason it is dark on the native rung is that lowering refuses the
 /// whole MODULE for the process trio beside it.
@@ -1525,7 +1525,7 @@ pub fn exit(code: int) {
     os_exit(code)
 }
 
-/// **s246 (`[os.signal.exit]`, ruling #88 R2): end THIS process by
+/// **wolf-lang#789 (`[os.signal.exit]`): end THIS process by
 /// `meaning`'s signal**, so that its parent reads the end as the end by
 /// that signal (`-N`: `signal_of`, `$?` `128 + N`) — what a wrapper whose
 /// command died of a signal does to die of the same one (GNU `timeout`,
@@ -1547,11 +1547,11 @@ pub fn exit(code: int) {
 /// Those are its only returns. As with `exit`, no `defer` runs and std flushes nothing.
 /// `std.signal.raise` is unchanged (it delivers one listenable meaning).
 ///
-/// Capability `Exec`, with `exit`; refused at comptime (D33). The checked
+/// Capability `Exec`, with `exit`; refused at comptime. The checked
 /// machine refuses it by name after the shape (it runs inside the `wolf`
 /// process, which a signal would end); lupin 0.1.55 answers the shape
 /// rows and refuses a well-formed end by name, since it has no
-/// `sigaction` and no `raise(3)` (is77, wolf-interp#261). Delegates to
+/// `sigaction` and no `raise(3)` (wolf-interp#264, wolf-interp#261). Delegates to
 /// `os_exit_signal`.
 ///
 /// ```wolf-doc-example
@@ -1573,7 +1573,7 @@ pub struct CoreLimit {
     hard: int,
 }
 
-/// **s253 (`[os.proc.core]`, wolf 0.2.35): this process's core limit**,
+/// **wolf-lang#847 (`[os.proc.core]`, wolf 0.2.35): this process's core limit**,
 /// `getrlimit(RLIMIT_CORE)` as a `CoreLimit`. Read before the program
 /// sets it, it is the limit the process was born with. The soft is at
 /// most the hard, and an unlimited hard admits any soft.
@@ -1584,7 +1584,7 @@ pub struct CoreLimit {
 /// (wolf-interp#277).
 ///
 /// Capability `env` (it reads this process's context, with `own_group`);
-/// refused at comptime (D33). Delegates to `os_core_limit`.
+/// refused at comptime. Delegates to `os_core_limit`.
 ///
 /// ```wolf-doc-example
 /// let l = process.core_limit() else |_| process.CoreLimit { soft: 0, hard: 0 }
@@ -1596,7 +1596,7 @@ pub fn core_limit() -> CoreLimit ! {unsupported} {
     CoreLimit { soft: soft, hard: hard }
 }
 
-/// **s253 (`[os.proc.core]`, wolf 0.2.35): set this process's core
+/// **wolf-lang#847 (`[os.proc.core]`, wolf 0.2.35): set this process's core
 /// limit**, `setrlimit(RLIMIT_CORE)`, for this process and every child it
 /// starts after the call. Each of `soft` and `hard` is -1 (unlimited) or
 /// a size in bytes; the soft is at most the hard.
@@ -1610,7 +1610,7 @@ pub fn core_limit() -> CoreLimit ! {unsupported} {
 /// checked machine sets the `wolf` process's own limit. lupin resolves the
 /// call from 0.1.59 (wolf-interp#277).
 ///
-/// Capability `Exec` (with `exit_signal`); refused at comptime (D33).
+/// Capability `Exec` (with `exit_signal`); refused at comptime.
 /// Delegates to `os_set_core_limit`.
 ///
 /// ```wolf-doc-example
@@ -1626,7 +1626,7 @@ pub fn set_core_limit(soft: int, hard: int) -> () ! {denied, invalid, unsupporte
     os_set_core_limit(soft, hard)?
 }
 
-/// **s253 (`[os.proc.core]`, wolf 0.2.35): this process dumps no core,
+/// **wolf-lang#847 (`[os.proc.core]`, wolf 0.2.35): this process dumps no core,
 /// whatever ends it**, on every host and every core pattern. On linux it
 /// sets the process's "dumpable" attribute to 0
 /// (`prctl(PR_SET_DUMPABLE, 0)`), the one switch a pattern that pipes
@@ -1647,7 +1647,7 @@ pub fn set_core_limit(soft: int, hard: int) -> () ! {denied, invalid, unsupporte
 /// the `wolf` process's own attribute. lupin resolves the call from 0.1.59
 /// (wolf-interp#277).
 ///
-/// Capability `Exec` (with `exit_signal`); refused at comptime (D33).
+/// Capability `Exec` (with `exit_signal`); refused at comptime.
 /// Delegates to `os_core_off`.
 ///
 /// ```wolf-doc-example
@@ -1659,7 +1659,7 @@ pub fn core_off() -> () ! {unsupported} {
     os_core_off()?
 }
 
-/// What one `fork` answered, in the process that reads it (s247,
+/// What one `fork` answered, in the process that reads it (wolf-lang#803,
 /// `[os.proc.fork]`). In the PARENT: `pid`, the child's process id
 /// (above 0), and `child`, its handle, which `wait`, `wait_status`,
 /// `wait_status_core`, `poll`, `poll_core`, `pid` and `kill` serve as
@@ -1671,7 +1671,7 @@ pub struct Fork {
     child: Child,
 }
 
-/// **s247 (`[os.proc.fork]`, rulings #90 and #95): make a child process
+/// **wolf-lang#803 (`[os.proc.fork]`): make a child process
 /// that runs on from this call**, a copy of this program. The call
 /// answers twice: in the parent a `Fork` naming the child, in the child
 /// a `Fork` whose `pid` is 0 (`is_child`). It is what a shell's
@@ -1697,8 +1697,8 @@ pub struct Fork {
 ///
 /// Rows: `busy` as above; `io` where the host refuses (a process limit,
 /// memory), its number in `os_error()`; `unsupported` on windows, which
-/// has no fork, and on **the checked machine** on every host (ruling #95
-/// R4 C), which is the `wolf` process interpreting the program — so a
+/// has no fork, and on **the checked machine** on every host,
+/// which is the `wolf` process interpreting the program — so a
 /// program with an in-process path takes it there and runs to its end,
 /// as on windows. Never traps. lupin 0.1.56 refuses the call by name on
 /// unix (std has no fork) and answers windows' `unsupported` (0.1.55 did
@@ -1706,7 +1706,7 @@ pub struct Fork {
 /// at once and are waited for take 0.119 s on the Linux build host (dash's `x=$(true)`
 /// 0.083 s).
 ///
-/// Capability `Exec`; refused at comptime (D33). Delegates to `os_fork`.
+/// Capability `Exec`; refused at comptime. Delegates to `os_fork`.
 ///
 /// ```wolf-doc-example
 /// let f = process.fork() else |_| process.Fork { pid: 0 - 1, child: process.Child { slot: 0 - 1 } }

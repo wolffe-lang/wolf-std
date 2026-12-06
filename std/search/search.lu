@@ -32,7 +32,7 @@
 //! are `int`-only by nature (they are checked integer arithmetic).
 //!
 //! Linear `contains` and `index_of` are NOT here: they are `std.list`'s
-//! (sc02, in `std/x/list_eq` while the `Eq` bound cannot dispatch), and
+//! (`3762a3c`, in `std/x/list_eq` while the `Eq` bound cannot dispatch), and
 //! one concept keeps one name across std (§1).
 //!
 //! BLOCKED(c05), named and bodiless: `min_by`, `max_by`, `sum_by`,

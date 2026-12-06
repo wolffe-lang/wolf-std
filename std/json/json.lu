@@ -3,25 +3,25 @@
 //! std.json — the JSON data model, its accessors, and the serializer.
 //! Stability tier: core.
 //!
-//! **The module is a READER now, and that is this sprint's whole story.**
-//! For eight sprints this was a complete DOM that could not be built from
+//! **The module is a READER now, and that is this change's whole story.**
+//! For eight changes this was a complete DOM that could not be built from
 //! text: `parse` and `unescape` were reviewed contracts, and `escape`
-//! carried a refusal. §14's debt clause — a contract ships in the sprint
-//! AFTER its blocker closes, one sprint of grace and no more — came due
+//! carried a refusal. §14's debt clause — a contract ships in the change
+//! AFTER its blocker closes, one change of grace and no more — came due
 //! here on all three at once, and all three are below as code.
 //!
 //! - **`parse`** was blocked by F-0037 (an enum returned through an error
 //!   row took the miss path on every call), closed at lupin 0.1.10 and
-//!   spent at sc13 on `get`/`at`. Its scanner has been writable since
-//!   sc09; the SIGNATURE was what was missing.
+//!   spent at `aad9939` on `get`/`at`. Its scanner has been writable since
+//!   `d132ce6`; the SIGNATURE was what was missing.
 //! - **`unescape`** was blocked by F-0057 — the walk was always fine, the
 //!   walk's OUTPUT was not, because decoding `é` means building `"é"` out
 //!   of the number 233 and nothing in the language built a `str` from a
-//!   number. s81 landed the prelude's validating `str_from_utf8`, and
+//!   number. wolf-lang `e794ea7` landed the prelude's validating `str_from_utf8`, and
 //!   **lupin 0.1.12 resolves it too** (F-0075 closed), which matters more
 //!   here than anywhere: the interpreter is this module's only executing
 //!   lane, so a primitive the compilers alone had would have left
-//!   `unescape` with no lane at all (sc10's `float_at` rule).
+//!   `unescape` with no lane at all (`b1a0473`'s `float_at` rule).
 //! - **`escape` is TOTAL** and its `boundary` tag is gone. The walk is a
 //!   byte walk now: the four characters JSON must escape are ASCII, every
 //!   byte of a multi-byte code point is ≥ 0x80 and therefore never one of
@@ -36,10 +36,10 @@
 //! `?` boundary and an `else` over one tag reads the same — but a caller
 //! matching on `boundary` by name does not, and there is no deprecation
 //! period in a library at this stage. It is one tag, removed once, in the
-//! sprint that made it removable.
+//! change that made it removable.
 //!
 //! **What `parse` costs the reader is one number-tier tag**, and the
-//! sc05 contract did not have it: the row is `{syntax, deep, overflow}`
+//! `77bb253` contract did not have it: the row is `{syntax, deep, overflow}`
 //! rather than `{syntax, deep}`. `overflow` is what a magnitude with no
 //! `f64` raises (`1e400`), because `std.fmt.decimal.parse_float` refuses
 //! it rather than answering infinity, and this module refuses to turn
@@ -51,7 +51,7 @@
 //! **The value model.** `Value` is one recursive enum with seven
 //! variants: `Null`, `Bool(bool)`, `Int(int)`, `Num(f64)`, `Str(str)`,
 //! `Arr(List[Value])` and `Obj(Map[str, Value])`. The number posture is
-//! the sprint contract's: integers keep their exactness in `Int` and only
+//! the change contract's: integers keep their exactness in `Int` and only
 //! non-integral (or out-of-range) numbers become `Num`, so a document
 //! carrying a 64-bit id round-trips through wolf without passing through
 //! a `f64` that cannot hold it. The i53 boundary is where the two
@@ -70,16 +70,16 @@
 //! not made rather than an omission; when the ordering question settles
 //! upstream, this module states whatever the answer is.
 //!
-//! **Every lane runs this module (wolf 0.2.35, sc72; wolf-std#93).** From
-//! sc05 to sc71 this paragraph said the wolfc lane was dark here by
+//! **Every lane runs this module (wolf 0.2.35, #96; wolf-std#93).** From
+//! `77bb253` to #95 this paragraph said the wolfc lane was dark here by
 //! construction — an imported module that produces an enum value was
 //! `unsupported` on the checked tier with no recorded type natively
 //! (F-0029, F-0012), and `Map` was untyped. Neither half is true now. The
 //! checked machine has run six of the nine `tests/json/` files since the
-//! sc44 and sc46 pins (`[type.map]` typed the DOM; wolf-lang#337's casts
+//! #28 and #33 pins (`[type.map]` typed the DOM; wolf-lang#337's casts
 //! convert), and from wolf 0.2.35 the native rung runs all nine: `Value`'s
 //! payload slots disagree (`Bool(bool)`, `Int(int)`, `Num(f64)`,
-//! `Str(str)`, `Arr(…)`, `Obj(…)`), and s257's spilled union
+//! `Str(str)`, `Arr(…)`, `Obj(…)`), and wolf-lang#870's spilled union
 //! (`[abi.native.enum]`) gives each conflicting slot a union where the
 //! rung used to refuse the layout. lupin runs all nine, as it always has.
 //! Three of the nine end `exit(1)` by design on every lane that runs them
@@ -96,8 +96,8 @@
 //! anything in scope silently becomes that thing (F-0036). This module now
 //! declares `pub fn parse`, so a `parse` TAG raised anywhere in it would
 //! resolve to that function and ride out as a value with no `else` firing
-//! and no diagnostic. Re-measured at this sprint's pins rather than
-//! inherited: the compiler closed its half at sc07 and **lupin still hands
+//! and no diagnostic. Re-measured at this change's pins rather than
+//! inherited: the compiler closed its half at `1750278` and **lupin still hands
 //! back the colliding thing**, silently. So `unescape` raises `syntax`
 //! too, which reads better anyway — a bad `\q` escape IS a syntax error in
 //! the document it came from.
@@ -117,7 +117,7 @@
 //! duplicate keys is legal and its readings differ across libraries, so
 //! the rule is stated here and held as a test rather than left to be
 //! inferred from the container. It is also the language's ruled reading
-//! (ruling #61, wolf-lang `[os.json.dup]`): a JSON object is a map, one
+//! (wolf-lang `[os.json.dup]`): a JSON object is a map, one
 //! member per name, at the position of its first appearance, holding its
 //! last value, and `len` counts names. `std.x.json`'s kernels read the
 //! same text the same way from wolf 0.2.27 / lupin 0.1.50 on; before
@@ -147,9 +147,9 @@ pub enum Value {
 /// A limit rather than a stack overflow, in BOTH directions and for the
 /// same reason: a JSON value can be built to any depth by a program and a
 /// document can be nested to any depth by whoever sent it, and there is no
-/// unwinding in wolf (D30), so a library that recurses until the stack ends
+/// unwinding in wolf, so a library that recurses until the stack ends
 /// hands its caller a denial-of-service surface rather than a function.
-/// `parse` was the sprint contract's example of the rule; `stringify`
+/// `parse` was the change contract's example of the rule; `stringify`
 /// shipped it first because it shipped first.
 ///
 /// ```wolf-doc-example
@@ -320,7 +320,7 @@ pub fn as_int(v: Value) -> int ! {kind} {
 /// Beyond 2^53 that rounding is lossy, which is exactly why `as_int`
 /// exists and does not do it.
 ///
-/// The `Int` line of the fence below was PROSE from sc44 to sc46, for a
+/// The `Int` line of the fence below was PROSE from #28 to #33, for a
 /// filed compiler bug rather than anything about this function: on the
 /// checked tier a value produced by `int as f64` compared unequal to
 /// every `f64` it was numerically equal to — `(3 as f64) == 3.0` was
@@ -437,8 +437,8 @@ fn obj_has(m: Map[str, Value], key: str) -> bool {
 /// (§8), so the trapping direction this function could have had does not
 /// exist and never will.
 ///
-/// **This function and `at` were written at sc05, tested, and withdrawn
-/// for five sprints** — a `Value` returned through an error row took the
+/// **This function and `at` were written at `77bb253`, tested, and withdrawn
+/// for five changes** — a `Value` returned through an error row took the
 /// miss path on every call, silently (F-0037, closed at lupin 0.1.10 and
 /// re-measured at 0.1.11 and again at 0.1.12). Nothing about the signature
 /// changed in the meantime, which is the point: the contract in the module
@@ -491,7 +491,7 @@ fn obj_get(m: Map[str, Value], key: str) -> Value ! {none} {
 /// same miss and not a from-the-end read; `^n` does not exist in wolf and
 /// inventing it here would be a second dialect.
 ///
-/// Withdrawn with `get` at sc05 and shipped with it now; see `get`.
+/// Withdrawn with `get` at `77bb253` and shipped with it now; see `get`.
 ///
 /// ```wolf-doc-example
 /// var xs = List[json.Value]()
@@ -572,7 +572,7 @@ pub fn len(v: Value) -> int ! {kind} {
 }
 
 /// `s` parsed as one JSON document — the direction this module could not
-/// go for eight sprints.
+/// go for eight changes.
 ///
 /// **The profile is RFC 8259, strictly**, and the module header lists what
 /// that excludes. Whitespace (space, tab, CR, LF) is allowed around every
@@ -637,7 +637,7 @@ struct Cursor {
 ///
 /// The first byte comes from ITERATING a one-character slice, not from
 /// indexing it. `s.bytes()[0]` was refused by wolfc's checked tier when
-/// this was written (F-0071, closed at the sc12 pin) and a shape that costs
+/// this was written (F-0071, closed at the `7175949` pin) and a shape that costs
 /// a lane is not one std writes even in a module whose other lanes were
 /// dark then (none is now: the header's lanes paragraph); the loop is kept
 /// because nothing about it got worse.
@@ -975,7 +975,7 @@ fn fits_int(text: str) -> bool {
 /// verbatim, because RFC 8259 permits raw UTF-8 and escaping it would only
 /// make the output bigger.
 ///
-/// **Total, as of sc14, and its `boundary` tag is gone.** For five sprints
+/// **Total, as of `1448604`, and its `boundary` tag is gone.** For five changes
 /// this function refused a string that held a non-ASCII code point AND,
 /// after it, a character needing an escape: the walk stepped one ASCII
 /// character at a time and nothing could measure a wider one. What removed
@@ -1047,17 +1047,17 @@ fn byte_escape(b: int) -> str {
 /// miss, and so is a lone surrogate, a truncated `\u`, and a trailing
 /// backslash. Text with no backslash in it comes back unchanged.
 ///
-/// **The tag is `syntax` and not the `parse` its sc05 contract named**,
+/// **The tag is `syntax` and not the `parse` its `77bb253` contract named**,
 /// because this module now has a FUNCTION called `parse` and a row tag
 /// that shares a name with anything in scope resolves to that thing —
 /// silently, with no `else` firing and no diagnostic (F-0036, re-measured
-/// under lupin at this sprint's pins and still live there). The rename is
+/// under lupin at this change's pins and still live there). The rename is
 /// also the better name.
 ///
-/// **What it waited four sprints for.** Decoding `é` means building
+/// **What it waited four changes for.** Decoding `é` means building
 /// `"é"` out of the number 233, and nothing in the language built a `str`
-/// from a number until s81's validating `str_from_utf8` (F-0057, closed at
-/// the sc13 pin, wrapped as `std.bytes.to_str`). An ASCII-only version
+/// from a number until wolf-lang `e794ea7`'s validating `str_from_utf8` (F-0057, closed at
+/// the `aad9939` pin, wrapped as `std.bytes.to_str`). An ASCII-only version
 /// would have refused text, which §9 forbids.
 ///
 /// ```wolf-doc-example
@@ -1095,7 +1095,7 @@ pub fn unescape(s: str) -> str ! {syntax} {
 /// The text one escape at `at` denotes, and the offset just past it.
 /// Private. A tuple rather than two functions because the two answers are
 /// one reading, and a `(str, int)` through a row runs on every lane that
-/// has rows at all (sc09 measured the `(str, str)` half).
+/// has rows at all (`d132ce6` measured the `(str, str)` half).
 fn escape_at(text: str, at: int) -> (str, int) ! {syntax} {
     let n = text.len
     if at + 1 >= n {
@@ -1244,7 +1244,7 @@ fn control_escape(i: int) -> str {
 
 /// `v` rendered as compact JSON text — no spaces, no newlines, keys in
 /// the map's unspecified order. One tag: `deep`, when nesting passes
-/// `depth_limit()`. It used to be two — `boundary` left with sc14's total
+/// `depth_limit()`. It used to be two — `boundary` left with `1448604`'s total
 /// `escape`, and a caller that named that tag is the one call site this
 /// module's history breaks.
 ///

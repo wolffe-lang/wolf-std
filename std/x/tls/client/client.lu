@@ -2,17 +2,17 @@
 //!
 //! std.x.tls.client — the TLS 1.3 CLIENT (RFC 8446, one profile) over
 //! the library's own proven halves. Stability tier: x — the FOURTH rung
-//! of the stdc-tls campaign (sprint sc29), and the rung that turns the
-//! stack AROUND: sc20's record layer, sc21's handshake machinery and
-//! sc22/sc23's chain validation were all built and vectored from the
+//! of the stdc-tls campaign (change `578f5b9`), and the rung that turns the
+//! stack AROUND: `a3798b1`'s record layer, `f52e208`'s handshake machinery and
+//! `b326f09` and `c8c0c28`'s chain validation were all built and vectored from the
 //! verifier's side, which IS the client's side — this module is the
 //! state machine that drives them against a live socket. A wolf program
 //! dials loopback TCP, shakes TLS 1.3 with the std server half,
 //! verifies the chain + CertificateVerify + Finished, exchanges
 //! application data, and closes.
 //!
-//! **The nursery banner (D31).** `std.x.tls.client` is not `std.tls`:
-//! its path, names and behaviour may change or vanish in one sprint; no
+//! **The nursery banner.** `std.x.tls.client` is not `std.tls`:
+//! its path, names and behaviour may change or vanish in one change; no
 //! other std module may depend on it. Its reason and graduation trigger
 //! live in `std/x/README.md`. It depends on SEVEN sibling residents —
 //! `std.x.tls.record` (seal/open + the key-schedule primitives),
@@ -20,8 +20,8 @@
 //! the §4.1 state machine), `std.x.tls.cert` (path validation),
 //! `std.x.crypto.curve25519` (X25519 + Ed25519 verify),
 //! `std.x.crypto.p256` (ECDSA-P256 verify), `std.x.crypto.p384`
-//! (ECDSA-P384 verify, sc79) and `std.x.crypto.rsa` (RSASSA-PSS verify,
-//! sc79) — plus the `std.net` FACADE
+//! (ECDSA-P384 verify, #132) and `std.x.crypto.rsa` (RSASSA-PSS verify,
+//! #132) — plus the `std.net` FACADE
 //! (a resident may depend on the facade). The resident-on-resident
 //! edges are named in the register beside the earlier rungs' own.
 //!
@@ -54,23 +54,23 @@
 //! new path enforces ALPN placement and response policy. The old pure
 //! EE checker remains structural; this is not a general extension audit.
 //!
-//! ## The CertificateVerify RETIREMENT (sc21's posture ends here)
+//! ## The CertificateVerify RETIREMENT (`f52e208`'s posture ends here)
 //!
-//! sc21 built the §4.4.3 signed octets and verified NOTHING (no
+//! `f52e208` built the §4.4.3 signed octets and verified NOTHING (no
 //! verifier existed for the trace's schemes). That posture RETIRES for
-//! two schemes at sc29: **ed25519 (0x0807)** verifies via sc18's
+//! two schemes at `578f5b9`: **ed25519 (0x0807)** verifies via `22c9021`'s
 //! `curve25519.verify` and **ecdsa_secp256r1_sha256 (0x0403)** verifies
-//! via sc23's `p256.verify_der` — both against the validated leaf's
-//! SPKI over the exact §4.4.3 content. sc79 adds the public PKI's:
+//! via `c8c0c28`'s `p256.verify_der` — both against the validated leaf's
+//! SPKI over the exact §4.4.3 content. #132 adds the public PKI's:
 //! **ecdsa_secp384r1_sha384 (0x0503)** via `p384.verify_der` and
 //! **rsa_pss_rsae_sha256/384/512 (0x0804..0x0806)** via
 //! `rsa.verify_pss` (MGF1 over the same hash, salt = digest length,
 //! RFC 8446 §4.2.3); every other scheme remains the named
-//! `unsupported_alg` (the sc22 honesty split, unchanged), and a weak
+//! `unsupported_alg` (the `b326f09` honesty split, unchanged), and a weak
 //! RSA leaf key is `weak_key`. NOTHING about a peer is trusted before
 //! path + CertificateVerify + Finished all pass. The path is
 //! `cert.validate_path` from the leaf to one of the caller's roots
-//! (sc79; the anchor-at-a-time search it replaces validated the whole
+//! (#132; the anchor-at-a-time search it replaces validated the whole
 //! chain once per root).
 //!
 //! ## The API shape: the caller owns the dial, the module owns the
@@ -110,18 +110,18 @@
 //! whose supported_versions is absent or not 0x0304 — TLS 1.2 shapes
 //! refuse by THIS name), `handshake_failure` (the suite is not 0x1303,
 //! or the peer alerted mid-handshake), `unexpected_message` (§4.1
-//! flow violations — reordered/duplicated/illegal flights, via sc21's
-//! `hs_step`). Keys: `zero` (the all-zero X25519 shared secret, sc18's
+//! flow violations — reordered/duplicated/illegal flights, via `f52e208`'s
+//! `hs_step`). Keys: `zero` (the all-zero X25519 shared secret, `22c9021`'s
 //! row, RFC 8446 §7.4.2). Identity: `cert.validate_path`'s twelve rows
 //! verbatim (`der`, `unsupported_alg`, `bad_signature`, `expired`,
 //! `not_yet_valid`, `name_mismatch`, `not_ca`, `issuer_mismatch`,
-//! `unknown_critical`, and since sc79 `weak_key`, `bad_usage`,
+//! `unknown_critical`, and since #132 `weak_key`, `bad_usage`,
 //! `name_constraints`) plus `bad_signature`/`unsupported_alg`/`weak_key`
 //! again from CertificateVerify, and `decrypt_error` (a wrong Finished,
-//! §4.4.4 — sc21's tag). Application data: `invalid` on `write` for a
+//! §4.4.4 — `f52e208`'s tag). Application data: `invalid` on `write` for a
 //! non-byte element (the net byte tier's tag, §14).
 //!
-//! ## Naming the row (sc31, wolf-std#3 — the first consumer's ask)
+//! ## Naming the row (`2d810dd`, wolf-std#3 — the first consumer's ask)
 //!
 //! Twenty named rows are twenty ACTIONS for a caller that routes on
 //! them, and twenty ARMS for a caller that only wants to say which one
@@ -150,7 +150,7 @@
 //! passed straight into a row-typed parameter — "control flow in an
 //! argument" at `mem` — while lupin and the native rung both run it.
 //! That is the same limit `std.option`'s six helpers have worn since
-//! sc06 (`tests/option/or_else_default.lu` is `wolfc = unsupported`
+//! `da3fe1b` (`tests/option/or_else_default.lu` is `wolfc = unsupported`
 //! for exactly this), so
 //!
 //! ```text
@@ -162,11 +162,11 @@
 //! would cost the checked lane. Probed on all three lanes before a
 //! line of this was written.
 //!
-//! ## Lanes (re-measured at the sc31 pin; the sc29 note is superseded)
+//! ## Lanes (re-measured at the `2d810dd` pin; the `578f5b9` note is superseded)
 //!
 //! The socket-bearing functions (`begin`/`complete`/`read`/`write`/
 //! `close`) ride `net.read_bytes`/`net.write_bytes`, and ALL THREE
-//! lanes reach them now: sc29 wrote this paragraph while lupin 0.1.18
+//! lanes reach them now: `578f5b9` wrote this paragraph while lupin 0.1.18
 //! could not resolve the byte tier (F-0102) and every loopback
 //! witness's lupin column was an honest `unsupported`; **0.1.19 paid
 //! F-0102 and the flagship RAN** — the full in-process handshake
@@ -176,15 +176,15 @@
 //! budget the same program measurably exhausts. The pure half — the
 //! flight parsers, the negotiation checks,
 //! `verify_certificate_verify`, the naming pair below, the constants —
-//! runs on all three lanes (lupin resolves lazily, the sc10 pure-half
+//! runs on all three lanes (lupin resolves lazily, the `b1a0473` pure-half
 //! discipline), and the RFC 8448 client-perspective vector test is
 //! three-lane. The ledger records the measured verdict per file, the
-//! sc25 per-rig honesty.
+//! `54764c1` per-rig honesty.
 //!
 //! **A handshake costs SECONDS, not milliseconds, at unoptimized
 //! tiers** — the lane note wolf-std#3 asked for, after the first
-//! consumer measured what this header had left to assumption. lobo's
-//! wsm04 doors measured ONE full client handshake against an OpenSSL
+//! consumer measured what this header had left to assumption. lobo
+//! measured ONE full client handshake against an OpenSSL
 //! server half at **~3.6s** on an M-series host at the NATIVE tier
 //! with `WOLF_MIDEND=0` (wolf-lang#146 keeps the mid-end off its
 //! release builds): four X25519 ladders plus the Ed25519 verifies
@@ -203,18 +203,18 @@
 //! c.sock, …)` inside `read(mut c: Client)` would cost the native lane.
 //! The portable spelling: hold the descriptor (an `int` field read is a
 //! copy), rebuild the one-field `net.Socket` wrapper at each call (a
-//! documented-legal construction, the sc08 forge rule), and let
+//! documented-legal construction, the `6338fec` forge rule), and let
 //! `close(take c)` consume the `Client` so staleness stays a static
 //! use-after-move exactly as the facade's own closers arrange.
 //!
-//! ## ct: (D53's retrofit clause)
+//! ## ct: (the crypto ladder's retrofit clause)
 //!
 //! Everything this module PARSES is public wire material (the server
-//! flight, certificates, signatures — the sc18 verify-is-public rule);
+//! flight, certificates, signatures — the `22c9021` verify-is-public rule);
 //! branches on it protect no secret. The key schedule, Finished and
 //! the record AEAD carry SECRETS through sc20/sc21/sc16/sc18's own
 //! `ct:` lines; this module adds no secret-dependent branch of its own
-//! — the Finished compare is sc21's `ct_eq`
+//! — the Finished compare is `f52e208`'s `ct_eq`
 //! (accumulate-then-single-check), and the traffic keys live in
 //! `Client` fields this pin cannot make private (a forged `Client` is
 //! ordinary code; every consumer answers rows, never traps). The
@@ -235,7 +235,7 @@ use std.x.tls.record
 // ---------------------------------------------------------------------
 
 /// TLS_CHACHA20_POLY1305_SHA256 (0x1303) — the ONE cipher suite this
-/// profile offers and accepts (RFC 8446 §9.1 MTI; the suite sc17/sc20
+/// profile offers and accepts (RFC 8446 §9.1 MTI; the suite `9f8f042` and `a3798b1`
 /// built). ct: public.
 ///
 /// ```wolf-doc-example
@@ -246,7 +246,7 @@ pub fn suite_chacha20_sha256() -> int {
 }
 
 /// SignatureScheme ed25519 (0x0807) — first-class: CertificateVerify
-/// VERIFIES under it (sc18's verifier). ct: public.
+/// VERIFIES under it (`22c9021`'s verifier). ct: public.
 ///
 /// ```wolf-doc-example
 /// client.scheme_ed25519() == 2055
@@ -256,7 +256,7 @@ pub fn scheme_ed25519() -> int {
 }
 
 /// SignatureScheme ecdsa_secp256r1_sha256 (0x0403) — verifies via
-/// sc23's `p256.verify_der` (the sc21 "verify nothing" posture retired
+/// `c8c0c28`'s `p256.verify_der` (the `f52e208` "verify nothing" posture retired
 /// for this scheme too). ct: public.
 ///
 /// ```wolf-doc-example
@@ -267,7 +267,7 @@ pub fn scheme_ecdsa_p256_sha256() -> int {
 }
 
 /// SignatureScheme ecdsa_secp384r1_sha384 (0x0503) — verifies via
-/// sc79's `p384.verify_der` against a P-384 leaf key. ct: public.
+/// #132's `p384.verify_der` against a P-384 leaf key. ct: public.
 ///
 /// ```wolf-doc-example
 /// client.scheme_ecdsa_p384_sha384() == 1283
@@ -277,7 +277,7 @@ pub fn scheme_ecdsa_p384_sha384() -> int {
 }
 
 /// SignatureScheme rsa_pss_rsae_sha256 (0x0804) — RFC 8446 §9.1's MTI
-/// RSA scheme; verifies since sc79 via `rsa.verify_pss` (SHA-256, MGF1
+/// RSA scheme; verifies since #132 via `rsa.verify_pss` (SHA-256, MGF1
 /// over SHA-256, a 32-byte salt) against an rsaEncryption leaf key.
 /// ct: public.
 ///
@@ -406,7 +406,7 @@ fn rd_take(b: List[byte], mut r: Rd, n: int) -> List[byte] ! {decode_error} {
 }
 
 /// Byte-list equality (public data — no ct obligation; the one secret
-/// compare in this stack is sc21's `ct_eq`).
+/// compare in this stack is `f52e208`'s `ct_eq`).
 fn bytes_eq(a: List[byte], b: List[byte]) -> bool {
     if a.len != b.len {
         return false
@@ -846,7 +846,7 @@ pub fn finished_of(msg: List[byte]) -> List[byte] ! {decode_error} {
 }
 
 // ---------------------------------------------------------------------
-// CertificateVerify verification — THE RETIREMENT (sc21's
+// CertificateVerify verification — THE RETIREMENT (`f52e208`'s
 // "build the octets, verify nothing" ends here for two schemes).
 // ---------------------------------------------------------------------
 
@@ -854,18 +854,18 @@ pub fn finished_of(msg: List[byte]) -> List[byte] ! {decode_error} {
 /// validated leaf's SPKI: `spki_alg`/`spki_key` are the leaf's
 /// (`cert.Cert`'s fields), `transcript_hash` is the running hash
 /// THROUGH Certificate (CertificateVerify itself excluded), `scheme`/
-/// `sig` are the wire message's. The signed content is sc21's §4.4.3
+/// `sig` are the wire message's. The signed content is `f52e208`'s §4.4.3
 /// octets (64 spaces + "TLS 1.3, server CertificateVerify" + 0x00 +
 /// the hash), built here via `handshake.certificate_verify_content`.
 ///
 /// Dispatch, each answer named (RFC 8446 §4.2.3 binds each scheme to
 /// its key type, and for ECDSA to its curve):
-/// **ed25519 (0x0807)** — an Ed25519 key, sc18's `curve25519.verify`;
-/// **ecdsa_secp256r1_sha256 (0x0403)** — an EC key, sc23's
+/// **ed25519 (0x0807)** — an Ed25519 key, `22c9021`'s `curve25519.verify`;
+/// **ecdsa_secp256r1_sha256 (0x0403)** — an EC key, `c8c0c28`'s
 /// `p256.verify_der` (a key that is not a P-256 point fails it);
-/// **ecdsa_secp384r1_sha384 (0x0503)** — an EC key of 97 bytes, sc79's
+/// **ecdsa_secp384r1_sha384 (0x0503)** — an EC key of 97 bytes, #132's
 /// `p384.verify_der`; **rsa_pss_rsae_sha256/384/512 (0x0804..0x0806)**
-/// — an rsaEncryption key, sc79's `rsa.verify_pss` with MGF1 over the
+/// — an rsaEncryption key, #132's `rsa.verify_pss` with MGF1 over the
 /// same hash and a salt of the digest's length. The signature is the
 /// wire's bytes verbatim (DER for ECDSA). A recognized scheme over the
 /// WRONG key type, a malformed RSA key, or a failed verification is
@@ -877,7 +877,7 @@ pub fn finished_of(msg: List[byte]) -> List[byte] ! {decode_error} {
 /// success so the miss is a row, not a bool a caller can forget (§2).
 ///
 /// ct: public data throughout (a signature, a public key and a
-/// transcript hash are wire material — the sc18 verify-is-public
+/// transcript hash are wire material — the `22c9021` verify-is-public
 /// rule). The ECDSA paths are native-only by their verifiers' lane
 /// notes; the Ed25519 path is three-lane.
 pub fn verify_certificate_verify(
@@ -962,7 +962,7 @@ pub fn verify_certificate_verify(
 
 // ---------------------------------------------------------------------
 // The socket plumbing — the fd-forge shapes (see the module header's
-// F-0092 note). Byte moves ride std.net's sc29 byte tier.
+// F-0092 note). Byte moves ride std.net's `578f5b9` byte tier.
 // ---------------------------------------------------------------------
 
 /// Exactly `n` bytes off the socket, looping over short reads (TCP
@@ -984,7 +984,7 @@ fn read_exact(fd: int, n: int) -> List[byte] ! {closed, timeout, io} {
 
 /// The whole of `b` onto the socket. `invalid` cannot fire (every list
 /// this module writes is library-built 0..255) and coarsens to `io`
-/// truthfully if a future pin ever reaches it (the sc12·02-os
+/// truthfully if a future pin ever reaches it (the `7175949`·02-os
 /// unreachable-arm rule).
 fn write_all(fd: int, b: List[byte]) -> () ! {closed, io} {
     var s = net.Socket { fd: fd }
@@ -1030,7 +1030,7 @@ fn read_record(fd: int) -> RawRecord ! {closed, timeout, decode_error, io} {
 
 /// A PLAINTEXT record (§5.1): type, legacy version 0x0303, uint16
 /// length, payload — the framing the ClientHello rides (everything
-/// after ServerHello is sc20's sealed framing).
+/// after ServerHello is `a3798b1`'s sealed framing).
 fn plaintext_record(content_type: int, payload: List[byte]) -> List[byte] {
     assert(payload.len <= 16384, "tls.client: plaintext record over 2^14")
     var out = List[byte]()
@@ -1070,7 +1070,7 @@ pub struct Pending {
 /// or more roots — a distribution's bundle converted to DER is the
 /// intended input; NO OS truststore is read); `now` is the compact
 /// `cert.timestamp(...)` UTC time
-/// the chain is judged at (supplied, never the wall clock — sc22's
+/// the chain is judged at (supplied, never the wall clock — `b326f09`'s
 /// determinism rule). `client_random` (32 bytes) and `key_seed` (the
 /// 32-byte X25519 private scalar) are the CALLER'S entropy; both are
 /// contract arguments (a wrong length or a non-byte element traps —
@@ -1089,7 +1089,7 @@ pub struct Pending {
 /// instead of hanging on a stalled peer.
 ///
 /// ct: the scalar is SECRET — it is stored, not branched on; the
-/// derivation is sc18's ladder (its ct: line holds). Everything else
+/// derivation is `22c9021`'s ladder (its ct: line holds). Everything else
 /// here is public message building.
 pub fn begin(
     take sock: net.Socket,
@@ -1243,21 +1243,21 @@ pub struct Client {
 /// PHASE TWO: read the server flight, verify EVERYTHING, send the
 /// client Finished, answer the established `Client`.
 ///
-/// The flow (§4.1, driven through sc21's `hs_step` so a reordered or
+/// The flow (§4.1, driven through `f52e208`'s `hs_step` so a reordered or
 /// duplicated flight is the named `unexpected_message`, never a wrong
 /// state): ServerHello (parsed + judged — `downgrade`,
 /// `handshake_failure`, `illegal_parameter`, `unexpected_message` for
-/// a HelloRetryRequest), the key schedule's client side (sc21 over
-/// sc20/sc16, with sc18's X25519 — the all-zero shared secret is the
+/// a HelloRetryRequest), the key schedule's client side (`f52e208` over
+/// `a3798b1` and `1d7f630`, with `22c9021`'s X25519 — the all-zero shared secret is the
 /// `zero` row), then the encrypted flight opened record by record
-/// (sc20's `open`: a forged/tampered record is `bad_record_mac` with
+/// (`a3798b1`'s `open`: a forged/tampered record is `bad_record_mac` with
 /// zero plaintext exposed; handshake messages may span or share
 /// records — the client reassembles): EncryptedExtensions
 /// (structure-checked), Certificate (chain extracted, a path built and
 /// validated by `cert.validate_path` to one of the caller's roots —
 /// twelve named rejections),
 /// CertificateVerify (VERIFIED — see `verify_certificate_verify`),
-/// server Finished (sc21's `accept_finished` — a wrong MAC is
+/// server Finished (`f52e208`'s `accept_finished` — a wrong MAC is
 /// `decrypt_error` with nothing derived onward). Then the client
 /// Finished goes out under the handshake keys, the application
 /// traffic secrets derive, and the `Client` is the answer.
@@ -1268,7 +1268,7 @@ pub struct Client {
 /// ITS log). A stalled peer is a hang unless a deadline was armed
 /// (`begin`'s note) — with one, every read here answers `timeout`.
 ///
-/// ct: the schedule and Finished carry secrets through sc20/sc21's own
+/// ct: the schedule and Finished carry secrets through `a3798b1` and `f52e208`'s own
 /// paths; every branch here is on public wire material.
 pub fn complete(take p: Pending) -> Client ! {
     closed,
@@ -1589,7 +1589,7 @@ fn finish(take p: Pending, alpn: bool, protocols: List[List[byte]]) -> (Client, 
                 // CertificateVerify arrived: THE verification (the
                 // transcript hash is through Certificate — msg not yet
                 // added).
-                // The view is destructured where it is born (the sc30
+                // The view is destructured where it is born (the `3d24c59`
                 // struct-pattern adoption, [gram.pat.struct]): both
                 // fields feed the one verify call.
                 let CertVerifyView { scheme, sig } = certificate_verify_of(copy msg)?
@@ -1706,7 +1706,7 @@ fn fatal_handshake(fd: int, description: int, secret: List[byte]) {
 /// forged record — nothing exposed), `decode_error` (malformed
 /// framing), `unexpected_message` (a plaintext record where sealed
 /// ones must ride), `io`. Never traps on wire data.
-/// ct: the AEAD open carries the read key through sc20/sc17.
+/// ct: the AEAD open carries the read key through `a3798b1` and `9f8f042`.
 pub fn read(mut c: Client) -> List[byte] ! {
     closed,
     timeout,
@@ -1759,7 +1759,7 @@ pub fn read(mut c: Client) -> List[byte] ! {
 /// Seal `data` as one application-data record and send it.
 ///
 /// Rows: `invalid` — DECLARED AND UNREACHABLE FROM TYPED CODE since
-/// sc35. It named an element of `data` outside 0..255, checked before
+/// `b0df3f3`. It named an element of `data` outside 0..255, checked before
 /// any sealing (the caller's data answers a row, §10; the byte tier's
 /// own tag, §14); a `List[byte]` cannot hold one, so the check is gone
 /// and the row stays in the vocabulary — the posture wolf-lang#231 took
@@ -1768,7 +1768,7 @@ pub fn read(mut c: Client) -> List[byte] ! {
 /// tag would be a vocabulary change this rename is not.
 /// `closed`, `io` — the transport's. The record sequence advances only
 /// on success.
-/// ct: the seal carries the write key through sc20/sc17.
+/// ct: the seal carries the write key through `a3798b1` and `9f8f042`.
 pub fn write(mut c: Client, data: List[byte]) -> () ! {closed, invalid, io} {
     let rec = record.seal(
         copy c.write_key,
@@ -1808,7 +1808,7 @@ pub fn close(take c: Client) -> () ! {io} {
 }
 
 // ---------------------------------------------------------------------
-// Naming the row (sc31, wolf-std#3) — the module's whole refusal
+// Naming the row (`2d810dd`, wolf-std#3) — the module's whole refusal
 // vocabulary, in two thin faces over ONE match.
 // ---------------------------------------------------------------------
 

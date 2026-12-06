@@ -4,12 +4,12 @@
 //! in every base, and the text→number boundary. Stability tier: core.
 //!
 //! **Why this module exists at all, given `{x}`.** Every string literal
-//! in wolf is an f-string (X9/D26) and `"{n}"` already renders an `int`,
+//! in wolf is an f-string (X9/the f-string rule) and `"{n}"` already renders an `int`,
 //! so a formatting module has to earn its place. It earns it twice. The
 //! first reason is that the interpolation grammar reserves a FORMAT SPEC
 //! — `INTERP ::= '{' expr FORMAT_SPEC? '}'` (spec/01 §1.5) — whose
 //! semantics spec §7.4 was supposed to define and does not (F-0033) —
-//! though the IMPLEMENTATIONS have converged: re-measured at the sc08 pin,
+//! though the IMPLEMENTATIONS have converged: re-measured at the `6338fec` pin,
 //! `{x:.2}`, `{s:.4}` and `{n:08}` render identically on all three lanes
 //! (`3.14`, `wolf`, `00000042`), including precision on a `str`, which
 //! F-0031 recorded as the one clause nothing implemented. F-0031's
@@ -38,8 +38,8 @@
 //! here. `to_str` delegates to interpolation and says so, because that
 //! makes the interpolated rendering part of this function's contract.
 //!
-//! **The parse family is re-homed here** (the sprint contract's word).
-//! sc03 shipped `parse_int`/`parse_float` in `std.str` because that is
+//! **The parse family is re-homed here** (the change contract's word).
+//! `7e8dc2a` shipped `parse_int`/`parse_float` in `std.str` because that is
 //! where the boundary-safe probe was proven; the number boundary belongs
 //! to the module that also owns printing, so that `to_str_base` and
 //! `parse_int_base` can be read — and tested — as inverses. `std.str` no
@@ -55,13 +55,13 @@
 //!   is `int_min()` instead of an overflow trap. Positive `int_min()` has
 //!   no value to be, and still traps.
 //!
-//! **This module's one blocked contract is code as of sc10, and nothing
+//! **This module's one blocked contract is code as of `b1a0473`, and nothing
 //! here is a contract now.** `truncate_to` could not be written for the
 //! reason fifteen `std.str` functions could not: cutting a string at a
 //! byte offset requires knowing the offset is a code-point boundary, the
 //! only way to ask was to slice there, and slicing at a non-boundary
-//! traps uncatchably (D30, F-0018). s37's `str.get` asks instead of
-//! faulting, `std.str` spent that primitive in sc09, and sc10 spends it
+//! traps uncatchably (F-0018). wolf-lang `01ab40c`'s `str.get` asks instead of
+//! faulting, `std.str` spent that primitive in `d132ce6`, and `b1a0473` spends it
 //! here: the function is a walk down from `width` until the range is
 //! accepted — three iterations at worst, because no UTF-8 scalar is wider
 //! than four bytes — and it is at the bottom of this file.
@@ -73,7 +73,7 @@
 
 /// The digit character for `d` in the 36-digit lowercase alphabet.
 /// Private. Slicing an ASCII literal this module owns is always a
-/// code-point boundary — the safe direction of sc03's inversion.
+/// code-point boundary — the safe direction of `7e8dc2a`'s inversion.
 fn digit_char(d: int) -> str {
     let alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
     alphabet[d..d + 1]
@@ -83,8 +83,8 @@ fn digit_char(d: int) -> str {
 /// not start with one. Case-insensitive above radix 10. Private; the
 /// public entry points are the `parse_*` family.
 ///
-/// **One byte, one classification** (s77, the sc12 pin). This ran as
-/// sc03's inversion until now — `starts_with` against a literal this
+/// **One byte, one classification** (wolf-lang#80, the `7175949` pin). This ran as
+/// `7e8dc2a`'s inversion until now — `starts_with` against a literal this
 /// module owns, never a slice of the caller's input — which is what made
 /// `parse_int("é")` a miss rather than a `bounds` trap while nothing could
 /// read a byte (F-0018). It cost up to `2 * radix` probes per character,
@@ -94,7 +94,7 @@ fn digit_char(d: int) -> str {
 ///
 /// The byte is taken by ITERATING and returning rather than by indexing.
 /// `s.bytes()[0]` was `unsupported` on wolfc's checked tier when this was
-/// written (F-0071, closed at the sc12 pin); the loop stayed because it is
+/// written (F-0071, closed at the `7175949` pin); the loop stayed because it is
 /// the same code either way. An empty `s` runs the loop zero times and
 /// falls through to the miss, exactly as the `starts_with` probe did.
 ///
@@ -391,7 +391,7 @@ pub fn with_sign(n: int) -> str {
 /// Grouping is a presentation choice and never a locale one: std does not
 /// know your locale, will not learn it, and the digit-group size is fixed
 /// at three (core has no locale-aware number formatting, ever — the
-/// sprint contract's non-target, and it is a decision rather than an
+/// change contract's non-target, and it is a decision rather than an
 /// omission).
 ///
 /// ```wolf-doc-example
@@ -542,16 +542,16 @@ pub fn parse_bool(s: str) -> bool ! {parse} {
 /// character is backed off to the boundary below it, so the answer can be
 /// up to three bytes shorter than `width` and is never longer.
 ///
-/// **The census row this closes, and how.** For five sprints this was a
+/// **The census row this closes, and how.** For five changes this was a
 /// reviewed contract: cutting at a byte offset needs to know the offset
 /// is a boundary, the only way to ask was to slice there, and slicing
-/// wrong traps uncatchably (F-0018). s37's `str.get` asks instead of
+/// wrong traps uncatchably (F-0018). wolf-lang `01ab40c`'s `str.get` asks instead of
 /// faulting, so the body is a walk down from `width` until the range is
 /// accepted — three iterations at worst, because no UTF-8 scalar is
 /// wider than four bytes.
 ///
 /// The recoverable slice is right here and the language's is not: `width`
-/// is the CALLER's offset (§9's sc09 rule), so a bad one must be refused
+/// is the CALLER's offset (§9's `d132ce6` rule), so a bad one must be refused
 /// rather than faulted on.
 ///
 /// ```wolf-doc-example

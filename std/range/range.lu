@@ -4,15 +4,15 @@
 //! core.
 //!
 //! **Four functions, all O(1), on the two accessors `[type.range]` gave
-//! the type at wolf 0.2.14 (s158, wolf-lang#24; F-0030 CLOSED).** A
+//! the type at wolf 0.2.14 (wolf-lang#357, wolf-lang#24; F-0030 CLOSED).** A
 //! `range[int]` is a nameable type with `start` and `end` as properties,
 //! and `end` is EXCLUSIVE, always: `a..=b` normalizes at construction to
 //! `end = b + 1` under `[mem.iter.range]`'s checked arithmetic, so
 //! `(2..=7).end` is 8 and `r.end - r.start` is the count for both
 //! spellings (`[type.range.accessor]`). That one exclusive `end` is what
-//! makes `contains`, `len` and `clamp_to` writable at all. sc04 reviewed
+//! makes `contains`, `len` and `clamp_to` writable at all. `49ac20a` reviewed
 //! their signatures and F-0030 recorded them as unwritable for eleven
-//! sprints, because the only spelling was iteration: O(len) for an O(1)
+//! changes, because the only spelling was iteration: O(len) for an O(1)
 //! question, and a hang rather than an answer on
 //! `0..9223372036854775807`. `is_empty` shipped alone, on the one fact
 //! iteration can decide in O(1), and is now the same comparison as the
@@ -24,7 +24,7 @@
 //! measured at wolf 0.2.14 on both rungs. `len` therefore answers the
 //! COUNT of values a `for` would yield, which is 0 there, and not the
 //! signed difference wolf-std#30 spelled: a function named `len` that
-//! answers a negative number is the wrong-on-legal-input shape sc03's
+//! answers a negative number is the wrong-on-legal-input shape `7e8dc2a`'s
 //! refusal-over-approximation rule (§9) does not ship. `clamp_to` on an
 //! empty range has no member to answer with and raises `none` (§2:
 //! absence is a row tag, never a sentinel), a row the reviewed signature
@@ -39,16 +39,16 @@
 //! and never a diagnostic — so every test in `tests/range/` is
 //! `unsupported` on lupin, `is_empty`'s included (it ran there while
 //! its body was a loop). The examples below are FENCED, under the
-//! extractor's `mirror-lag` word (`LUPIN_MIRROR_LAG`, wolf-std#37, sc49):
+//! extractor's `mirror-lag` word (`LUPIN_MIRROR_LAG`, wolf-std#37, #40):
 //! both compiler rungs must run each block to `exit(0)`, and the
 //! reference lane must decline it with exactly that sentence. They were
-//! prose at sc48 because `doc-examples` accepted a lupin `unsupported`
+//! prose at #38 because `doc-examples` accepted a lupin `unsupported`
 //! only for capability modules, and a fence would have been a red. The
 //! release that mirrors the clause reds the five lupin test rows
 //! (deeper than the ledger) AND these four blocks on the same day, and
 //! the entry leaves in the commit that flips them.
 //!
-//! **A fifth function, `collect`, is `[type.comb.set]`'s** (sc50, wolf-lang
+//! **A fifth function, `collect`, is `[type.comb.set]`'s** (#43, wolf-lang
 //! `4c046f15`): the one combinator whose receiver is a range, and the
 //! one here that reads no accessor. It walks `for x in r`, so lupin
 //! 0.1.36, which resolves lazily, runs it over `range[int]` and
@@ -65,7 +65,7 @@
 /// True when `r` yields no values — `5..5` and `7..3` are empty, `2..7`
 /// is not. One comparison, `r.start >= r.end`; the body before 0.2.14
 /// asked the iterator the same question (`for _ in r { return false }`),
-/// which was O(1) too and is why this function shipped eleven sprints
+/// which was O(1) too and is why this function shipped eleven changes
 /// before the other three. Total: no error row, no traps.
 ///
 /// ```wolf-doc-example
@@ -166,7 +166,7 @@ pub fn clamp_to(r: range[int], x: int) -> int ! {none} {
 /// "because a generic body is checked once for every instantiation" — so
 /// `T` is in scope for the rule even though the two element types a
 /// range can have are scalars. No `copy` is spelled: the store is
-/// `push`'s, wolf-lang#385 ruled option 3 (s167, unreleased) copies a
+/// `push`'s, wolf-lang#385 ruled option 3 (wolf-lang#410, unreleased) copies a
 /// non-`Copy` element by default, and a value that reaches no heap
 /// storage is its own copy, so this costs nothing at run time either way
 /// (`[mem.tier0.move.3]`, wolf-lang#384). `take` is not the spelling

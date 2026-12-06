@@ -2,12 +2,12 @@
 //!
 //! std.x.crypto.scrypt — the scrypt password-based key derivation
 //! function (RFC 7914) and PBKDF2-HMAC-SHA-256 (RFC 8018 §5.2).
-//! Stability tier: x — the D53 crypto ladder's memory-hard rung (sprint
-//! sc80, the hash under PAX's passwords).
+//! Stability tier: x — the crypto ladder's memory-hard rung (change
+//! #138, the hash under PAX's passwords).
 //!
-//! **The nursery banner (D31).** `std.x.crypto.scrypt` is not
+//! **The nursery banner.** `std.x.crypto.scrypt` is not
 //! `std.crypto`: its path, names and behaviour may change or vanish in
-//! one sprint; no other std module may depend on it; its reason and
+//! one change; no other std module may depend on it; its reason and
 //! graduation trigger live in `std/x/README.md`. HMAC-SHA-256 is
 //! `std.x.crypto.sha2`'s through the module boundary, a
 //! resident-on-resident edge the graduation move must resolve (beside
@@ -58,7 +58,7 @@
 //! block handed to `salsa20_8`, `blockmix` or `romix` traps `assert`: the
 //! caller could have checked (§2's trap rule).
 //!
-//! **Constant-time obligations (D53's retrofit clause; c28 does not
+//! **Constant-time obligations (the crypto ladder's retrofit clause; c28 does not
 //! exist yet, so these are recorded, not verified).** Salsa20/8 and
 //! BlockMix are add-rotate-xor over words with indices that depend on r
 //! and the loop counters only: no secret-dependent branch or index.
@@ -138,7 +138,7 @@ fn zero_bytes(count: int) -> List[byte] {
 // ---------------------------------------------------------------------
 // RFC 7914 §3 — the Salsa20/8 Core. R(a, b) is a left rotation by b,
 // spelled with literal shift amounts (a shift by a binding is refused
-// natively, sc16's measurement).
+// natively, `1d7f630`'s measurement).
 // ---------------------------------------------------------------------
 
 fn r7(x: wrapping[u32]) -> wrapping[u32] {

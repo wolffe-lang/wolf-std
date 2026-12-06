@@ -13,7 +13,7 @@
 //! input in an error. All failures are `parse`, not traps. Pure,
 //! comptime-safe.
 //!
-//! **No division, branch or table index on a data character (sc84,
+//! **No division, branch or table index on a data character (#159,
 //! wolf-std#151).** An age identity is a secret key in this encoding, so
 //! the codec treats every data character and word as secret: the
 //! alphabet is read by a constant 32-step pass with an arithmetic match

@@ -3,13 +3,13 @@
 //! std.x.crypto.rsa — RSA signature VERIFICATION (RFC 8017, PKCS #1
 //! v2.2): RSASSA-PKCS1-v1_5 (§8.2.2) and RSASSA-PSS with MGF1 (§8.1.2,
 //! §9.1.2, B.2.1), over SHA-256, SHA-384 and SHA-512. Stability tier: x
-//! — the D53 crypto ladder's RSA rung (sprint sc79, wolf-std#101), the
+//! — the crypto ladder's RSA rung (change #132, wolf-std#101), the
 //! algorithm most of the public PKI still signs with: X.509 certificate
 //! signatures (PKCS#1 v1.5 and PSS) and TLS 1.3's `rsa_pss_rsae_*`
 //! CertificateVerify.
 //!
-//! **The nursery banner (D31).** `std.x.crypto.rsa` is not `std.crypto`:
-//! its path, names and behaviour may change or vanish in one sprint; no
+//! **The nursery banner.** `std.x.crypto.rsa` is not `std.crypto`:
+//! its path, names and behaviour may change or vanish in one change; no
 //! other std module may depend on it. Its reason and graduation trigger
 //! live in `std/x/README.md`. The digests are `std.x.crypto.sha2`'s,
 //! called through the module boundary — a resident-on-resident edge the
@@ -22,7 +22,7 @@
 //!
 //! Every input here is public — a public key, a message, a signature —
 //! so no branch or memory access protects a secret, and this module
-//! carries no constant-time obligation (the sc18 verify-is-public rule).
+//! carries no constant-time obligation (the `22c9021` verify-is-public rule).
 //! The modular exponentiation branches on the exponent's bits and the
 //! comparisons exit early; both are public. It is stated here, and on
 //! each `pub` fn, so that a later signing rung cannot inherit this

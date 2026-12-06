@@ -2,18 +2,18 @@
 //!
 //! std.x.crypto.chacha20 — ChaCha20, Poly1305 and the
 //! AEAD_CHACHA20_POLY1305 construction (RFC 8439). Stability tier: x —
-//! the D53 crypto ladder's second rung (campaign stdc-crypto, sprint
-//! sc17). This is the cipher that needs no tables: add-rotate-xor on
+//! the crypto ladder's second rung (campaign stdc-crypto, change
+//! `9f8f042`). This is the cipher that needs no tables: add-rotate-xor on
 //! public data-flow, no S-boxes, no secret-indexed loads. These are source-
 //! level obligations, not a fixed-time certification of generated code or
 //! runtime operations. Backend and runtime review at exact pins is separate.
 //! AES-GCM (that rung owes a D-question on
 //! hardware intrinsics vs bitslicing vs c28-verified masking; named in
-//! the sc17 contract, not smuggled here).
+//! the `9f8f042` contract, not smuggled here).
 //!
-//! **The nursery banner (D31).** `std.x.crypto.chacha20` is not
+//! **The nursery banner.** `std.x.crypto.chacha20` is not
 //! `std.crypto`: its path, names and behaviour may change or vanish in
-//! one sprint; no other std module may depend on it (it may depend on
+//! one change; no other std module may depend on it (it may depend on
 //! the facade, and does: `std.bytes` for shared equality); its
 //! reason and graduation trigger live in `std/x/README.md`. Poly1305
 //! lives IN this module rather than beside it because a nursery
@@ -31,7 +31,7 @@
 //! **The ChaCha word currency is `wrapping[u64]`, masked to 32 bits**
 //! (the sha2 discipline, chosen when F-0089 kept the narrowing
 //! `int as wrapping[u32]` off the native rung; that refusal CLOSED at
-//! the sc18 pin — s111 / wolf-lang#131 — and the respell is sha2's
+//! the `22c9021` pin — wolf-lang `21b129e` / wolf-lang#131 — and the respell is sha2's
 //! recorded follow-on, shared by this module, never a bump side-effect).
 //! Every value entering a round is 32-bit-clean and every sum or
 //! rotation is masked before it is stored. Unlike SHA-2, ChaCha20 is
@@ -40,12 +40,12 @@
 //! not sha2's big-endian pair.
 //!
 //! **Poly1305 is CHECKED `int` arithmetic, all the way down** — the
-//! sc17 probe delta's finding. Five 26-bit limbs in 64-bit
+//! `9f8f042` probe delta's finding. Five 26-bit limbs in 64-bit
 //! accumulators, carries spelled as literal shifts and masks (`>> 26`,
 //! `& 67108863`) on limbs the bound proof keeps non-negative, where
 //! they are the same numbers `/` and `%` were; the §2.5 clamp as masks;
 //! and the final conditional subtraction as an arithmetic select. Until
-//! sc84 the carries were `/`/`%`, because a plain-`int` shift or mask
+//! #159 the carries were `/`/`%`, because a plain-`int` shift or mask
 //! cost the checked lane (F-0026); every lane runs them since wolf
 //! 0.2.31, and a default build compiled each `/`/`%` to a hardware
 //! divide of the one-time key and the accumulator (wolf-std#151). The
@@ -53,24 +53,24 @@
 //! on any overflow, a violated bound would be a trap the vectors catch,
 //! not a silent wrap. No `wrapping[T]` appears anywhere in the MAC.
 //!
-//! **Lanes, measured at the sc18 pin (wolf 21b129e)**: ALL THREE run
+//! **Lanes, measured at the `22c9021` pin (wolf 21b129e)**: ALL THREE run
 //! every body. The checked tier's F-0091 operator refusal that kept
-//! any path reaching the ChaCha core dark from sc17's first commit
-//! closed with s111 (wolf-lang#130) — "the next pin bump flips sha2
+//! any path reaching the ChaCha core dark from `9f8f042`'s first commit
+//! closed with wolf-lang `21b129e` (wolf-lang#130) — "the next pin bump flips sha2
 //! and this module in one motion", and it did: all 19 dark chacha20
 //! rows flipped `unsupported` -> `run` at the bump, the full
 //! Wycheproof parts included (the checked tier's resource budgets that
 //! keep sha2's biggest files dark are not reached by 32-vector AEAD
-//! parts, measured at the bump). The sc17 nuance stands as history:
+//! parts, measured at the bump). The `9f8f042` nuance stands as history:
 //! the refusal was DYNAMIC — per executed path — which is why
-//! Poly1305's checked-int arithmetic was three-lane a sprint before
+//! Poly1305's checked-int arithmetic was three-lane a change before
 //! the rest of the module.
 //!
-//! **Byte sequences are `List[byte]` (sc35), AND THE INGESTION GUARD
+//! **Byte sequences are `List[byte]` (`b0df3f3`), AND THE INGESTION GUARD
 //! IS GONE.** The currency was `List[int]` with a documented 0..255
 //! element contract (§11's interim, F-0035) and a `require_byte` that
-//! trapped `assert` on every element breaking it; D72/s135's `byte` and
-//! s136's byte-typed builtins (wolf-lang#231) moved that contract into
+//! trapped `assert` on every element breaking it; wolf-lang#229's `byte` and
+//! wolf-lang#236's byte-typed builtins (wolf-lang#231) moved that contract into
 //! the type, so the guard was unreachable code and is deleted. What it
 //! defended is unchanged: a `List[byte]` cannot carry a value a
 //! wrapping cast would silently key or digest. `to_hex` is this module's own
@@ -89,15 +89,15 @@
 //! or truncated box is the DATA's failure, so it raises (§2's rule).
 //! Everything else is total over its documented domain; key/nonce
 //! length misuse is a caller contract violation that traps `assert`
-//! (the sc16 spelling); a non-byte element is a TYPE error since sc35
+//! (the `1d7f630` spelling); a non-byte element is a TYPE error since `b0df3f3`
 //! and never reaches a trap.
 //!
-//! **Constant-time obligations (D53's retrofit clause).** c28's
+//! **Constant-time obligations (the crypto ladder's retrofit clause).** c28's
 //! compiler-enforced tier does not exist yet; until it does, every
 //! `pub` fn below carries a `ct:` line. The honest summary: the
 //! cipher and the MAC branch and index on PUBLIC quantities only
 //! (lengths, block counts, fixed offsets) — **and the one recorded
-//! exception is RETIRED (sc35).** The 0..255 ingestion guard compared
+//! exception is RETIRED (`b0df3f3`).** The 0..255 ingestion guard compared
 //! every input element, key bytes included, and this header promised
 //! "it leaves with F-0035's real byte type". The type arrived and it
 //! left, so there is no value-dependent branch anywhere on the cipher
@@ -106,7 +106,7 @@
 //! tag comparison delegates to `bytes.is_equal_fixed_work`; `to_hex`
 //! is NOT constant-time and says so.
 //!
-//! **No division (sc84, wolf-std#151).** Neither the cipher nor the MAC
+//! **No division (#159, wolf-std#151).** Neither the cipher nor the MAC
 //! divides: Poly1305's carries, clamp, limb seams and tag words are
 //! shifts and masks, and so are the stream's block positions. At wolf
 //! 0.2.39 the default build compiled 76 hardware divides into
@@ -168,7 +168,7 @@ fn xor_byte(a: int, b: int) -> int {
 // RFC 8439 §2.1 — the quarter round: a += b; d ^= a; d <<<= 16; then
 // the 12, 8, 7 lines. Left-rotation is spelled (x << n | x >> (32 - n))
 // with literal shift amounts, masked back to 32 bits (a shift by a
-// plain-int BINDING is refused natively — sc16's measurement).
+// plain-int BINDING is refused natively — `1d7f630`'s measurement).
 // ---------------------------------------------------------------------
 
 fn rotl16(x: wrapping[u64]) -> wrapping[u64] {
@@ -374,16 +374,16 @@ fn require_chacha_inputs(key: List[byte], counter: int, nonce: List[byte]) {
 /// The ChaCha20 block function (RFC 8439 §2.3): 64 keystream bytes
 /// for one (key, counter, nonce) triple. Traps `assert` on a key that
 /// is not 32 bytes, a nonce that is not 12, or a counter outside
-/// 0..2^32-1; total otherwise (sc35: a non-byte element is a type
+/// 0..2^32-1; total otherwise (`b0df3f3`: a non-byte element is a type
 /// error).
 /// ct: fixed source-level schedule — the rounds are add-rotate-xor
 /// on 32-bit words with literal rotation amounts; every branch is a
 /// fixed loop bound and every index is a fixed offset or a loop
 /// counter, so no branch and no memory address depends on a secret,
-/// and since sc35 there is no recorded exception left.
+/// and since `b0df3f3` there is no recorded exception left.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf sc17: a 32-byte chacha key!".bytes()
+/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// chacha20.block(key, 1, nonce).len == 64
 /// chacha20.to_hex(chacha20.block(key, 1, nonce))[0..8] == "4f0949f3"
@@ -405,7 +405,7 @@ pub fn block(key: List[byte], counter: int, nonce: List[byte]) -> List[byte] {
 /// block boundaries depend on the LENGTH alone.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf sc17: a 32-byte chacha key!".bytes()
+/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// let ct = chacha20.stream_xor(key, 1, nonce, "attack at dawn".bytes())
 /// chacha20.to_hex(ct) == "2e7d3d92e359096f5c4660bbeed3"
@@ -445,7 +445,7 @@ pub fn stream_xor(
 // 128-bit addend. Everything below is plain checked arithmetic: carries
 // are `>> 26` and `& 67108863` on non-negative limbs, the clamp is a
 // mask, and the final conditional subtraction is an arithmetic select —
-// no division (sc84) and no branch on a secret.
+// no division (#159) and no branch on a secret.
 // ---------------------------------------------------------------------
 
 /// An in-progress Poly1305 computation: the five accumulator limbs,
@@ -484,7 +484,7 @@ struct Poly {
 /// products plus a carry-in — under 21 * (2^27)(2^26) + 2^32 <
 /// 2^57.9 — and int_max is 2^63 - 1: 34x headroom, measured at
 /// 2^57.00 worst-case over the RFC vectors and 3000 random cases in
-/// the sc17 probe delta. X3 enforces the proof at every operation.
+/// the `9f8f042` probe delta. X3 enforces the proof at every operation.
 fn absorb(mut st: Poly, chunk: List[int]) {
     let n0 = le32i(chunk[0], chunk[1], chunk[2], chunk[3]) & 67108863
     let n1 = le32i(chunk[3], chunk[4], chunk[5], chunk[6]) >> 2 & 67108863
@@ -525,17 +525,17 @@ fn absorb(mut st: Poly, chunk: List[int]) {
 /// clamped with §2.5's exact mask `0x0ffffffc0ffffffc0ffffffc0fffffff`
 /// — spelled byte-wise as arithmetic, and applied BEFORE the limb
 /// split, so no unclamped bit ever enters the schedule. Traps `assert`
-/// on a key that is not 32 bytes; total otherwise (sc35). THE KEY IS ONE-TIME (§2.5): authenticating two messages
+/// on a key that is not 32 bytes; total otherwise (`b0df3f3`). THE KEY IS ONE-TIME (§2.5): authenticating two messages
 /// under one r,s pair forfeits the MAC; the AEAD below derives a fresh
 /// key per nonce.
 /// ct: the limb schedule is fixed and data-independent — every block
 /// runs the same adds, multiplies and shift-and-mask carries; block
 /// boundaries depend on the LENGTH alone; the final conditional
 /// subtraction of p is an arithmetic select, not a branch — with no
-/// recorded exception left since sc35.
+/// recorded exception left since `b0df3f3`.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf sc17: a 32-byte chacha key!".bytes()
+/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
 /// let mac = chacha20.poly1305(key, "a message worth authenticating".bytes())
 /// mac.len == 16
 /// chacha20.to_hex(mac) == "79a8154cdb15d6e6de56665337a5908c"
@@ -692,7 +692,7 @@ fn push_tag_word(mut out: List[byte], w: int) {
 /// ct: as `block`.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf sc17: a 32-byte chacha key!".bytes()
+/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
 /// chacha20.poly_key(key, "twelve bytes".bytes()).len == 32
 /// ```
 pub fn poly_key(key: List[byte], nonce: List[byte]) -> List[byte] {
@@ -741,7 +741,7 @@ fn push_len64_le(mut out: List[byte], n: int) {
 /// authenticates aad and ciphertext per the §2.8 transcript under the
 /// §2.6 per-nonce Poly1305 key, and returns ciphertext || 16-byte tag
 /// as one sequence. Traps `assert` on the ChaCha input contract; total
-/// otherwise (sc35).
+/// otherwise (`b0df3f3`).
 /// THE NONCE IS THE CALLER'S CONTRACT: this module has no entropy
 /// surface and never generates one. A nonce must be UNIQUE per key —
 /// reuse hands an attacker the XOR of the plaintexts and the Poly1305
@@ -752,7 +752,7 @@ fn push_len64_le(mut out: List[byte], n: int) {
 /// obligations — public-length control flow only.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf sc17: a 32-byte chacha key!".bytes()
+/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// let boxed = chacha20.seal(key, nonce, "hdr".bytes(), "attack at dawn".bytes())
 /// boxed.len == 30
@@ -793,7 +793,7 @@ pub fn seal(
 /// outputs and rejection, not absence of timing or memory side channels.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf sc17: a 32-byte chacha key!".bytes()
+/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// let boxed = chacha20.seal(key, nonce, "hdr".bytes(), "attack at dawn".bytes())
 /// let back = chacha20.open(key, nonce, "hdr".bytes(), boxed) else List[byte]()
@@ -839,7 +839,7 @@ pub fn open(
 /// own rendering so its tests and examples import exactly one module
 /// (the sha2 precedent); `std.hex.encode` is the facade spelling.
 /// **Total** — the non-byte element it used to trap on is a type error
-/// since sc35.
+/// since `b0df3f3`.
 /// ct: NOT constant-time — the alphabet slice is indexed by each
 /// byte's VALUE, a secret-dependent memory index. Render public
 /// values with it; a constant-time encoder is c28-tier work.

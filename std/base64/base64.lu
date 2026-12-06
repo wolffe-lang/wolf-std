@@ -3,11 +3,11 @@
 //! std.base64 — RFC 4648 base-64, standard and URL-safe. Stability tier:
 //! core.
 //!
-//! **The byte sequence is `List[byte]` (sc35).** For eleven sprints it
+//! **The byte sequence is `List[byte]` (`b0df3f3`).** For eleven changes it
 //! was `List[int]` with every element in 0..255 — an interim this header
 //! took on `std.hex`'s reasoning, with the promise that "every signature
-//! keeps its shape when `Bytes` lands" (F-0035). D72/s135 landed the
-//! type and s136 (wolf-lang#231) moved the eight byte builtins to it, so
+//! keeps its shape when `Bytes` lands" (F-0035). wolf-lang#229 landed the
+//! type and wolf-lang#236 (wolf-lang#231) moved the eight byte builtins to it, so
 //! the promise was kept literally: five signatures took the new element
 //! type and no body here changed shape.
 //!
@@ -117,14 +117,14 @@ fn alphabet_url() -> str {
 /// The 6-bit value of the character `s` starts with, or -1. Private: the
 /// probe runs against the owned alphabet, never a slice of the input.
 ///
-/// **It compares bytes now, not slices** (s77, the sc12 pin). The search is
+/// **It compares bytes now, not slices** (wolf-lang#80, the `7175949` pin). The search is
 /// still linear over the alphabet — it has to be, because the alphabet is a
 /// PARAMETER here and the two RFC 4648 profiles differ only in their last
 /// two characters — but each step was a one-byte slice plus a `starts_with`
 /// call and is now a comparison of two bytes read out of storage neither
 /// side copies. Both walks are `for` loops over the view rather than
 /// indexed reads: indexing a view was `unsupported` on wolfc's checked tier
-/// when they were written (F-0071, closed at the sc12 pin), and a one-pass
+/// when they were written (F-0071, closed at the `7175949` pin), and a one-pass
 /// loop is what these two want anyway.
 ///
 /// The totality argument is unchanged in substance and simpler in form:
@@ -154,7 +154,7 @@ fn value_in(c: int, alphabet: str) -> int {
 
 /// One byte, widened. Private. **It used to be `checked`** — an element
 /// outside 0..255 was a caller contract violation and trapped `assert`
-/// (§2's trap rule) — and since sc35 the element type carries that
+/// (§2's trap rule) — and since `b0df3f3` the element type carries that
 /// contract, so the two guards were unreachable code and are gone. What
 /// is left is `[type.byte.cast]`'s widening, spelled: the group
 /// arithmetic below is `int`'s.

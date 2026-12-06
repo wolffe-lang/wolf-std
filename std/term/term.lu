@@ -1,7 +1,7 @@
 //! member: true
 //!
 //! std.term — the controlling terminal: whose turn it is, and how it reads.
-//! Stability tier: core. The facade over wolf-lang's `[os.term]` (s219).
+//! Stability tier: core. The facade over wolf-lang's `[os.term]` (wolf-interp#217).
 //!
 //! **Whose turn.** One process group at a time is the terminal's
 //! FOREGROUND: the group its Ctrl-C, Ctrl-\ and Ctrl-Z signal and the only
@@ -28,7 +28,7 @@
 //! every exit the runtime owns, a trap's included.
 //!
 //! **`flow` and `extended` before wolf 0.2.30.** The runtime gained the
-//! two bits in wolf 0.2.30 (s234); from then a mode without them turns
+//! two bits in wolf 0.2.30 (wolf-interp#242); from then a mode without them turns
 //! flow control and extended input off. Before it the runtime never
 //! reports them (`mode` answers both `false`) and refuses a mode that
 //! carries them (`invalid`), and a set leaves both as found. A mode read
@@ -36,7 +36,7 @@
 //! says what it wants of both.
 //!
 //! **`raw_cr`, `raw_output` and `strip8` before wolf 0.2.34.** The
-//! runtime gained bits 5, 6 and 7 in wolf 0.2.34 (s248, ruling #97 R7),
+//! runtime gained bits 5, 6 and 7 in wolf 0.2.34 (wolf-lang#804),
 //! each a setting the usual terminal does NOT have, so a 0 in each is
 //! the usual setting: `ICRNL` on, `OPOST` on, `ISTRIP` off. From then a
 //! mode without them writes the usual setting back where the terminal
@@ -47,11 +47,11 @@
 //! on a usual terminal every mode `pack` made before them packs the same
 //! int.
 //!
-//! **What a line editor asks of it** (wolf 0.2.30, s234, ruling #73):
+//! **What a line editor asks of it** (wolf 0.2.30, wolf-interp#242):
 //! the window's `size` (and `signal.resize()` when it changes) and the
 //! keys the user chose for erase, kill, interrupt and the rest (`chars`)
 //! — spellings ruled #82. The wait that a key or a signal ends is
-//! `signal.wait_fd` (ruling #82: the signal family's, and any descriptor
+//! `signal.wait_fd` (the signal family's, and any descriptor
 //! serves), so an editor blocks there instead of in a read a signal
 //! cannot tear; since wolf 0.2.34 `signal.wait_fds` waits on the
 //! terminal, a job's pipes and the signals at once, with a deadline
@@ -69,7 +69,7 @@
 //! shape takes bits 5–7 (0.1.55 refused them `invalid`, wolf-interp#268)
 //! and `os_term_restore_at_exit` answers its shape and `io` rows.
 //!
-//! **A terminal for a program this one runs** (sc81, wolf 0.2.39's s292:
+//! **A terminal for a program this one runs** (#143, wolf 0.2.39's wolf-lang#1091:
 //! `[os.term.pty]`, `[os.term.size.set]`, `[os.term.attr]`). `open_pty`
 //! makes a pseudo-terminal, a `Pty`: what the program on its `slave`
 //! writes is read from its `master`, and what is written to the master is
@@ -187,7 +187,7 @@ pub fn set_mode(tty: fs.File, m: Mode) -> () ! {unsupported, invalid, io} {
 /// `m` with input a key at a time: not canonical, no echo, no flow
 /// control and no extended input, one byte per read, no timer, so Ctrl-S,
 /// Ctrl-Q, Ctrl-V and Ctrl-O arrive as keys, as `cfmakeraw(3)` leaves
-/// them. `signals` is kept, so Ctrl-C still interrupts (ruling #81:
+/// them. `signals` is kept, so Ctrl-C still interrupts (and
 /// `raw` clears `flow` and `extended`). Before wolf 0.2.30 the runtime
 /// cannot clear the two, so there they stay as found. `raw_cr`,
 /// `raw_output` and `strip8` are kept as `m` has them, so `raw` sets on
@@ -216,8 +216,8 @@ pub fn raw(m: Mode) -> Mode {
 /// raw mode, as C yew sets it (`cfmakeraw(3)`'s set as far as a `Mode`
 /// reaches it; `signals` is kept, as `raw` keeps it, and an editor that
 /// wants Ctrl-C as a key clears it). A program in this mode writes CR LF
-/// where it means a new line. Pure and comptime-safe (sc69, ruling #97
-/// R7: wolf 0.2.34's bits 5–7).
+/// where it means a new line. Pure and comptime-safe (#86,
+/// wolf 0.2.34's bits 5–7).
 ///
 /// ```wolf-doc-example
 /// let cooked = term.unpack(1 + 2 + 4 + 8 + 16)
@@ -242,7 +242,7 @@ pub fn raw_bytes(m: Mode) -> Mode {
     }
 }
 
-/// **s248 (`[os.term.restore]`, ruling #93 R1 C): put the terminal back
+/// **wolf-lang#804 (`[os.term.restore]`): put the terminal back
 /// on every exit the runtime owns.** Registers, for this process, a
 /// restore of `tty`: when the process ends — a return from `main`,
 /// `process.exit`, an error from `main`, a trap (after its report), the
@@ -268,12 +268,12 @@ pub fn raw_bytes(m: Mode) -> Mode {
 /// Rows: `invalid` for a mode outside the bits (unreachable through
 /// `Mode`); then `unsupported` on windows; then `io` for a handle that is
 /// closed, forged or not a terminal, or a duplicate the host will not
-/// make (ruling #97 R1). Never traps. The checked machine restores on
+/// make . Never traps. The checked machine restores on
 /// its own end, whatever the verdict (R8); lupin 0.1.56 answers the shape
 /// and `io` rows and refuses a well-formed registration by name (0.1.55
 /// did not resolve the call, wolf-interp#268).
 ///
-/// Capability `io` (uncharged, as `set_mode`; ruling #97 R5); refused at
+/// Capability `io` (uncharged, as `set_mode`); refused at
 /// comptime. Delegates to `os_term_restore_at_exit`. The example is
 /// prose, since a handle comes from `std.fs`: an editor reads `saved =
 /// term.mode(tty)?`, registers `term.restore_at_exit(tty, saved,
@@ -329,7 +329,7 @@ pub fn size(tty: fs.File) -> Size ! {unsupported, io} {
     Size { rows: r, columns: c }
 }
 
-/// **s292 (`[os.term.size.set]`, sc81): set the window's size** of the
+/// **wolf-lang#1091 (`[os.term.size.set]`, #143): set the window's size** of the
 /// terminal `tty` names, as an emulator or `stty rows … cols …` does: `s`
 /// is the rows and the columns `size` reads back, on either end of a
 /// pseudo-terminal, and `xpixels` and `ypixels` the window's width and
@@ -401,7 +401,7 @@ pub struct Pty {
     slave: fs.File,
 }
 
-/// **s292 (`[os.term.pty]`, sc81): a new pseudo-terminal**, its master and
+/// **wolf-lang#1091 (`[os.term.pty]`, #143): a new pseudo-terminal**, its master and
 /// a slave, both close-on-exec; the slave granted and unlocked, and
 /// neither end this process's controlling terminal, whatever it leads.
 ///
@@ -420,7 +420,7 @@ pub fn open_pty() -> Pty ! {io, unsupported} {
     Pty { master: fs.File { fd: m }, slave: fs.File { fd: s } }
 }
 
-/// **s292 (`[os.term.pty]`, sc81): the slave's name** for the master
+/// **wolf-lang#1091 (`[os.term.pty]`, #143): the slave's name** for the master
 /// `master` names: `/dev/pts/N` on linux and PAX, `/dev/ttysN` on macOS.
 /// A child opens it by this name to take it as its controlling terminal
 /// (`open_controlling`).
@@ -438,7 +438,7 @@ pub fn pty_name(master: fs.File) -> str ! {io, unsupported} {
     os_term_pty_name(master.fd)?
 }
 
-/// **s292 (`[os.term.attr]`, sc81): one setting of the terminal `tty`
+/// **wolf-lang#1091 (`[os.term.attr]`, #143): one setting of the terminal `tty`
 /// names, by its RFC 4254 section 8 opcode** (with RFC 8160's 42, IUTF8):
 /// a special character, 1 to 18, as its byte or -1 for disabled (as
 /// `chars` reads it); a flag (30 to 42 input, 50 to 62 local, 70 to 75
@@ -465,7 +465,7 @@ pub fn attr(tty: fs.File, op: int) -> int ! {invalid, io, unsupported} {
     os_term_attr(tty.fd, op)?
 }
 
-/// **s292 (`[os.term.attr]`, sc81): set one setting of the terminal `tty`
+/// **wolf-lang#1091 (`[os.term.attr]`, #143): set one setting of the terminal `tty`
 /// names, by its RFC 4254 opcode**, every other field as found (output
 /// already written drains first, as `set_mode`). `value` is in the op's
 /// range (`attr` names them): a character -1..255 (a byte equal to the
@@ -496,7 +496,7 @@ pub fn set_attr(tty: fs.File, op: int, value: int) -> () ! {invalid, io, unsuppo
     os_term_set_attr(tty.fd, op, value)?
 }
 
-/// **sc81: open the terminal `name` as THIS process's controlling
+/// **#143: open the terminal `name` as THIS process's controlling
 /// terminal** — the step a pty's program takes in its own session, after
 /// `std.process.lead_session`, so that the terminal's interrupt, quit and
 /// suspend keys, its hangup and `signal.resize()` reach it and `/dev/tty`
