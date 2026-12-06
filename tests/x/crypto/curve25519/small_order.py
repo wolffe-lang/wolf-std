@@ -532,7 +532,7 @@ def files(points, ncs, rows, cases, mixed):
     ]), "verify_strict", "strict-")
     verify_rows = [dict(r, want=r["verify"]) for r in rows]
     out["ed25519_small_order_verify.lu"] = emit(verify_rows, prose([
-        "`verify` (cofactorless, RFC 8032 s5.1.7, unchanged by sc77) on the rows of "
+        "`verify` (cofactorless, RFC 8032 s5.1.7, unchanged by #121) on the rows of "
         "`ed25519_strict_small_order.lu`, pinned at the verdicts this file's generator computes "
         "from the RFC: %d of the %d rows are accepted. The A rows accept exactly when ord(A) "
         "divides k, and the R rows exactly when R is the identity. `verify_strict` refuses them "
