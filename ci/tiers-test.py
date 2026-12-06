@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""ci/tiers-test.py — the planner's own proof (tl28; wolf-lang's
-ci/tiers-test.py, tl21, cut to wolf-std). python3, git and bash only.
+"""ci/tiers-test.py — the planner's own proof (#77; wolf-lang's
+ci/tiers-test.py, wolf-interp#247, cut to wolf-std). python3, git and bash only.
 
     ci/tiers-test.py
 
   T1  the tiers by event: the nightly and a dispatch with tier all are
       all, every job on every leg; a trunk push, a dispatch (tier full, or
       no tier) and the `full-matrix` label are full, every job on the
-      merge's legs (tl30); another label's `labeled` event is a noop; a
+      merge's legs (#84); another label's `labeled` event is a noop; a
       dispatch's tier must be full, all or pr.
   T2  the pull-request tiers by path: each path names the jobs THIS
       repository's block below says, on the pull request's hosts; prose
@@ -23,8 +23,8 @@ ci/tiers-test.py, tl21, cut to wolf-std). python3, git and bash only.
       cancel-in-progress is for pull requests only and every other run has a
       concurrency group of its own run id; the trunk push (and no other
       branch's), the nightly, the label and the dispatch's `tier` input are
-      there; the all tier's legs are the ones the jobs ran on before tl28,
-      the full tier's are those but the ones tl30 moved to the nightly,
+      there; the all tier's legs are the ones the jobs ran on before #77,
+      the full tier's are those but the ones #84 moved to the nightly,
       and the full tier keeps a macOS leg (the smoke).
   T5  the tripwire: no line of this repository's code that reads a file
       names a path the planner calls prose (THIS repository's block). The
@@ -32,7 +32,7 @@ ci/tiers-test.py, tl21, cut to wolf-std). python3, git and bash only.
       failure: a tracked path no rule names; its pull request runs full.)
   T6  the verdict: green for an all, a full, a pr and a noop run; red for
       an all run on the merge's legs, a full run on every leg (the merge
-      before tl30), a chosen
+      before #84), a chosen
       job failed, skipped or cancelled, a job that ran unasked, a failed
       plan, a plan with no tier, a full run that chose less, a full run on
       the pull request's hosts, and green when GitHub drops an output that
@@ -95,12 +95,12 @@ WORKFLOW_JOBS = ["plan", "rig", "gates", "tier", "nightly-red"]
 FULL_JOBS = ["rig", "gates"]
 PUSH_BRANCHES = "trunk"
 OTHER_HOST_JOBS = ()
-# The hosts before tl28 (.github/workflows/ci.yml at trunk cceda63).
+# The hosts before #77 (.github/workflows/ci.yml at trunk cceda63).
 _H = [{"os": "ubuntu-24.04"}, {"os": "macos-latest"}, {"os": "windows-latest"}]
 BEFORE_HOSTS = {"matrix_rig": _H, "matrix_gates": _H}
 ALL_HOSTS = BEFORE_HOSTS
 PR_HOSTS = {"matrix_rig": _H[:1], "matrix_gates": _H[:1]}
-# The merge's legs (tl30, the macOS cap): the macOS rig (std-test, 34 of its
+# The merge's legs (#84, the macOS cap): the macOS rig (std-test, 34 of its
 # 35 minutes) is the nightly's; gates on macOS is the merge's smoke.
 MERGE_HOSTS = {"matrix_rig": [_H[0], _H[2]], "matrix_gates": _H}
 MOVED = {"matrix_rig": [_H[1]], "matrix_gates": []}
@@ -146,7 +146,7 @@ def extra_t5(files, cls, say):
 
 def extra_checks(say, plan, expect, blocks, wf):
     # xtask's selftest diffs ci.yml's cargo lines against workflow::CI_STEPS
-    # and blesses every continue-on-error (sc41, sc47): tl28 adds neither.
+    # and blesses every continue-on-error (#14, #35): #77 adds neither.
     say(not re.search(r"^\s*continue-on-error:", wf, re.M), "T4 no continue-on-error (xtask's selftest blesses each one; tl28 adds none)")
     steps = re.findall(r'^\s+command: "([^"]+)",$', open(os.path.join(ROOT, "xtask/src/workflow.rs"), encoding="utf-8").read(), re.M)
     have = set()
