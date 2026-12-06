@@ -13,11 +13,11 @@
 //! byte. The `acceptable` twist and non-canonical-public cases are
 //! here because RFC 7748 masks the high bit and requires no twist
 //! or canonicity rejection, so the ladder's answer is conformant.
-//! The interpreter column is `slow` (the `1d7f630` word): each vector
+//! The interpreter column is `slow` (the ledger's word): each vector
 //! is a full ladder (~6.5s under lupin 0.1.13, F-0093's curve
 //! makes a 40-call program blow the ceiling), the shared_smoke
 //! file keeps the differential column, and the chunk flips back
-//! to `run` when a lupin release carries lupin 0.1.14.
+//! to `run` when a lupin release carries the F-0093 fix.
 
 use std.hex
 use std.x.crypto.curve25519

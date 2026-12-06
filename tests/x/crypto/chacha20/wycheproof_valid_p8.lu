@@ -11,7 +11,7 @@
 //! 8 (32 vectors of the set's 256): each case seals to the
 //! published ciphertext||tag AND opens back to the message —
 //! Ktv, pseudorandom, and the edge-case Poly1305/keystream
-//! constructions. The interpreter column is `slow` (the `1d7f630`
+//! constructions. The interpreter column is `slow` (the
 //! ledger word): 32 seal+open pairs measure 98s under lupin
 //! 0.1.13 against the rig's 60s ceiling (F-0093's program-age
 //! curve), the `..._smoke.lu` subset keeps the differential

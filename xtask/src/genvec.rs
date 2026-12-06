@@ -1548,7 +1548,7 @@ fn emit_cavp_msgs(
         let _ = write!(
             s,
             "//!\n\
-             //! The interpreter column is `slow` (the `1d7f630` ledger word): the\n\
+             //! The interpreter column is `slow` (the ledger word): the\n\
              //! same module's short-message file is `run` there, so the lane's\n\
              //! SEMANTICS are measured; a tree-walk of {kb} KB of message at\n\
              //! ~40 ms per block would blow the rig's ceiling by minutes, and\n\
@@ -1590,7 +1590,7 @@ fn emit_cavp_monte(stem: &str, suffix: &str, seed: &str, checkpoints: &[String])
          //! byte-oriented MCT: M(i) = MD(i-3) || MD(i-2) || MD(i-1), the\n\
          //! checkpoint is MD(1002), and each checkpoint seeds the next\n\
          //! sequence) — 100000 digest computations against 100 published\n\
-         //! values. The interpreter column is `slow` (`1d7f630`): the same MCT\n\
+         //! values. The interpreter column is `slow`: the same MCT\n\
          //! would take hours on a tree-walk, and the short-message file\n\
          //! already measures that lane's semantics.\n",
         dash = dashed(stem),
@@ -1665,7 +1665,7 @@ fn emit_wycheproof(suffix: &str, cases: &[&WpCase], smoke: bool, total_valid: us
              //! digests are every non-valid entry — all `SizeTooLarge`,\n\
              //! L = 255 * HashLen + 1 — which this API answers with the\n\
              //! documented `assert` trap held by `hkdf_expand_cap_trap.lu`.\n\
-             //! The interpreter column is `slow` (`1d7f630`): ~0.15 s per HMAC on a\n\
+             //! The interpreter column is `slow`: ~0.15 s per HMAC on a\n\
              //! tree-walk puts the full set minutes past the ceiling, and the\n\
              //! `..._smoke.lu` subset keeps the differential column.\n",
             total = total_valid,
@@ -1715,7 +1715,7 @@ fn emit_wycheproof_aead(
              //! {parts} ({n} vectors of the set's {total}): each case seals to the\n\
              //! published ciphertext||tag AND opens back to the message —\n\
              //! Ktv, pseudorandom, and the edge-case Poly1305/keystream\n\
-             //! constructions. The interpreter column is `slow` (the `1d7f630`\n\
+             //! constructions. The interpreter column is `slow` (the\n\
              //! ledger word): 32 seal+open pairs measure 98s under lupin\n\
              //! 0.1.13 against the rig's 60s ceiling (F-0093's program-age\n\
              //! curve), the `..._smoke.lu` subset keeps the differential\n\
@@ -1840,11 +1840,11 @@ fn emit_wycheproof_xdh(
              //! byte. The `acceptable` twist and non-canonical-public cases are\n\
              //! here because RFC 7748 masks the high bit and requires no twist\n\
              //! or canonicity rejection, so the ladder's answer is conformant.\n\
-             //! The interpreter column is `slow` (the `1d7f630` word): each vector\n\
+             //! The interpreter column is `slow` (the ledger's word): each vector\n\
              //! is a full ladder (~6.5s under lupin 0.1.13, F-0093's curve\n\
              //! makes a {n}-call program blow the ceiling), the shared_smoke\n\
              //! file keeps the differential column, and the chunk flips back\n\
-             //! to `run` when a lupin release carries lupin 0.1.14.\n",
+             //! to `run` when a lupin release carries the F-0093 fix.\n",
             n = cases.len(),
         );
     } else if shared {
