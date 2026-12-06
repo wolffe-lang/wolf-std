@@ -15,15 +15,14 @@ fn json_membership_does_not_snapshot_pairs() {
 }
 
 #[test]
-fn generic_container_contracts_do_not_claim_parse_failure() {
-    for (name, source) in [("deque", include_str!("../../std/deque/deque.lu"))] {
-        assert!(
-            !source.contains("E0201"),
-            "{name} claims generic data fails to parse"
-        );
-        assert!(
-            !source.contains("does not parse"),
-            "{name} claims generic data fails to parse"
-        );
-    }
+fn deque_contract_does_not_claim_parse_failure() {
+    let source = include_str!("../../std/deque/deque.lu");
+    assert!(
+        !source.contains("E0201"),
+        "deque claims generic data fails to parse"
+    );
+    assert!(
+        !source.contains("does not parse"),
+        "deque claims generic data fails to parse"
+    );
 }
