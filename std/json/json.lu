@@ -59,14 +59,10 @@
 //! it, from the writing side, with `tests/json/parse_shapes.lu` pinning the
 //! reading side.
 //!
-//! **Constructors are functions, not `Value.Int(3)`.** An enum's variants
-//! cannot be named from outside the declaring module at these pins —
-//! `json.Value.Int(3)` is "`Value` is an enum; traits, enums and
-//! type-level items have no dynamic semantics here" (F-0029) — so the
-//! seven `from_*`/`null` constructors below exist to give importers any
-//! way at all to build a value. They are not the API the contract
-//! imagined; they are the API the language currently allows, and the
-//! filing says so.
+//! The seven `from_*`/`null` constructors are the portable construction
+//! surface at wolf 0.2.43 and lupin 0.1.63. The compiler's checked and
+//! native engines also execute `json.Value.Int(7)`, but lupin still
+//! refuses that qualified variant constructor as a type-level item.
 //!
 //! **Ordering.** `Obj` is a `Map`, whose iteration order is unspecified
 //! (§8), so `stringify`'s key order is unspecified too and no test in this
