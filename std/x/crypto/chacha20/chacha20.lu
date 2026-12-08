@@ -383,10 +383,10 @@ fn require_chacha_inputs(key: List[byte], counter: int, nonce: List[byte]) {
 /// and since `b0df3f3` there is no recorded exception left.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
+/// let key = "wolf demo: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// chacha20.block(key, 1, nonce).len == 64
-/// chacha20.to_hex(chacha20.block(key, 1, nonce))[0..8] == "4f0949f3"
+/// chacha20.to_hex(chacha20.block(key, 1, nonce))[0..8] == "5d017446"
 /// ```
 pub fn block(key: List[byte], counter: int, nonce: List[byte]) -> List[byte] {
     require_chacha_inputs(key, counter, nonce)
@@ -405,10 +405,10 @@ pub fn block(key: List[byte], counter: int, nonce: List[byte]) -> List[byte] {
 /// block boundaries depend on the LENGTH alone.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
+/// let key = "wolf demo: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// let ct = chacha20.stream_xor(key, 1, nonce, "attack at dawn".bytes())
-/// chacha20.to_hex(ct) == "2e7d3d92e359096f5c4660bbeed3"
+/// chacha20.to_hex(ct) == "3c750027558feb7f8993a60b0c10"
 /// chacha20.to_hex(chacha20.stream_xor(key, 1, nonce, ct)) == "61747461636b206174206461776e"
 /// ```
 pub fn stream_xor(
@@ -535,10 +535,10 @@ fn absorb(mut st: Poly, chunk: List[int]) {
 /// recorded exception left since `b0df3f3`.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
+/// let key = "wolf demo: a 32-byte chacha key!".bytes()
 /// let mac = chacha20.poly1305(key, "a message worth authenticating".bytes())
 /// mac.len == 16
-/// chacha20.to_hex(mac) == "79a8154cdb15d6e6de56665337a5908c"
+/// chacha20.to_hex(mac) == "3fbc11ed8de8fa37dcb1d7882680c97e"
 /// ```
 pub fn poly1305(key: List[byte], msg: List[byte]) -> List[byte] {
     if !(key.len == 32) {
@@ -692,7 +692,7 @@ fn push_tag_word(mut out: List[byte], w: int) {
 /// ct: as `block`.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
+/// let key = "wolf demo: a 32-byte chacha key!".bytes()
 /// chacha20.poly_key(key, "twelve bytes".bytes()).len == 32
 /// ```
 pub fn poly_key(key: List[byte], nonce: List[byte]) -> List[byte] {
@@ -752,11 +752,11 @@ fn push_len64_le(mut out: List[byte], n: int) {
 /// obligations — public-length control flow only.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
+/// let key = "wolf demo: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// let boxed = chacha20.seal(key, nonce, "hdr".bytes(), "attack at dawn".bytes())
 /// boxed.len == 30
-/// chacha20.to_hex(boxed) == "2e7d3d92e359096f5c4660bbeed3c6e125ca300df002b2a92947a5deded4"
+/// chacha20.to_hex(boxed) == "3c750027558feb7f8993a60b0c1080d5450344667feea643db3ce4d8a7f9"
 /// ```
 pub fn seal(
     key: List[byte],
@@ -793,7 +793,7 @@ pub fn seal(
 /// outputs and rejection, not absence of timing or memory side channels.
 ///
 /// ```wolf-doc-example
-/// let key = "wolf `9f8f042`: a 32-byte chacha key!".bytes()
+/// let key = "wolf demo: a 32-byte chacha key!".bytes()
 /// let nonce = "twelve bytes".bytes()
 /// let boxed = chacha20.seal(key, nonce, "hdr".bytes(), "attack at dawn".bytes())
 /// let back = chacha20.open(key, nonce, "hdr".bytes(), boxed) else List[byte]()
