@@ -1,4 +1,4 @@
-//! check: run(exit=0, stdout="witness: P-256 (ECDSA) certificate validates through `b326f09`")
+//! check: run(exit=0, stdout="witness: P-256 (ECDSA) certificate validates through the chain validator")
 //! phase: run
 //! conforms: std.x.tls.cert, std.x.crypto.p256
 //!
@@ -41,6 +41,6 @@ fn main() -> int {
         print("wrong sig alg classification")
         return 1
     }
-    print("witness: P-256 (ECDSA) certificate validates through sc22")
+    print("witness: P-256 (ECDSA) certificate validates through the chain validator")
     0
 }
