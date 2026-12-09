@@ -2741,6 +2741,15 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
+# Poly1305's region charge is flat in the message length: a relation
+# between two MACs' ledgers on every lane, never a count (the units are
+# per lane). Red at the parent of the in-place absorb, where each
+# 16-byte block built its own list.
+[tests."x/crypto/chacha20/poly1305_charge_flat.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 [tests."x/crypto/chacha20/rfc8439_a4_poly_key.lu"]
 lupin = "run"
 wolfc = "run"

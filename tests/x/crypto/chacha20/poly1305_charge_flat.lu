@@ -1,0 +1,55 @@
+//! check: run(exit=0, stdout="whole true | tail true")
+//! phase: run
+//! conforms: std.x.crypto.chacha20, mem.region.account.1
+//!
+//! Poly1305's region charge does not grow with the message. A MAC over
+//! 4,096 bytes charges its region less than one ledger unit per byte
+//! more than a MAC over 64 bytes does, and the same holds for two
+//! lengths that end in a partial block (70 and 4,102). The ledger's
+//! units differ by lane (`tests/mem/budget/ledger_relations.lu`), so
+//! the row holds a relation, never a count.
+//!
+//! The form this row refuses built a fresh 17-element `List[int]` for
+//! every 16-byte block: on the native tier a 32-byte header and 64,
+//! 128 and 256 bytes of growth, 480 bytes of region for every 16 bytes
+//! of message, about 30 units per byte. A caller that authenticates a
+//! 32 KiB packet in each turn of a per-turn region paid about 961 KiB
+//! of region a turn for it.
+
+use std.mem.budget
+use std.x.crypto.chacha20
+
+fn message(len: int) -> List[byte] {
+    var m = List[byte]()
+    for i in 0..len {
+        (mut m).push(((i * 7 + 3) % 256) as byte)
+    }
+    m
+}
+
+fn charge(key: List[byte], msg: List[byte]) -> int {
+    let r = region()
+    var ok = false
+    in r {
+        let tag = chacha20.poly1305(key, msg)
+        ok = tag.len == 16
+    }
+    assert(ok, "the tag is 16 bytes")
+    budget.charged(r)
+}
+
+fn flat(key: List[byte], short: int, long: int) -> bool {
+    let a = charge(key, message(short))
+    let b = charge(key, message(long))
+    b - a < long - short
+}
+
+fn main() -> int {
+    let key = "wolf demo: a 32-byte chacha key!".bytes()
+    let whole = flat(key, 64, 4096)
+    let tail = flat(key, 70, 4102)
+    print("whole {whole} | tail {tail}")
+    if !whole { return 1 }
+    if !tail { return 2 }
+    0
+}
