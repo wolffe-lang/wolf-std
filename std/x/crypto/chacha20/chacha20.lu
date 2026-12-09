@@ -470,11 +470,69 @@ struct Poly {
     m4: int,
 }
 
-/// One 16-byte-or-less block absorbed into the accumulator — RFC 8439
-/// §2.5.1: add the block plus its high bit, multiply by r, reduce mod
-/// 2^130 - 5. `chunk` arrives padded to 17 bytes with the 2^(8*len)
-/// byte already in place, so full and partial blocks are one code
-/// path.
+/// The little-endian word of the four message bytes at `at`, as `le32i`
+/// reads a word from a padded block.
+fn word_at(msg: List[byte], at: int) -> int {
+    le32i(msg[at] as int, msg[at + 1] as int, msg[at + 2] as int, msg[at + 3] as int)
+}
+
+/// One full 16-byte block of `msg`, read in place at `off`, absorbed
+/// with its 2^128 high bit (the seventeenth byte, 1). No list is built:
+/// the block's bytes go straight into the five limbs `absorb` takes.
+/// The indexes are `off` plus constants; no message byte reaches a
+/// branch or an index.
+fn absorb_block(mut st: Poly, msg: List[byte], off: int) {
+    let n0 = word_at(msg, off) & 67108863
+    let n1 = word_at(msg, off + 3) >> 2 & 67108863
+    let n2 = word_at(msg, off + 6) >> 4 & 67108863
+    let n3 = word_at(msg, off + 9) >> 6 & 67108863
+    let n4 = le32i(msg[off + 13] as int, msg[off + 14] as int, msg[off + 15] as int, 1)
+    absorb(mut st, n0, n1, n2, n3, n4)
+}
+
+/// Byte `i` of the final partial block padded to 17 bytes (RFC 8439
+/// §2.5.1): the message byte while `i < n`, the 0x01 marker at `i == n`,
+/// zero after it. The branches compare `i` with `n`, the tail's length:
+/// both are public, and the message byte is only returned, never
+/// compared.
+fn tail_byte(msg: List[byte], off: int, n: int, i: int) -> int {
+    if i < n {
+        return msg[off + i] as int
+    }
+    if i == n {
+        return 1
+    }
+    0
+}
+
+/// The little-endian word of padded tail bytes `at` to `at + 3`.
+fn tail_word(msg: List[byte], off: int, n: int, at: int) -> int {
+    le32i(
+        tail_byte(msg, off, n, at),
+        tail_byte(msg, off, n, at + 1),
+        tail_byte(msg, off, n, at + 2),
+        tail_byte(msg, off, n, at + 3),
+    )
+}
+
+/// The final partial block: the `n` (1 to 15) bytes of `msg` at `off`,
+/// padded to 17 by `tail_byte`, absorbed by the same arithmetic as a
+/// full block. Once per message at most, and it builds no list either.
+fn absorb_tail(mut st: Poly, msg: List[byte], off: int, n: int) {
+    let n0 = tail_word(msg, off, n, 0) & 67108863
+    let n1 = tail_word(msg, off, n, 3) >> 2 & 67108863
+    let n2 = tail_word(msg, off, n, 6) >> 4 & 67108863
+    let n3 = tail_word(msg, off, n, 9) >> 6 & 67108863
+    let n4 = tail_word(msg, off, n, 13)
+    absorb(mut st, n0, n1, n2, n3, n4)
+}
+
+/// One block absorbed into the accumulator — RFC 8439 §2.5.1: add the
+/// block plus its high bit, multiply by r, reduce mod 2^130 - 5. The
+/// block arrives as its five 26-bit limbs `n0`..`n4`, with the
+/// 2^(8*len) bit already in `n4`; `absorb_block` and `absorb_tail` read
+/// them from the message, so full and partial blocks share this
+/// arithmetic.
 ///
 /// THE BOUND PROOF (why checked arithmetic cannot trap here): h limbs
 /// are < 2^26 after every carry chain and n limbs are < 2^26 (n4 <
@@ -485,12 +543,7 @@ struct Poly {
 /// 2^57.9 — and int_max is 2^63 - 1: 34x headroom, measured at
 /// 2^57.00 worst-case over the RFC vectors and 3000 random cases in
 /// the `9f8f042` probe delta. X3 enforces the proof at every operation.
-fn absorb(mut st: Poly, chunk: List[int]) {
-    let n0 = le32i(chunk[0], chunk[1], chunk[2], chunk[3]) & 67108863
-    let n1 = le32i(chunk[3], chunk[4], chunk[5], chunk[6]) >> 2 & 67108863
-    let n2 = le32i(chunk[6], chunk[7], chunk[8], chunk[9]) >> 4 & 67108863
-    let n3 = le32i(chunk[9], chunk[10], chunk[11], chunk[12]) >> 6 & 67108863
-    let n4 = le32i(chunk[13], chunk[14], chunk[15], chunk[16])
+fn absorb(mut st: Poly, n0: int, n1: int, n2: int, n3: int, n4: int) {
     let h0 = st.h0 + n0
     let h1 = st.h1 + n1
     let h2 = st.h2 + n2
@@ -586,21 +639,15 @@ pub fn poly1305(key: List[byte], msg: List[byte]) -> List[byte] {
         m3: 5 * r3,
         m4: 5 * r4,
     }
-    var chunk = List[int]()
-    for m in msg {
-        (mut chunk).push(m as int)
-        if chunk.len == 16 {
-            (mut chunk).push(1)
-            absorb(mut st, chunk)
-            chunk = List[int]()
-        }
+    // Each block is read in place: the loop and the tail test depend on
+    // the length alone, and nothing here allocates per block.
+    var off = 0
+    while off + 16 <= msg.len {
+        absorb_block(mut st, msg, off)
+        off = off + 16
     }
-    if chunk.len > 0 {
-        (mut chunk).push(1)
-        while chunk.len < 17 {
-            (mut chunk).push(0)
-        }
-        absorb(mut st, chunk)
+    if off < msg.len {
+        absorb_tail(mut st, msg, off, msg.len - off)
     }
     // Full carry to canonical limb form (each < 2^26).
     var h0 = st.h0
