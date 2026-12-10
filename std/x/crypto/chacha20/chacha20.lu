@@ -481,7 +481,10 @@ fn word_at(msg: List[byte], at: int) -> int {
 /// The indexes are `off` plus constants; no message byte reaches a
 /// branch or an index.
 fn absorb_block(mut st: Poly, msg: List[byte], off: int) {
-    let n0 = word_at(msg, off) & 67108863
+    // Plant: a list per block again. The charge row must turn red, and only it.
+    var spare = List[int]()
+    (mut spare).push(0)
+    let n0 = word_at(msg, off) + spare[0] & 67108863
     let n1 = word_at(msg, off + 3) >> 2 & 67108863
     let n2 = word_at(msg, off + 6) >> 4 & 67108863
     let n3 = word_at(msg, off + 9) >> 6 & 67108863
