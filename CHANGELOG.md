@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+**Poly1305 reads each block in place.** `chacha20.poly1305` built a
+17-element `List[int]` for every 16-byte block, 480 bytes of region per
+16 bytes on the native tier: about 961 KiB to authenticate 32 KiB. A
+caller that does each packet's work in a region of its own needed a
+1 MiB region chunk per packet for it, and since wolf 0.2.42 that chunk
+is mapped and unmapped every time (wolf-lang#1265). `absorb` now takes
+the block's five limbs, read from the message at an offset (the final
+partial block through its RFC 8439 2.5.1 padding, byte by byte), so a
+call's region charge no longer depends on the message's length: native
+288, checked 272, lupin 816 at any length.
+
+- The tags are unchanged: every chacha20 row passes as before, the
+  RFC 8439 A.3 reduction edge cases and partial-block vectors included.
+- The new row `x/crypto/chacha20/poly1305_charge_flat.lu` holds the
+  charge flat as a relation on all three lanes.
+- The branch and index conditions depend on the length and the block
+  offset only, as before. `seal` and `open` still copy the message for
+  the MAC (`mac_data`) and build the cipher's output by `push`.
+
 **Bounded resolution and absolute byte ends in std.net.** Part of #4.
 At wolf 0.2.43, `resolve` and `resolve_until` return `List[str]` in host
 resolver order. `connect_addrs_within` and `connect_addrs_until` dial
