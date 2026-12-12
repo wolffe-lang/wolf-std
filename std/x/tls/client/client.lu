@@ -896,7 +896,7 @@ pub fn verify_certificate_verify(
         if spki_alg != cert.oid_ed25519() {
             return bad_signature
         }
-        if curve25519.verify_strict(spki_key, content, sig) {
+        if curve25519.verify(spki_key, content, sig) {
             return 1
         }
         return bad_signature
