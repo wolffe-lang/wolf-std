@@ -251,7 +251,7 @@ pub fn jws_verify_compact(pubkey: List[byte], compact: str) -> bool {
     let sig = base64.url_decode(parts[2]) else |_| {
         return false
     }
-    curve25519.verify_strict(pubkey, si.bytes(), sig)
+    curve25519.verify(pubkey, si.bytes(), sig)
 }
 
 /// A JWS in Flattened JSON Serialization (RFC 7515 §7.2.2) with EdDSA:
