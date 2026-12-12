@@ -860,7 +860,8 @@ pub fn finished_of(msg: List[byte]) -> List[byte] ! {decode_error} {
 ///
 /// Dispatch, each answer named (RFC 8446 §4.2.3 binds each scheme to
 /// its key type, and for ECDSA to its curve):
-/// **ed25519 (0x0807)** — an Ed25519 key, `22c9021`'s `curve25519.verify`;
+/// **ed25519 (0x0807)** — an Ed25519 key, `curve25519.verify_strict`
+/// (#122: a small-order key or commitment is `bad_signature`);
 /// **ecdsa_secp256r1_sha256 (0x0403)** — an EC key, `c8c0c28`'s
 /// `p256.verify_der` (a key that is not a P-256 point fails it);
 /// **ecdsa_secp384r1_sha384 (0x0503)** — an EC key of 97 bytes, #132's
@@ -895,7 +896,7 @@ pub fn verify_certificate_verify(
         if spki_alg != cert.oid_ed25519() {
             return bad_signature
         }
-        if curve25519.verify(spki_key, content, sig) {
+        if curve25519.verify_strict(spki_key, content, sig) {
             return 1
         }
         return bad_signature
