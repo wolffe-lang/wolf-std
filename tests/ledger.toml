@@ -3423,6 +3423,12 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
+# #122: refused before any scalar multiplication (see the jose row).
+[tests."x/tls/cert/strict_small_order_row.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 # `c8c0c28`: ECDSA-P256 chain validation is wired in (p256.verify_der over
 # the TBS). A valid P-256 cert VALIDATES and a bad-signature one rejects
 # `bad_signature` — both native-only (two table-free P-256 ladders past
