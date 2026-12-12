@@ -1,0 +1,76 @@
+//! check: run(exit=0, stdout="ed25519 CertificateVerify by a small-order key: bad_signature")
+//! phase: run
+//! conforms: std.x.tls.client, std.x.tls.cert, err.row, err.else
+//!
+//! #122: the client's CertificateVerify check (RFC 8446 s4.4.3, scheme
+//! ed25519 0x0807) refuses a small-order Ed25519 key and commitment.
+//! The vector is the one `verify_strict`'s own documentation and
+//! `ed25519_strict_small_order.lu` already carry: A = the encoded
+//! identity point (`01` then 31 zero bytes, RFC 8032 s5.1.2) and R || S
+//! = that identity then 32 zero bytes. Under RFC 8032 s5.1.7's
+//! cofactorless equation both sides are the identity for EVERY k, so
+//! `curve25519.verify` accepts it over any message, here the s4.4.3
+//! content `verify_certificate_verify` builds itself (64 spaces, the
+//! server context string, 0x00, then the transcript hash, which is the
+//! 32 bytes 0x00..0x1f as in `cert_verify_schemes.lu`). The check must
+//! answer `bad_signature`. Before the site called `verify_strict` it
+//! answered 1. The refusal comes before any scalar multiplication, so
+//! the file is cheap on every lane.
+
+use std.x.tls.cert
+use std.x.tls.client
+
+// The encoded identity point (RFC 8032 s5.1.2): 0x01, then 31 zero bytes.
+fn identity() -> List[byte] {
+    var out = List[byte]()
+    (mut out).push(1 as byte)
+    for i in 0..31 {
+        (mut out).push(0 as byte)
+    }
+    out
+}
+
+// R || S with R = the identity and S = 0.
+fn identity_sig() -> List[byte] {
+    var out = identity()
+    for i in 0..32 {
+        (mut out).push(0 as byte)
+    }
+    out
+}
+
+fn th() -> List[byte] {
+    var out = List[byte]()
+    var i: int = 0
+    while i < 32 {
+        (mut out).push(i as byte)
+        i = i + 1
+    }
+    out
+}
+
+fn word(key: List[byte], sig: List[byte]) -> str {
+    let _ok = client.verify_certificate_verify(
+        cert.oid_ed25519(),
+        key,
+        client.scheme_ed25519(),
+        sig,
+        th(),
+    ) else |e| match e {
+        unsupported_alg => {
+            return "unsupported_alg"
+        },
+        bad_signature => {
+            return "bad_signature"
+        },
+        weak_key => {
+            return "weak_key"
+        },
+    }
+    "accepted"
+}
+
+fn main() -> int {
+    print("ed25519 CertificateVerify by a small-order key: {word(identity(), identity_sig())}")
+    0
+}

@@ -5591,6 +5591,12 @@ lupin = "unsupported"
 wolfc = "unsupported"
 native = "run"
 
+# #122: refused before any scalar multiplication (see the jose row).
+[tests."x/tls/client/strict_cv_small_order_row.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 # ---- #138: std.x.crypto.scrypt (RFC 7914, RFC 8018 §5.2) and
 # std.x.crypto.passwd (crypt(5)'s `$7$` string). Every RFC 7914 vector
 # is a row except the two N = 2^20 ones, which run only in the local
