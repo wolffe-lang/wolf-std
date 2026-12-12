@@ -1656,7 +1656,8 @@ fn pss_params(params: List[byte]) -> PssParams ! {der, unsupported_alg} {
 /// Verify `child`'s signature over its TBSCertificate bytes with
 /// `issuer`'s key. The table (#132):
 ///
-/// - Ed25519 (RFC 8410) under an Ed25519 key — `curve25519.verify`;
+/// - Ed25519 (RFC 8410) under an Ed25519 key — `curve25519.verify_strict`
+///   (#122: a small-order key or commitment is `bad_signature`);
 /// - ecdsa-with-SHA256 under a P-256 key — `p256.verify_der`;
 /// - ecdsa-with-SHA256, -SHA384 or -SHA512 under a P-384 key —
 ///   `p384.verify_digest_der` (bits2int over the digest);
@@ -1688,7 +1689,7 @@ pub fn verify_signed_by(child: Cert, issuer: Cert) -> int ! {
         if issuer.spki_alg != oid_ed25519() {
             return unsupported_alg
         }
-        if !curve25519.verify(issuer.spki_key, child.tbs, child.sig) {
+        if !curve25519.verify_strict(issuer.spki_key, child.tbs, child.sig) {
             return bad_signature
         }
         return 1
