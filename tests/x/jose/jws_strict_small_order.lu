@@ -1,0 +1,35 @@
+//! check: run(exit=0, stdout="compact JWS under a small-order key: false")
+//! phase: run
+//! conforms: std.x.jose
+//!
+//! #122: `jws_verify_compact` refuses a small-order Ed25519 key and
+//! commitment. The vector is the one `verify_strict`'s own
+//! documentation and `ed25519_strict_small_order.lu` already carry: A =
+//! the encoded identity point (`01` then 31 zero bytes, RFC 8032
+//! s5.1.2) and R || S = that identity then 32 zero bytes. Under RFC
+//! 8032 s5.1.7's cofactorless equation both sides are the identity for
+//! EVERY k, so `curve25519.verify` accepts it over any message, here
+//! RFC 8037 A.4's real signing input (the protected header
+//! `{"alg":"EdDSA"}` and the payload `Example of Ed25519 signing`, as
+//! base64url) with the signature segment replaced by R || S in
+//! base64url. The answer must be false. Before the site called
+//! `verify_strict` it was true. The refusal comes before any scalar
+//! multiplication, so the file is cheap on every lane.
+
+use std.x.jose
+
+// The encoded identity point (RFC 8032 s5.1.2): 0x01, then 31 zero bytes.
+fn identity() -> List[byte] {
+    var out = List[byte]()
+    (mut out).push(1 as byte)
+    for i in 0..31 {
+        (mut out).push(0 as byte)
+    }
+    out
+}
+
+fn main() -> int {
+    let compact = "eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc.AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    print("compact JWS under a small-order key: {jose.jws_verify_compact(identity(), compact)}")
+    0
+}

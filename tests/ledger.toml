@@ -3159,6 +3159,14 @@ lupin = "run"  # `6550ed6` binary bump (lupin 0.1.14): released — the slow row
 wolfc = "unsupported"
 native = "run"
 
+# #122: the three strict-caller rows (this one, the cert and the
+# CertificateVerify rows) refuse a small-order key before any scalar
+# multiplication, so every lane runs them in full.
+[tests."x/jose/jws_strict_small_order.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 [tests."x/jose/acme_envelope.lu"]
 lupin = "run"
 wolfc = "run"
