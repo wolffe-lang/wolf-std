@@ -224,7 +224,9 @@ pub fn jws_sign_compact(secret: List[byte], protected: str, payload: List[byte])
 
 /// Verify a compact JWS against an Ed25519 public key. `true` iff the
 /// string is three base64url segments joined by `.` whose last segment
-/// is a valid Ed25519 signature over the first two joined by `.`.
+/// is a valid Ed25519 signature over the first two joined by `.`,
+/// checked by `curve25519.verify_strict` (#122: a small-order key or
+/// commitment answers `false`).
 ///
 /// Public data on every operand (a JWS travels in the clear), so this is
 /// a BOOL and never traps on a bad token — a wrong segment count, a
@@ -249,7 +251,7 @@ pub fn jws_verify_compact(pubkey: List[byte], compact: str) -> bool {
     let sig = base64.url_decode(parts[2]) else |_| {
         return false
     }
-    curve25519.verify(pubkey, si.bytes(), sig)
+    curve25519.verify_strict(pubkey, si.bytes(), sig)
 }
 
 /// A JWS in Flattened JSON Serialization (RFC 7515 §7.2.2) with EdDSA:
