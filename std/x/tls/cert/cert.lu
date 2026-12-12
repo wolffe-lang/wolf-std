@@ -1689,7 +1689,7 @@ pub fn verify_signed_by(child: Cert, issuer: Cert) -> int ! {
         if issuer.spki_alg != oid_ed25519() {
             return unsupported_alg
         }
-        if !curve25519.verify_strict(issuer.spki_key, child.tbs, child.sig) {
+        if !curve25519.verify(issuer.spki_key, child.tbs, child.sig) {
             return bad_signature
         }
         return 1
