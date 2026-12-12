@@ -135,7 +135,9 @@ core limits; `std.os`'s `name` and `arch`. `std.list`'s mutators work in
 place. `std.x.crypto.sha2` reuses its message schedules and block
 buffers, so incremental SHA-256 and SHA-512 hold bounded working storage.
 `std.x.crypto.curve25519.verify_strict` is `verify` plus the refusal of a
-public key or commitment of small order. `std.map.get` uses the language's
+public key or commitment of small order, and the library's own Ed25519
+checks (certificate signatures, the TLS CertificateVerify and
+`std.x.jose.jws_verify_compact`) use it. `std.map.get` uses the language's
 index read, as `has` does, without copying an entry list per lookup.
 `std.x.crypto.rsa` and `std.x.crypto.p384` verify RSA (PKCS#1 v1.5 and
 PSS) and ECDSA P-384 signatures, and `std.x.tls.client` validates a
@@ -158,7 +160,7 @@ compiles, links and runs it.
 
 The three refuse different shapes of program, so each test records
 what each rung achieved. `tests/ledger.toml` holds those records for
-all 745 tests. A test that passes deeper than its ledger entry claims
+all 748 tests. A test that passes deeper than its ledger entry claims
 fails CI, the same as one that passes shallower, so the ledger has to
 be kept accurate in both directions.
 
