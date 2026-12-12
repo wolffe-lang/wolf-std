@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+**The library's Ed25519 checks are strict.** #122. `cert.verify_signed_by`,
+`client.verify_certificate_verify` and `jose.jws_verify_compact` call
+`curve25519.verify_strict` where they called `verify`, so a public key
+or commitment of small order is refused: `bad_signature` from the two
+TLS checks, `false` from the JWS check. No signature or export changes,
+and `verify` itself is unchanged.
+
+- Honestly generated keys and signatures verify as before; the RFC 8032,
+  RFC 8037 and certificate-chain rows pass unchanged.
+- New rows `x/tls/cert/strict_small_order_row.lu`,
+  `x/tls/client/strict_cv_small_order_row.lu` and
+  `x/jose/jws_strict_small_order.lu` carry the identity key and signature
+  that `verify` accepts over any message through each check's real input.
+- A mixed-order key or commitment is still accepted (#123).
+
 **Poly1305 reads each block in place.** `chacha20.poly1305` built a
 17-element `List[int]` for every 16-byte block, 480 bytes of region per
 16 bytes on the native tier: about 961 KiB to authenticate 32 KiB. A
