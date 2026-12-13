@@ -107,7 +107,8 @@ pub const CI_STEPS: &[Step] = &[
     Step {
         name: "codegen",
         command: "cargo xtask codegen",
-    },    Step {
+    },
+    Step {
         name: "tls-client",
         command: "cargo xtask tls-client",
     },

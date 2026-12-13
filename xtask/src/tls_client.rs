@@ -32,7 +32,11 @@ pub const ROWS: &[&str] = &[
 /// The rows `os` (a `std::env::consts::OS` spelling) must pass, or `None`
 /// for the one host outside the live profile.
 pub fn required_rows(os: &str) -> Option<&'static [&'static str]> {
-    if os == "windows" { None } else { Some(ROWS) }
+    if os == "windows" {
+        None
+    } else {
+        Some(ROWS)
+    }
 }
 
 /// Judge one fixture run. `Ok` carries the number of rows that passed.
@@ -109,10 +113,16 @@ pub fn tls_client() -> Result<(), String> {
     print!("{}", got.stdout);
     match verdict(got.status, got.timed_out, &got.stdout, required) {
         Ok(n) => {
-            println!("tls-client: {n} row(s) PASS on {os} (wolf from {}); GREEN", wolf.source);
+            println!(
+                "tls-client: {n} row(s) PASS on {os} (wolf from {}); GREEN",
+                wolf.source
+            );
             Ok(())
         }
-        Err(e) => Err(format!("tls-client: RED on {os}\n{e}\n{}", got.stderr.trim_end())),
+        Err(e) => Err(format!(
+            "tls-client: RED on {os}\n{e}\n{}",
+            got.stderr.trim_end()
+        )),
     }
 }
 
@@ -190,7 +200,10 @@ mod tests {
         let manifest = std::fs::read_to_string(repo_root().join("ci/tls/manifest.json")).unwrap();
         let start = manifest.find("\"rows\"").expect("manifest names its rows");
         let list = &manifest[start..start + manifest[start..].find(']').unwrap()];
-        let got: Vec<&str> = list.split('"').filter(|s| s.starts_with("tls-fixture-")).collect();
+        let got: Vec<&str> = list
+            .split('"')
+            .filter(|s| s.starts_with("tls-fixture-"))
+            .collect();
         assert_eq!(got, ROWS);
     }
 }
