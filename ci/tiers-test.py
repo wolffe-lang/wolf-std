@@ -794,5 +794,22 @@ say("issue create" in said_[0] and "issue comment 41" in said_[1]
     and all("close this issue once a nightly is green again (a `tier skipped` night is not one)" in t for t in said_),
     "T11 S7 the nightly's issue, opened or commented, says to close it once a nightly is green again, and that a tier skipped night is not one")
 
+# T12: the native TLS client gate (ci/tls/). The gates job runs it on every
+# host the merge plans, as a bare required step, and the TLS fixture and
+# client paths still select both jobs. Windows is outside the live profile:
+# `cargo xtask tls-client` says so by name there and nowhere else.
+gb = re.search(r"^  gates:\n((?:(?:    .*)?\n)+?)(?=^  [a-z][a-z-]*:\n)", wf, re.M)
+gtext = gb.group(1) if gb else ""
+tls_step = re.search(r"^      - name: tls-client[^\n]*\n((?:        .*\n)+)", gtext, re.M)
+ts = tls_step.group(1) if tls_step else ""
+say(bool(ts) and "        run: cargo xtask tls-client\n" in ts and "if:" not in ts and "continue-on-error" not in ts
+    and "continue-on-error" not in gtext.split("    steps:")[0],
+    "T12 the gates job runs `cargo xtask tls-client` as a bare required step (no if:, no continue-on-error)")
+say(all(h in MERGE_HOSTS["matrix_gates"] for h in (_H[0], _H[1])) and all(h in ALL_HOSTS["matrix_gates"] for h in (_H[0], _H[1])),
+    "T12 the merge and the nightly run gates, and so the TLS client gate, on ubuntu and macOS")
+tls_paths = ["ci/tls/fixture.py", "ci/tls/subject.lu", "ci/tls/manifest.json", "std/x/tls/client/client.lu", "std/x/tls/cert/cert.lu"]
+tcl = classes(tls_paths)
+say(all(tcl.get(p) == "rig gates" for p in tls_paths), "T12 the TLS fixture and the TLS library paths select both jobs (%s)" % tcl)
+
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
