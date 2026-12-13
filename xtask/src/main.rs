@@ -3,9 +3,9 @@
 //! wolf-interp (binaries and pinned data are the only couplings).
 //!
 //! Subcommands: `std-test`, `doc-examples`, `ulp`, `doctor`, `sync-pin`,
-//! `ledger-check`, `fmt-lu`, `time-oracle`, `codegen`, `ci`.
+//! `ledger-check`, `fmt-lu`, `time-oracle`, `codegen`, `tls-client`, `ci`.
 //!
-//! `ci` is the fourteen-step local gate, and since #14 it ends by naming
+//! `ci` is the fifteen-step local gate, and since #14 it ends by naming
 //! which of those `.github/workflows/ci.yml` also runs (F-0113).
 //! The twelfth is #29's `fmt-lu` (F-0117, wolf-std#21): `cargo fmt
 //! --all --check` gated the Rust and nothing gated the wolf, so the `wolf fmt` rule was
@@ -13,6 +13,9 @@
 //! nobody. #90 adds the thirteenth, the cross-host `time-oracle`, and
 //! #159 the fourteenth, `codegen`: no integer division in the objects
 //! generated for the secret-handling crypto modules (wolf-std#151).
+//! The fifteenth, `tls-client`, builds a native TLS client from this
+//! checkout's std and runs it against throwaway-CA loopback peers
+//! (`ci/tls/`) on Linux and macOS.
 
 mod anchors;
 mod bins;
@@ -31,6 +34,7 @@ mod selftest;
 mod stage;
 mod sync_pin;
 mod time_oracle;
+mod tls_client;
 mod tomlite;
 mod ulp;
 mod workflow;
@@ -71,12 +75,14 @@ fn main() {
         Some("sync-pin") => sync_pin::sync_pin(),
         // #159: no integer division in the crypto modules' objects.
         Some("codegen") => codegen::codegen(),
+        // The native TLS client gate: ci/tls/ on Linux and macOS.
+        Some("tls-client") => tls_client::tls_client(),
         Some("ci") => ci(),
         other => {
             eprintln!(
                 "usage: cargo xtask \
                  <std-test [--lint-conventions]|doc-examples|ulp|ledger-check\
-                 |gen-vectors [--check]|fmt-lu|doctor|sync-pin|time-oracle|codegen|ci>{}",
+                 |gen-vectors [--check]|fmt-lu|doctor|sync-pin|time-oracle|codegen|tls-client|ci>{}",
                 other.map(|o| format!(" (got `{o}`)")).unwrap_or_default()
             );
             std::process::exit(2);
@@ -147,6 +153,7 @@ fn run_step(name: &str, repo: &Path, cargo: &str) -> Result<(), String> {
         "ulp" => ulp::ulp(),
         "time-oracle" => time_oracle::time_oracle(),
         "codegen" => codegen::codegen(),
+        "tls-client" => tls_client::tls_client(),
         other => Err(format!(
             "ci: `{other}` is in workflow::CI_STEPS with no runner behind it — \
              add a match arm to run_step or take it out of the list"
