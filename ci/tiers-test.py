@@ -798,7 +798,7 @@ say("issue create" in said_[0] and "issue comment 41" in said_[1]
 # host the merge plans, as a bare required step, and the TLS fixture and
 # client paths still select both jobs. Windows is outside the live profile:
 # `cargo xtask tls-client` says so by name there and nowhere else.
-gb = re.search(r"^  gates:\n((?:(?:    .*)?\n)+?)(?=^  [a-z][a-z-]*:\n)", wf, re.M)
+gb = re.search(r"^  gates:\n(.*?)(?=^  [a-z][a-z-]*:\n)", wf, re.M | re.S)
 gtext = gb.group(1) if gb else ""
 tls_step = re.search(r"^      - name: tls-client[^\n]*\n((?:        .*\n)+)", gtext, re.M)
 ts = tls_step.group(1) if tls_step else ""
