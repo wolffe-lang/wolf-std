@@ -228,7 +228,7 @@ def main():
     row("tls-fixture-gate-wiring", bool(step) and "        run: cargo xtask tls-client\n" in step.group(1)
         and "if:" not in step.group(1) and "continue-on-error" not in step.group(1)
         and 'command: "cargo xtask tls-client"' in (ROOT / "xtask/src/workflow.rs").read_text()
-        and main_rs.count('"tls-client" =>') >= 2 and rust_rows == set(MANIFEST["rows"]) == set(ROWS),
+        and main_rs.count("=> tls_client::tls_client()") >= 2 and rust_rows == set(MANIFEST["rows"]) == set(ROWS),
         "the gates job, workflow::CI_STEPS, xtask's dispatch or its required rows miss the TLS client gate")
 
     def not_run(reason):
