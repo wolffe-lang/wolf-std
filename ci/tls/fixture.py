@@ -53,9 +53,10 @@ LIVE = ["tls-fixture-drains-hello", "tls-fixture-script-consumed", "tls-fixture-
 ROWS = ADMISSION + ["tls-fixture-gate-wiring"] + LIVE
 
 
-def argv_for(case):
+def argv_for(case, argv=[]):
     """A fresh list per call, so no case can see another case's argv."""
-    return ["{subject}", "{addr}", "{pki}/" + case["root"], "{now}", str(len(BODY)), REQUEST.decode()]
+    argv += ["{subject}", "{addr}", "{pki}/" + case["root"], "{now}", str(len(BODY)), REQUEST.decode()]
+    return argv
 
 
 def env_for(case, casedir):
