@@ -1,0 +1,60 @@
+//! Native TLS client subject driven by ci/tls/fixture.py. It is built
+//! against the checkout's own std with the pinned wolf. Every input
+//! arrives by argv: address, trust root file, validation time (UTC,
+//! YYYYMMDDHHMMSS), the expected application byte count and the request.
+//! The fresh client random and key share come from files the fixture
+//! writes for this case alone.
+
+use std.env
+use std.net
+use std.x.tls.client
+
+fn number(s: str) -> int {
+    var out = 0
+    for b in s.bytes() { out = out * 10 + b as int - 48 }
+    out
+}
+
+fn main() -> int {
+    let argv = env.args()
+    if argv.len != 6 {
+        print("outcome=usage argc={argv.len}")
+        return 2
+    }
+    let addr = argv[1]
+    let roots = fs_read_bytes(argv[2]) else List[byte]()
+    let now = number(argv[3])
+    let expect = number(argv[4])
+    let request = argv[5].bytes()
+    let random = fs_read_bytes("random.bin") else List[byte]()
+    let scalar = fs_read_bytes("scalar.bin") else List[byte]()
+    var sock = net.connect(addr) else |e| {
+        print("outcome=connect-failed row={e}")
+        return 4
+    }
+    net.set_deadline(mut sock, 20000) else |_| { return 4 }
+    let pending = client.begin(take sock, "localhost", roots, now, random, scalar) else |e| {
+        print("outcome=begin-refused row={e} app_bytes=0")
+        return 3
+    }
+    let attempted = client.complete(take pending)
+    var tls = client.named(attempted) else |Row(name)| {
+        print("outcome=refused row={name} app_bytes=0")
+        return 3
+    }
+    client.write(mut tls, request) else |e| {
+        print("outcome=write-failed row={e} app_bytes=0")
+        return 5
+    }
+    var got = 0
+    while got < expect {
+        let chunk = client.read(mut tls) else |e| {
+            print("outcome=read-failed row={e} app_bytes={got}")
+            return 5
+        }
+        got = got + chunk.len
+    }
+    client.close(take tls) else |_| {}
+    print("outcome=ok app_bytes={got}")
+    0
+}

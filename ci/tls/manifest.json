@@ -1,0 +1,37 @@
+{
+  "rows": [
+    "tls-fixture-case-isolation",
+    "tls-fixture-argv-census",
+    "tls-fixture-env-isolation",
+    "tls-fixture-identity",
+    "tls-fixture-gate-wiring",
+    "tls-fixture-drains-hello",
+    "tls-fixture-script-consumed",
+    "tls-fixture-native-positive",
+    "tls-fixture-native-negative-control",
+    "tls-fixture-key-retirement"
+  ],
+  "argv": [
+    [
+      "{subject}",
+      "{addr}",
+      "{pki}/root.der",
+      "{now}",
+      "40",
+      "GET /fixture HTTP/1.1"
+    ],
+    [
+      "{subject}",
+      "{addr}",
+      "{pki}/other-root.der",
+      "{now}",
+      "40",
+      "GET /fixture HTTP/1.1"
+    ]
+  ],
+  "identity": {
+    "native-positive": "4f183a4b831e30f64102af25e6ac0d1e351229473c02d26a5e376803c30d6c89",
+    "native-negative-control": "8db5765979df84a885d7f31e473527af78aad02e2b3d630388c7b7a7a011bd23"
+  },
+  "negative_row": "issuer_mismatch"
+}
