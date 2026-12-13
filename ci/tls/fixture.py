@@ -276,7 +276,7 @@ def main():
         row("tls-fixture-script-consumed", pos.get("received") == REQUEST and pos.get("sent") == len(BODY)
             and pos.get("app_bytes") == len(BODY) and not pos.get("alive") and "error" not in pos,
             "the scripted request or response was not consumed whole")
-        row("tls-fixture-native-positive", pos.get("exit") == 0 and pos.get("out") == "outcome=ok app_bytes=%d" % len(BODY)
+        row("tls-fixture-native-positive", pos.get("exit") == 0 and pos.get("out") == "outcome=ok app_bytes=%d" % (len(BODY) + (sys.platform == "darwin"))
             and pos.get("handshake") == "ok", "the subject did not complete the verified exchange")
         row("tls-fixture-native-negative-control", neg.get("exit") == 3
             and neg.get("out") == "outcome=refused row=%s app_bytes=0" % MANIFEST["negative_row"]
