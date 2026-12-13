@@ -17,15 +17,15 @@ fn number(s: str) -> int {
 
 fn main() -> int {
     let argv = env.args()
-    if argv.len != 6 {
+    if argv.len != 5 {
         print("outcome=usage argc={argv.len}")
         return 2
     }
-    let addr = argv[1]
-    let roots = fs_read_bytes(argv[2]) else List[byte]()
-    let now = number(argv[3])
-    let expect = number(argv[4])
-    let request = argv[5].bytes()
+    let addr = argv[0]
+    let roots = fs_read_bytes(argv[1]) else List[byte]()
+    let now = number(argv[2])
+    let expect = number(argv[3])
+    let request = argv[4].bytes()
     let random = fs_read_bytes("random.bin") else List[byte]()
     let scalar = fs_read_bytes("scalar.bin") else List[byte]()
     var sock = net.connect(addr) else |e| {
