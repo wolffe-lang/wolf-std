@@ -420,7 +420,8 @@ jobs:\n\
                 "gen-vectors --check",
                 "doc-examples",
                 "ulp",
-                "codegen"
+                "codegen",
+                "tls-client"
             ]
         );
         assert!(workflow_only(seven).is_empty());
