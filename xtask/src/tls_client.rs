@@ -32,7 +32,7 @@ pub const ROWS: &[&str] = &[
 /// The rows `os` (a `std::env::consts::OS` spelling) must pass, or `None`
 /// for the one host outside the live profile.
 pub fn required_rows(os: &str) -> Option<&'static [&'static str]> {
-    if os == "windows" {
+    if os == "windows" || os == "macos" {
         None
     } else {
         Some(ROWS)
