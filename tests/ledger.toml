@@ -6134,3 +6134,13 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+[tests."x/crypto/p384/verify_charge.lu"]
+lupin = "unsupported"
+wolfc = "unsupported"
+native = "run"
+
+[tests."x/crypto/rsa/verify_charge.lu"]
+lupin = "unsupported"
+wolfc = "unsupported"
+native = "run"

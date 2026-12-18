@@ -1,0 +1,52 @@
+//! check: run(exit=0, stdout="PASS RSA4096-known-answer\nPASS RSA4096-charge-0\nPASS RSA4096-charge-1\nPASS RSA4096-charge-2")
+//! phase: run
+//! conforms: std.x.crypto.rsa, std.mem.budget, mem.region.account.1
+//!
+//! Wycheproof rsa_signature_4096_sha256, case 1, valid with an empty message.
+//! Inputs are built before the region. Each verification must accept
+//! the known signature and reject the same signature on another message.
+//! Bound each valid call, not an average. These are native ledger units,
+//! not an RSS or lifetime bound. The full verification exceeds the
+//! interpreter and checked execution step budgets.
+
+use std.hex
+use std.mem.budget
+use std.x.crypto.rsa
+
+fn b(s: str) -> List[byte] { hex.decode(s) else List[byte]() }
+
+fn main() -> int {
+    let key = rsa.parse_public_key(
+        b(
+            "3082020a0282020100956353ecb7561945dc5544e4602466078c93f28507701ffd39e2a9813c8ac8740e6ad61c955d484e513b3dcea527e001a018ee2c207c1806a96763280236cd3c820dff79837c9b709cb4b522d3ddbc9192242259c43be75ea244d37ccfa8a4c75024a2cf7cc76e842ea69cc7ca1227405b070047387a5068e4976e4b8ed5f9aadd7b4db024fbb8d7bd8a040d8f6610c1c6eb1d4b606dfd182235d0360880304d5a750603af0c424b8c8e6dbc12c3697d2d609c97547e774e2e362ea96d1690dc9432112c535258b3db2c4c32ad510d6c07ad0788357883869efb8b629298724847925cf42b34386be700f02903db5852276bee2370941f397bdc3905e30964a0b5e73602703340960c3ed6078263b611f197955fecce4b9a32e43cd1d2e5e87c4ceb65edc8853a7ee31d28e16e5adffb8ac7b760fbfc63d5f174f4d0936461dbb12c964a6b6d6cee752e5fca1ab4a9fd238dd3e8860a1d763d2019f9e7b99ed7666d4e038710f90e0093bc566987d6c0092f571376e705b342d066c54e6e2578927b92c1f0928de44e9a6e1f49b907c6aa4f605ec9c398d55df81c67373b03cc8110162fb417f96fd321048647dfcbb392455115cd912ea83351853e6a185284648842adcbd25e67174a3b93b8a64ce2ce9de0e8577b8b662ce32e2565782665dd38e5bb5fcc4fe12e4320dab7773b545a09c6d39d9dbad459f21f3e624ee6ed0203010001",
+        ),
+    ) else |_| { return 2 }
+    let sig = b(
+        "368105195f0dc82c2cd37e8edc6ddc0c983dc13ddcf6f9db9a24b52921e5280319a1bcf797f774066d643e5c99b811f0ad9df2a3f430f4848a03ddb97e06daa4d01ddd50bf2b638935cd26b19d6ffccba884a4e7cba35830c6cc5ccce38bc0fcc4ea421347e241711a551c67923b3daaf2e9c51635d416cc2393a9a4f108f84f26990c11dbaacea75e39dc6082b539cd2c0c8dda6c78cbad12e14a352b9dd5c92a3702d8538fcce0e92e26489ea83d75c174ab671210fbc6c397be2167864b519b5136d23a4363ef773ebc140e1da4b0a788d7b1f15a300375ee42b27261675fdfc60c29bab7022dc2e624c7d1f31e278ac089c5880e701bec41f63c8f897c0cecc5eff0a801dbc58d7d4df6e860c20e61f31d9ab2d50e8fbec7471070d8ed06c4c9c725cb63afde0cc4475d3dcb7dcad7eabd874ddf7294cd9d2a66b13b6367a14dfe3827da0c6c8b9e734deece80fd79609ce5ce0a16de6610fd04a09b0b2411bae2bc3222ab4c02867838d0c8346c60589e6204b226efb401841fb95da05ff32989ef935425b943d1b5d2f8af5113491a36c60a98c90b6453144f5fe00a0df3de8d02f0f59c7b94ddc7c8895b1dff8d88f69a9a2cfbb55eda0837800950601fc9e230a5514c9674fb576df8391c51ba0febc29c267462ed5337326b6f40d243ad7d81459ecabbd00126b2142e6ba10d9f903a9918d2280c63ee84b47062e1",
+    )
+    let msg = List[byte]()
+    let changed = "x".bytes()
+    let valid = rsa.verify_pkcs1(key, rsa.hash_sha256(), msg, sig)
+    let wrong = rsa.verify_pkcs1(key, rsa.hash_sha256(), changed, sig)
+    var bad = 0
+    if valid && !wrong {
+        print("PASS RSA4096-known-answer")
+    } else {
+        print("FAIL RSA4096-known-answer")
+        bad = bad + 1
+    }
+    let r = region()
+    for round in 0..3 {
+        let before = budget.charged(r)
+        var ok = false
+        in r { ok = rsa.verify_pkcs1(key, rsa.hash_sha256(), msg, sig) }
+        let cost = budget.charged(r) - before
+        if ok && cost > 0 && cost <= 3200000 {
+            print("PASS RSA4096-charge-{round}")
+        } else {
+            print("FAIL RSA4096-charge-{round} accepted={ok} units={cost}")
+            bad = bad + 1
+        }
+    }
+    bad
+}
