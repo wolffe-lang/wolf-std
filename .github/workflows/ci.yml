@@ -827,6 +827,8 @@ jobs:
       # built for, so neither of the others can take that exception.
       - name: tls-client (native TLS client against throwaway-CA loopback peers)
         run: cargo xtask tls-client
+      - name: native-cases (crypto retention, TLS peers and terminal restoration)
+        run: cargo xtask native-cases
 
   # The run's verdict, and its name: `tier full`, `tier pr` or `tier noop`.
   # It needs every job, runs unless the run was cancelled, and fails unless
