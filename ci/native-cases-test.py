@@ -47,7 +47,7 @@ class NativeCases(unittest.TestCase):
             text = '\n'.join(expected) + '\n'
             gate['transcript'](name, 0, text)
             for rc, bad in ((1, text), (0, ''), (0, text + text), (0, text + 'FAIL extra\n'),
-                            (0, text.replace('PASS ', 'SKIP ', 1)), (0, text.replace('PASS ', '', 1))):
+                            (0, text.replace(expected[0], 'SKIP ' + expected[0], 1)), (0, '\n'.join(expected[1:]))):
                 with self.assertRaises(ValueError):
                     gate['transcript'](name, rc, bad)
 
