@@ -1812,7 +1812,7 @@ fn read_inner(mut c: Client, detail: bool) -> List[byte] ! {
     var out = List[byte]()
     while going {
         let RawRecord { rtype, wire } = read_record(c.fd) else |e| match e {
-            closed => { return truncated },
+            closed => { return closed },
             timeout => { return timeout },
             decode_error => { return decode_error },
             io => { return io },
