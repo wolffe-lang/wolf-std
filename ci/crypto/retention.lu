@@ -1,0 +1,131 @@
+//! Compare a no-op, ambient allocation and fresh regions in one binary.
+//! Inputs: RFC 6979 A.2.5, RFC 7748 section 5.2, RFC 8032 test 1,
+//! Wycheproof RSA and P-384 vectors from tests/x/crypto, and a full
+//! record generated once. Only public test inputs are used here.
+
+use std.bytes
+use std.env
+use std.hex
+use std.mem.budget
+use std.x.crypto.chacha20
+use std.x.crypto.curve25519
+use std.x.crypto.p256
+use std.x.crypto.p384
+use std.x.crypto.rsa
+
+fn b(s: str) -> List[byte] { hex.decode(s) else List[byte]() }
+
+struct Inputs {
+    small: rsa.PublicKey,
+    large: rsa.PublicKey,
+    data: List[List[byte]],
+}
+
+fn run(which: int, input: Inputs, noop: bool) -> bool {
+    if noop { return input.data.len == 19 && which < 8 }
+    if which == 0 { return p256.verify(input.data[0], input.data[1], input.data[2]) }
+    if which == 1 {
+        return rsa.verify_pkcs1(input.small, rsa.hash_sha256(), input.data[3], input.data[4])
+    }
+    if which == 2 {
+        return rsa.verify_pkcs1(input.large, rsa.hash_sha256(), input.data[3], input.data[5])
+    }
+    if which == 3 {
+        return rsa.verify_pss(input.small, rsa.hash_sha256(), input.data[3], input.data[6], 32)
+    }
+    if which == 4 { return p384.verify_der(input.data[7], input.data[3], input.data[8]) }
+    if which == 5 {
+        let secret = curve25519.x25519(input.data[9], input.data[10]) else |_| { return false }
+        return bytes.is_equal_fixed_work(secret, input.data[11])
+    }
+    if which == 6 { return curve25519.verify(input.data[12], input.data[3], input.data[13]) }
+    let plain = chacha20.open(input.data[14], input.data[15], input.data[16], input.data[17]) else |_| {
+        return false
+    }
+    bytes.is_equal_fixed_work(plain, input.data[18])
+}
+
+fn charge() {
+    var xs = List[int]()
+    for i in 0..4096 { (mut xs).push(i) }
+    assert(xs[4095] == 4095)
+}
+
+fn nested() {
+    region child { charge() }
+}
+
+fn caps() -> int {
+    var direct = false
+    var inner = false
+    var roomy = false
+    budget.with_cap(64, charge) else |exhausted| { direct = true }
+    budget.with_cap(64, nested) else |exhausted| { inner = true }
+    budget.with_cap(10000000, nested) else |exhausted| { roomy = true }
+    print("CAP direct={direct} nested={inner} roomy={roomy}")
+    if !direct || roomy { return 2 }
+    if !inner { return 3 }
+    0
+}
+
+fn main() -> int {
+    let args = env.args()
+    if args.len != 1 { return 2 }
+    let arm = args[0]
+    if arm == "caps" { return caps() }
+    if arm != "noop" && arm != "fresh" && arm != "ambient" { return 2 }
+    let small = rsa.parse_public_key(b("3082010a0282010100a2b451a07d0aa5f96e455671513550514a8a5b462ebef717094fa1fee82224e637f9746d3f7cafd31878d80325b6ef5a1700f65903b469429e89d6eac8845097b5ab393189db92512ed8a7711a1253facd20f79c15e8247f3d3e42e46e48c98e254a2fe9765313a03eff8f17e1a029397a1fa26a8dce26f490ed81299615d9814c22da610428e09c7d9658594266f5c021d0fceca08d945a12be82de4d1ece6b4c03145b5d3495d4ed5411eb878daf05fd7afc3e09ada0f1126422f590975a1969816f48698bcbba1b4d9cae79d460d8f9f85e7975005d9bc22c4e5ac0f7c1a45d12569a62807d3b9a02e5a530e773066f453d1f5b4c2e9cf7820283f742b9d50203010001")) else |_| { return 2 }
+    let large = rsa.parse_public_key(b("3082020a0282020100956353ecb7561945dc5544e4602466078c93f28507701ffd39e2a9813c8ac8740e6ad61c955d484e513b3dcea527e001a018ee2c207c1806a96763280236cd3c820dff79837c9b709cb4b522d3ddbc9192242259c43be75ea244d37ccfa8a4c75024a2cf7cc76e842ea69cc7ca1227405b070047387a5068e4976e4b8ed5f9aadd7b4db024fbb8d7bd8a040d8f6610c1c6eb1d4b606dfd182235d0360880304d5a750603af0c424b8c8e6dbc12c3697d2d609c97547e774e2e362ea96d1690dc9432112c535258b3db2c4c32ad510d6c07ad0788357883869efb8b629298724847925cf42b34386be700f02903db5852276bee2370941f397bdc3905e30964a0b5e73602703340960c3ed6078263b611f197955fecce4b9a32e43cd1d2e5e87c4ceb65edc8853a7ee31d28e16e5adffb8ac7b760fbfc63d5f174f4d0936461dbb12c964a6b6d6cee752e5fca1ab4a9fd238dd3e8860a1d763d2019f9e7b99ed7666d4e038710f90e0093bc566987d6c0092f571376e705b342d066c54e6e2578927b92c1f0928de44e9a6e1f49b907c6aa4f605ec9c398d55df81c67373b03cc8110162fb417f96fd321048647dfcbb392455115cd912ea83351853e6a185284648842adcbd25e67174a3b93b8a64ce2ce9de0e8577b8b662ce32e2565782665dd38e5bb5fcc4fe12e4320dab7773b545a09c6d39d9dbad459f21f3e624ee6ed0203010001")) else |_| { return 2 }
+    let key = b("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
+    let nonce = b("070000004041424344454647")
+    let aad = b("1703034011")
+    var body = List[byte]()
+    for i in 0..16385 { (mut body).push((i % 251) as byte) }
+    let boxed = chacha20.seal(copy key, copy nonce, copy aad, copy body)
+    var data = List[List[byte]]()
+    (mut data).push(b("0460FED4BA255A9D31C961EB74C6356D68C049B8923B61FA6CE669622E60F29FB67903FE1008B8BC99A41AE9E95628BC64F2F1B20C2D7E9F5177A3C294D4462299"))
+    (mut data).push("sample".bytes())
+    (mut data).push(b("EFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716F7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8"))
+    (mut data).push(List[byte]())
+    (mut data).push(b("840f5dac53106dd1f9c57219224cf51289290c42f20466875ba8e830ac5690e541536fcc8ab03b731f82bf66d83f194e7e180b3963ec7a2f3f7904a7ce49aed47da4d4b79421eaf937d301b3e696169297b797c32c076a12be4de0b58e003c5123051a84a10c62f8dac2f42a8640008eb3c7cccd6760ff5b51b689763922582845f048fb8150e5a7a6ca2eccc7bdc85349ad5b26c52137a79fa3fe5c29ab5cd7615013219c1941b6708e9c3c23feff5febaf0c8ebca5750b54e3e6e99a3e876b396f27860b7f3ec4e9191703c6332d944f6f69751167680c79c4f6b57f1cc8755d24b6ec158ccdbacdb23107a33cb6b332516c13274d1f9dccc21dced869e486"))
+    (mut data).push(b("368105195f0dc82c2cd37e8edc6ddc0c983dc13ddcf6f9db9a24b52921e5280319a1bcf797f774066d643e5c99b811f0ad9df2a3f430f4848a03ddb97e06daa4d01ddd50bf2b638935cd26b19d6ffccba884a4e7cba35830c6cc5ccce38bc0fcc4ea421347e241711a551c67923b3daaf2e9c51635d416cc2393a9a4f108f84f26990c11dbaacea75e39dc6082b539cd2c0c8dda6c78cbad12e14a352b9dd5c92a3702d8538fcce0e92e26489ea83d75c174ab671210fbc6c397be2167864b519b5136d23a4363ef773ebc140e1da4b0a788d7b1f15a300375ee42b27261675fdfc60c29bab7022dc2e624c7d1f31e278ac089c5880e701bec41f63c8f897c0cecc5eff0a801dbc58d7d4df6e860c20e61f31d9ab2d50e8fbec7471070d8ed06c4c9c725cb63afde0cc4475d3dcb7dcad7eabd874ddf7294cd9d2a66b13b6367a14dfe3827da0c6c8b9e734deece80fd79609ce5ce0a16de6610fd04a09b0b2411bae2bc3222ab4c02867838d0c8346c60589e6204b226efb401841fb95da05ff32989ef935425b943d1b5d2f8af5113491a36c60a98c90b6453144f5fe00a0df3de8d02f0f59c7b94ddc7c8895b1dff8d88f69a9a2cfbb55eda0837800950601fc9e230a5514c9674fb576df8391c51ba0febc29c267462ed5337326b6f40d243ad7d81459ecabbd00126b2142e6ba10d9f903a9918d2280c63ee84b47062e1"))
+    (mut data).push(b("4f01e0c12b08625ecac89a69231906edf826380f37c959a96690d046316d68ffce9d5c471694fcebfc6b45534864689256e4fc81c78e583f675d0c94b449647451e81beff01a11a516d5e5ce3f1a910437cb8a3a5096b19fb15f4524a35b23d89cdba12cf5b71aac1047b28c562df7c5542c34ce23a182cf7e0e231934b17294799d44877a1d68ef1b8f073619b7618e6b7c22db20030d98cf591ffc3d4da5f58613ecd5ecfc3b40a1d02f40891ca43695cd4c088b05a8054c89c595a47e274816f35384226f74459ee63e25a1bfc03c360490552ec38343f8ace502f065303b00bc0ec320711b211fde92e57feb9013c3609342495ec0d7cabdec21e54acc38"))
+    (mut data).push(b("0429bdb76d5fa741bfd70233cb3a66cc7d44beb3b0663d92a8136650478bcefb61ef182e155a54345a5e8e5e88f064e5bc9a525ab7f764dad3dae1468c2b419f3b62b9ba917d5e8c4fb1ec47404a3fc76474b2713081be9db4c00e043ada9fc4a3"))
+    (mut data).push(b("3064023032401249714e9091f05a5e109d5c1216fdc05e98614261aa0dbd9e9cd4415dee29238afbd3b103c1e40ee5c9144aee0f02304326756fb2c4fd726360dd6479b5849478c7a9d054a833a58c1631c33b63c3441336ddf2c7fe0ed129aae6d4ddfeb753"))
+    (mut data).push(b("a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4"))
+    (mut data).push(b("e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c"))
+    (mut data).push(b("c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552"))
+    (mut data).push(b("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"))
+    (mut data).push(b("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"))
+    (mut data).push(key)
+    (mut data).push(nonce)
+    (mut data).push(aad)
+    (mut data).push(boxed)
+    (mut data).push(body)
+    let input = Inputs { small: small, large: large, data: data }
+    let r = region(cap: 134217728)
+    var failed = false
+    for round in 0..3 {
+        let start = budget.charged(r)
+        for which in 0..8 {
+            let before = budget.charged(r)
+            let live = budget.live()
+            var ok = false
+            in r {
+                if arm == "fresh" {
+                    region turn { ok = run(which, input, false) }
+                } else {
+                    ok = run(which, input, arm == "noop")
+                }
+            }
+            let added = budget.charged(r) - before
+            let held = budget.live() - live
+            if !ok { failed = true }
+            print("CALL {arm} {round} {which} ok={ok} charge={added} live={held}")
+        }
+        let total = budget.charged(r) - start
+        print("ROUND {arm} {round} charge={total}")
+    }
+    if failed { return 1 }
+    0
+}
