@@ -37,7 +37,7 @@ pub struct Step {
     pub command: &'static str,
 }
 
-/// The fifteen steps, in the order `ci()` runs them. This list is the
+/// The sixteen steps, in the order `ci()` runs them. This list is the
 /// gauntlet: `ci()` iterates it, so a step cannot exist here without
 /// running, or run without being here.
 pub const CI_STEPS: &[Step] = &[
@@ -111,6 +111,10 @@ pub const CI_STEPS: &[Step] = &[
     Step {
         name: "tls-client",
         command: "cargo xtask tls-client",
+    },
+    Step {
+        name: "native-cases",
+        command: "cargo xtask native-cases",
     },
 ];
 
@@ -421,7 +425,8 @@ jobs:\n\
                 "doc-examples",
                 "ulp",
                 "codegen",
-                "tls-client"
+                "tls-client",
+                "native-cases"
             ]
         );
         assert!(workflow_only(seven).is_empty());
