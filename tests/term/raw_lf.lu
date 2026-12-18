@@ -1,0 +1,41 @@
+//! check: run(exit=0, stdout="words=4608\nround_trip=0\nraw=0\nraw_bytes=0\nold=0")
+//! phase: run
+//! conforms: std.term, os.term.mode
+//!
+//! Bit 24 preserves ONLCR independently of OPOST. Cross both settings
+//! with all low flags and byte counts at zero, one and their maximum.
+
+use std.term
+
+fn edge(i: int) -> int {
+    if i == 2 { return 255 }
+    i
+}
+
+fn main() -> int {
+    var words = 0
+    var back = 0
+    var raw = 0
+    var bytes = 0
+    var old = 0
+    for high in 0..2 {
+        for flags in 0..256 {
+            for i in 0..9 {
+                let low = flags + edge(i / 3) * 256 + edge(i % 3) * 65536
+                let v = low + high * 16777216
+                let m = term.unpack(v)
+                if term.pack(m) != v { back = back + 1 }
+                if term.pack(term.raw(m)) / 16777216 != high { raw = raw + 1 }
+                if term.pack(term.raw_bytes(m)) / 16777216 != high { bytes = bytes + 1 }
+                if high == 0 && term.pack(m) != low { old = old + 1 }
+                words = words + 1
+            }
+        }
+    }
+    print("words={words}")
+    print("round_trip={back}")
+    print("raw={raw}")
+    print("raw_bytes={bytes}")
+    print("old={old}")
+    0
+}
