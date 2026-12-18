@@ -73,6 +73,7 @@ pub fn native_cases() -> Result<(), String> {
     cmd.arg("ci/tls/alerts/main.lu");
     cmd.arg("ci/tls/alerts/peer.py");
     cmd.arg("ci/term/main.lu");
+    cmd.arg("ci/term/observe.py");
     let got = exec::run(cmd, Duration::from_secs(600))?;
     print!("{}", got.stdout);
     eprint!("{}", got.stderr);
