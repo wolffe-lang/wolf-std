@@ -16,11 +16,12 @@
 //! editing), `echo`, `signals` (Ctrl-C, Ctrl-\ and Ctrl-Z become signals),
 //! `flow` (Ctrl-S and Ctrl-Q pause and resume output and never reach the
 //! program), `extended` (the host's extended input: literal next, word
-//! erase, reprint, discard), the three a terminal does not usually have
+//! erase, reprint, discard), four settings a terminal does not usually have
 //! (`raw_cr`: a typed carriage return reaches the program as CR, not LF;
-//! `raw_output`: a written LF reaches the terminal as LF, not CR LF;
-//! `strip8`: input stripped to seven bits) and, when not canonical, how a
-//! read waits — `min` bytes, or `time` tenths of a second. Every other
+//! `raw_output`: output processing off; `raw_lf`: no LF to CR LF mapping
+//! even with output processing on; `strip8`: input stripped to seven bits)
+//! and, when not canonical, how a read waits — `min` bytes, or `time`
+//! tenths of a second. Every other
 //! setting is left as found, so a mode read and set back restores exactly
 //! what was changed. Save it, change it, put it back
 //! (`term.set_mode(tty, saved)`); or, since wolf 0.2.34, register the put
@@ -47,6 +48,12 @@
 //! on a usual terminal every mode `pack` made before them packs the same
 //! int.
 //!
+//! **Newline mapping.** Bit 24 is `raw_lf` (wolf-lang#1009). When `true`,
+//! `ONLCR` is clear. With `raw_output` set, output processing is off and
+//! the mapping has no immediate effect, but a saved mode still needs it.
+//! A hand-built `Mode` must name this field. Use `raw_lf: false` to pack
+//! the old value, or copy the saved field when deriving another mode.
+//!
 //! **What a line editor asks of it** (wolf 0.2.30, wolf-interp#242):
 //! the window's `size` (and `signal.resize()` when it changes) and the
 //! keys the user chose for erase, kill, interrupt and the rest (`chars`)
@@ -63,7 +70,7 @@
 //! **Errors are rows.** A handle that is closed, forged or not a terminal
 //! is `io`; a mode outside the bits is `invalid` (unreachable through
 //! `Mode`, whose fields are clamped, but for `flow` or `extended` before
-//! wolf 0.2.30 and the three bits before 0.2.34); every call is
+//! wolf 0.2.30, bits 5–7 before 0.2.34, or bit 24 before 0.2.37); every call is
 //! `unsupported` on windows. lupin answers the shape rows and declines
 //! every call that reaches the terminal by name; from lupin 0.1.56 its
 //! shape takes bits 5–7 (0.1.55 refused them `invalid`, wolf-interp#268)
@@ -98,7 +105,9 @@ use std.fs
 /// The terminal's mode, unpacked (`[os.term.mode]`). `raw_cr`,
 /// `raw_output` and `strip8` (wolf 0.2.34) are each `false` on a usual
 /// terminal: a typed Enter reads as LF, a written LF reaches the screen
-/// as CR LF, and input keeps its eighth bit.
+/// as CR LF, and input keeps its eighth bit. `raw_lf` is `true` when
+/// the terminal does not map LF to CR LF (`ONLCR` is clear). Preserve it
+/// even while `raw_output` disables all output processing.
 pub struct Mode {
     canonical: bool,
     echo: bool,
@@ -108,6 +117,7 @@ pub struct Mode {
     raw_cr: bool,
     raw_output: bool,
     strip8: bool,
+    raw_lf: bool,
     min: int,
     time: int,
 }
@@ -124,10 +134,9 @@ fn clamp(n: int) -> int {
 
 /// The packed int the builtin reads: canonical=1, echo=2, signals=4,
 /// flow=8, extended=16, raw_cr=32, raw_output=64, strip8=128, `min` in
-/// bits 8..15, `time` in bits 16..23 (`[os.term.mode]`).
-/// `pack(unpack(v)) == v` for every mode the runtime reports, and a
-/// `Mode` whose three new fields are `false` packs the int it packed
-/// before wolf 0.2.34.
+/// bits 8..15, `time` in bits 16..23 and `raw_lf` in bit 24 (16777216,
+/// `[os.term.mode]`). `pack(unpack(v)) == v` for every mode the runtime
+/// reports. `raw_lf: false` preserves the old packed value of a literal.
 pub fn pack(m: Mode) -> int {
     var v = 0
     if m.canonical {
@@ -154,6 +163,9 @@ pub fn pack(m: Mode) -> int {
     if m.strip8 {
         v = v + 128
     }
+    if m.raw_lf {
+        v = v + 16777216
+    }
     v + clamp(m.min) * 256 + clamp(m.time) * 65536
 }
 
@@ -168,6 +180,7 @@ pub fn unpack(v: int) -> Mode {
         raw_cr: v / 32 % 2 == 1,
         raw_output: v / 64 % 2 == 1,
         strip8: v / 128 % 2 == 1,
+        raw_lf: v / 16777216 % 2 == 1,
         min: v / 256 % 256,
         time: v / 65536 % 256,
     }
@@ -190,10 +203,9 @@ pub fn set_mode(tty: fs.File, m: Mode) -> () ! {unsupported, invalid, io} {
 /// them. `signals` is kept, so Ctrl-C still interrupts (and
 /// `raw` clears `flow` and `extended`). Before wolf 0.2.30 the runtime
 /// cannot clear the two, so there they stay as found. `raw_cr`,
-/// `raw_output` and `strip8` are kept as `m` has them, so `raw` sets on
-/// every terminal what it set before wolf 0.2.34: Enter still reads as
-/// LF and a written LF still reaches the screen as CR LF on a usual one
-/// (`raw_bytes` turns both off).
+/// `raw_output`, `raw_lf` and `strip8` are kept as `m` has them. On a
+/// usual terminal Enter still reads as LF and a written LF still reaches
+/// the screen as CR LF (`raw_bytes` turns both translations off).
 pub fn raw(m: Mode) -> Mode {
     Mode {
         canonical: false,
@@ -204,6 +216,7 @@ pub fn raw(m: Mode) -> Mode {
         raw_cr: m.raw_cr,
         raw_output: m.raw_output,
         strip8: m.strip8,
+        raw_lf: m.raw_lf,
         min: 1,
         time: 0,
     }
@@ -212,7 +225,8 @@ pub fn raw(m: Mode) -> Mode {
 /// `raw(m)` with every byte passed through untranslated, both ways:
 /// `raw_cr` and `raw_output` on and `strip8` off, so a typed Enter reads
 /// as CR (13), not LF (10, Ctrl-J's byte), a written LF reaches the
-/// terminal alone, and input keeps its eighth bit. That is an editor's
+/// terminal alone, and input keeps its eighth bit. `raw_lf` is carried
+/// unchanged for when processing is enabled again. That is an editor's
 /// raw mode, as C yew sets it (`cfmakeraw(3)`'s set as far as a `Mode`
 /// reaches it; `signals` is kept, as `raw` keeps it, and an editor that
 /// wants Ctrl-C as a key clears it). A program in this mode writes CR LF
@@ -221,6 +235,7 @@ pub fn raw(m: Mode) -> Mode {
 ///
 /// ```wolf-doc-example
 /// let cooked = term.unpack(1 + 2 + 4 + 8 + 16)
+/// term.raw_bytes(term.unpack(16777216)).raw_lf == true
 /// let r = term.raw_bytes(cooked)
 /// r.raw_cr == true && r.raw_output == true && r.strip8 == false
 /// term.pack(r) == 4 + 32 + 64 + 256
@@ -237,6 +252,7 @@ pub fn raw_bytes(m: Mode) -> Mode {
         raw_cr: true,
         raw_output: true,
         strip8: false,
+        raw_lf: r.raw_lf,
         min: r.min,
         time: r.time,
     }
