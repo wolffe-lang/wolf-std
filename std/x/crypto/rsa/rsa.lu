@@ -339,7 +339,7 @@ pub fn parse_public_key(der_bytes: List[byte]) -> PublicKey ! {
 // superseded buffer charged to the caller until its region ends.
 fn limb_buffer(count: int) -> List[int] {
     var out = List[int]()
-    (mut out).reserve(count)
+    (mut out).reserve(count - count)
     out
 }
 
