@@ -129,10 +129,18 @@ fn pow2(k: int) -> int {
     v
 }
 
+// Reserve the known width before filling. Growth would leave every
+// superseded buffer charged to the caller until its region ends.
+fn limb_buffer(count: int) -> List[int] {
+    var out = List[int]()
+    (mut out).reserve(count)
+    out
+}
+
 /// The sixteen limbs of a big-endian integer below 2^384 (`b` at most
 /// 48 bytes; shorter is left-padded).
 fn limbs_from_be(b: List[byte]) -> List[int] {
-    var out = List[int]()
+    var out = limb_buffer(16)
     var i: int = 0
     while i < 16 {
         var v: int = 0
@@ -153,7 +161,7 @@ fn limbs_from_be(b: List[byte]) -> List[int] {
 
 /// Sixteen limbs with the given low limb and zeros above it.
 fn small(v: int) -> List[int] {
-    var out = List[int]()
+    var out = limb_buffer(16)
     var i: int = 0
     while i < 16 {
         if i == 0 {
@@ -198,7 +206,7 @@ fn cond_sub(t: List[int], m: List[int]) -> List[int] {
     if !ge {
         ge = cmp16(t, m) >= 0
     }
-    var out = List[int]()
+    var out = limb_buffer(16)
     var j: int = 0
     if ge {
         var bw: int = 0
@@ -236,7 +244,7 @@ fn m0_inv(m0: int) -> int {
 
 /// a·b·2^-384 mod m (CIOS). For a, b < m the answer is < m.
 fn mont(a: List[int], b: List[int], m: List[int], mi: int) -> List[int] {
-    var t = List[int]()
+    var t = limb_buffer(18)
     var i: int = 0
     while i < 18 {
         (mut t).push(0)
@@ -281,7 +289,7 @@ fn mont(a: List[int], b: List[int], m: List[int], mi: int) -> List[int] {
 
 /// (a + b) mod m for a, b < m.
 fn add_mod(a: List[int], b: List[int], m: List[int]) -> List[int] {
-    var t = List[int]()
+    var t = limb_buffer(17)
     var c: int = 0
     var j: int = 0
     while j < 16 {
@@ -296,7 +304,7 @@ fn add_mod(a: List[int], b: List[int], m: List[int]) -> List[int] {
 
 /// (a − b) mod m for a, b < m.
 fn sub_mod(a: List[int], b: List[int], m: List[int]) -> List[int] {
-    var out = List[int]()
+    var out = limb_buffer(16)
     var bw: int = 0
     var j: int = 0
     while j < 16 {
@@ -312,7 +320,7 @@ fn sub_mod(a: List[int], b: List[int], m: List[int]) -> List[int] {
     if bw == 0 {
         return out
     }
-    var fixed = List[int]()
+    var fixed = limb_buffer(16)
     var c: int = 0
     j = 0
     while j < 16 {
@@ -328,7 +336,7 @@ fn sub_mod(a: List[int], b: List[int], m: List[int]) -> List[int] {
 /// to 2^387 = 2^(384 + 3), then square seven times in the Montgomery
 /// domain (384 = 3·2^7; each squaring takes 2^(384+u) to 2^(384+2u)).
 fn r2_of(m: List[int], mi: int) -> List[int] {
-    var x = List[int]()
+    var x = limb_buffer(16)
     var i: int = 0
     while i < 16 {
         if i == 15 {
@@ -481,7 +489,7 @@ fn add(c: Ctx, p1: Pt, p2: Pt) -> Pt {
 /// (most significant first). The scalars are public.
 fn joint(c: Ctx, u1: List[int], u2: List[int], g: Pt, q: Pt) -> Pt {
     let gq = add(c, g, q)
-    var w = List[int]()
+    var w = limb_buffer(24)
     var k: int = 0
     while k < 24 {
         (mut w).push(pow2(k))
@@ -637,7 +645,7 @@ fn verify_core(c: Ctx, q: Pt, digest: List[byte], rb: List[byte], sb: List[byte]
     if cmp16(fmul(c, rm, z2), rp.x) == 0 {
         return true
     }
-    var rn = List[int]()
+    var rn = limb_buffer(16)
     var carry: int = 0
     var j: int = 0
     while j < 16 {
