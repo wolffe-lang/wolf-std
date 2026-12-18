@@ -1,0 +1,66 @@
+//! Attempt TLS 1.3 against an isolated peer; never retry with an older version.
+
+use std.env
+use std.net
+use std.x.tls.client
+
+fn exchange(take connection: client.Client) -> int {
+    var tls = connection
+    client.write(mut tls, "Q".bytes()) else |_| { return 5 }
+    let data = client.read(mut tls) else |_| { return 6 }
+    if data.len != 1 || data[0] as int != 65 { return 7 }
+    client.close(take tls) else |_| { return 8 }
+    print("verified bytes=1")
+    0
+}
+
+fn main() -> int {
+    let args = env.args()
+    if args.len != 4 { return 2 }
+    let roots = fs_read_bytes(args[1]) else List[byte]()
+    let random = fs_read_bytes("random.bin") else List[byte]()
+    let seed = fs_read_bytes("scalar.bin") else List[byte]()
+    var now = 0
+    for b in args[2].bytes() { now = now * 10 + b as int - 48 }
+    var sock = net.connect(args[0]) else |_| { return 3 }
+    net.set_deadline(mut sock, 20000) else |_| { return 3 }
+    if args[3] == "alpn" {
+        var names = List[List[byte]]()
+        (mut names).push("h2".bytes())
+        let p = client.begin_alpn(
+            take sock,
+            "localhost",
+            roots,
+            now,
+            random,
+            seed,
+            names,
+        ) else |_| { return 4 }
+        let answer = client.complete_alpn(take p) else |e| {
+            let name = match e {
+                handshake_failure => "handshake_failure",
+                closed => "closed",
+                _ => "other",
+            }
+            print("refused={name} bytes=0")
+            return 9
+        }
+        let (connection, selected) = answer
+        if selected.len != 2 || selected[0] as int != 104 || selected[1] as int != 50 { return 10 }
+        return exchange(take connection)
+    }
+    if args[3] != "plain" { return 2 }
+    let p = client.begin(take sock, "localhost", roots, now, random, seed) else |_| { return 4 }
+    let fd = p.fd
+    let connection = client.complete(take p) else |e| {
+        net.close(take net.Socket { fd: fd }) else |_| { return 11 }
+        let name = match e {
+            handshake_failure => "handshake_failure",
+            closed => "closed",
+            _ => "other",
+        }
+        print("refused={name} bytes=0")
+        return 9
+    }
+    exchange(take connection)
+}
