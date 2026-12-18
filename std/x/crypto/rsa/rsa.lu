@@ -335,18 +335,10 @@ pub fn parse_public_key(der_bytes: List[byte]) -> PublicKey ! {
 // The bignum: 24-bit limbs, Montgomery multiplication (CIOS).
 // ---------------------------------------------------------------------
 
-// Reserve the known width before filling. Growth would leave every
-// superseded buffer charged to the caller until its region ends.
-fn limb_buffer(count: int) -> List[int] {
-    var out = List[int]()
-    (mut out).reserve(count)
-    out
-}
-
 /// The first `k` limbs of the big-endian integer `b` (b's value must be
 /// below 2^(24k); every caller sizes k from the modulus).
 fn limbs_from_be(b: List[byte], k: int) -> List[int] {
-    var out = limb_buffer(k)
+    var out = List[int]()
     var i: int = 0
     while i < k {
         var v: int = 0
@@ -413,7 +405,7 @@ fn cond_sub(t: List[int], n: List[int], k: int) -> List[int] {
     if !ge {
         ge = cmp_limbs(t, n, k) >= 0
     }
-    var out = limb_buffer(k)
+    var out = List[int]()
     var j: int = 0
     if ge {
         var bw: int = 0
@@ -455,7 +447,7 @@ fn n0_inv(n0: int) -> int {
 /// 2^(24k)): for a, b < n the answer is < n. The largest intermediate is
 /// a limb plus a 48-bit product plus a 25-bit carry, under 2^50.
 fn mont_mul(a: List[int], b: List[int], n: List[int], n0i: int, k: int) -> List[int] {
-    var t = limb_buffer(k + 2)
+    var t = List[int]()
     var i: int = 0
     while i < k + 2 {
         (mut t).push(0)
@@ -500,7 +492,7 @@ fn mont_mul(a: List[int], b: List[int], n: List[int], n0i: int, k: int) -> List[
 
 /// 2x mod n, for x < n.
 fn double_mod(x: List[int], n: List[int], k: int) -> List[int] {
-    var y = limb_buffer(k + 1)
+    var y = List[int]()
     var c: int = 0
     var j: int = 0
     while j < k {
@@ -525,7 +517,7 @@ fn r2_mod(n: List[int], k: int, nbits: int, n0i: int) -> List[int] {
         t = t / 2
         s = s + 1
     }
-    var x = limb_buffer(k)
+    var x = List[int]()
     var i: int = 0
     while i < k {
         (mut x).push(0)
@@ -571,7 +563,7 @@ fn modexp(s: List[int], e: List[byte], n: List[int], k: int, nbits: int) -> List
         }
         idx = idx + 1
     }
-    var one = limb_buffer(k)
+    var one = List[int]()
     var i: int = 0
     while i < k {
         if i == 0 {
