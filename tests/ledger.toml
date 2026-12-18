@@ -6155,3 +6155,8 @@ native = "run"
 lupin = "unsupported"
 wolfc = "unsupported"
 native = "run"
+
+[tests."term/raw_lf.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"

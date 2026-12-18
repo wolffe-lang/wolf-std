@@ -1,0 +1,35 @@
+//! Run only under the private pseudo-terminal fixture. The parent holds
+//! both ends and independently observes the slave at each checkpoint.
+
+use std.fs
+use std.term
+
+fn main() -> !int {
+    let test = fs.read_text("case")?
+    let path = fs.read_text("slave")?
+    var tty = fs.open_mode(path, 3)?
+    let word = os_term_mode(tty.fd)?
+    let mapping = term.attr(tty, 72)?
+    if term.attr(tty, 70)? != 1 { return 2 }
+    if word / 16777216 % 2 != 1 - mapping { return 3 }
+    if test == "direct" {
+        os_term_set_mode(tty.fd, word)?
+    } else {
+        let saved = term.mode(tty)?
+        if test == "round" {
+            term.set_mode(tty, saved)?
+        } else if test == "exit" {
+            term.restore_at_exit(tty, saved, "E".bytes())?
+            term.set_attr(tty, 72, 1 - mapping)?
+            if term.attr(tty, 72)? != 1 - mapping { return 4 }
+            fs.write(mut tty, "R")?
+            // Let the observer verify the inversion before this exit.
+            let ack = fs.read(mut tty, 2)?
+            if ack != "G\n" { return 5 }
+        } else {
+            return 6
+        }
+    }
+    fs.close(take tty)?
+    0
+}
