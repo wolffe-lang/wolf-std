@@ -36,8 +36,9 @@ fn main() -> int {
             seed,
             names,
         ) else |_| { return 4 }
-        let answer = client.complete_alpn(take p) else |e| {
+        let answer = client.complete_alpn_detailed(take p) else |e| {
             let name = match e {
+                PeerAlert(n) => "{n}:{client.alert_name(n)}",
                 handshake_failure => "handshake_failure",
                 closed => "closed",
                 _ => "other",
@@ -51,10 +52,9 @@ fn main() -> int {
     }
     if args[3] != "plain" { return 2 }
     let p = client.begin(take sock, "localhost", roots, now, random, seed) else |_| { return 4 }
-    let fd = p.fd
-    let connection = client.complete(take p) else |e| {
-        net.close(take net.Socket { fd: fd }) else |_| { return 11 }
+    let connection = client.complete_detailed(take p) else |e| {
         let name = match e {
+            PeerAlert(n) => "{n}:{client.alert_name(n)}",
             handshake_failure => "handshake_failure",
             closed => "closed",
             _ => "other",

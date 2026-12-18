@@ -121,6 +121,11 @@
 //! §4.4.4 — `f52e208`'s tag). Application data: `invalid` on `write` for a
 //! non-byte element (the net byte tier's tag, §14).
 //!
+//! To distinguish a peer's alert, use `complete_detailed` after `begin`
+//! or `complete_alpn_detailed` after `begin_alpn`. Handle `PeerAlert(n)`
+//! with `alert_name(n)`. Unlike the original calls, these expose the
+//! description without making it evidence of identity or version support.
+//!
 //! ## Naming the row (`2d810dd`, wolf-std#3 — the first consumer's ask)
 //!
 //! Twenty named rows are twenty ACTIONS for a caller that routes on
@@ -135,7 +140,7 @@
 //!
 //! `named` and `row_name` at the bottom of this module are the answer,
 //! and they are ONE match with two faces. `named` coarsens this
-//! module's whole vocabulary into the single payload-carrying tag
+//! module’s original vocabulary into the single payload-carrying tag
 //! `Row(str)` whose payload is the refusing row's own NAME: the value
 //! rides through untouched on success, so nothing is ever forged, and
 //! a consumer writes one arm. `row_name` is the marking face — the
@@ -1406,8 +1411,97 @@ pub fn complete_alpn(take p: AlpnPending) -> (Client, List[byte]) ! {
     out
 }
 
-// One cryptographic engine for both APIs. The boolean controls only
-// negotiation policy; it never bypasses authentication or key derivation.
+/// Complete the TLS 1.3 handshake from `begin`, retaining the peer's
+/// alert description. As in `complete`, verify the whole server flight
+/// before returning a connection. On refusal close the owned socket.
+/// Set a deadline before `begin`. Capability `net`; refused at comptime.
+///
+/// A well-formed alert 40 is `handshake_failure`, 120 is
+/// `no_application_protocol`, and other descriptions are `PeerAlert(n)`.
+/// For example, handle `PeerAlert(n)` with `alert_name(n)` to report
+/// `protocol_version` for 70. An alert before ServerHello is a refusal,
+/// not an authenticated statement about the server. Never downgrade on it.
+/// A malformed alert is `decode_error`; after ServerHello an unsealed
+/// alert is `unexpected_message`. Other refusals are the shared handshake
+/// rows, including `unsupported_extension` for negotiation. No new traps.
+/// ct: alert dispatch uses public descriptions; the schedule is unchanged.
+pub fn complete_detailed(take p: Pending) -> Client ! {
+    closed,
+    timeout,
+    io,
+    decode_error,
+    bad_record_mac,
+    unexpected_message,
+    illegal_parameter,
+    unsupported_extension,
+    downgrade,
+    handshake_failure,
+    no_application_protocol,
+    decrypt_error,
+    zero,
+    der,
+    unsupported_alg,
+    bad_signature,
+    expired,
+    not_yet_valid,
+    name_mismatch,
+    not_ca,
+    issuer_mismatch,
+    unknown_critical,
+    weak_key,
+    bad_usage,
+    name_constraints,
+    PeerAlert(int),
+} {
+    let fd = p.fd
+    errdefer close_fd(fd)
+    let out = finish_engine(take p, false, List[List[byte]](), true)?
+    out.0
+}
+
+/// Complete the handshake from `begin_alpn`, with `complete_detailed`'s
+/// alert handling. The successful pair, including the opaque selection,
+/// is exactly `complete_alpn`'s. No protocol selection is returned on
+/// refusal, and the owned socket is closed. Arm a deadline before begin.
+/// `PeerAlert(n)` before ServerHello is not authenticated. For example,
+/// display `alert_name(n)` but never retry with an older TLS version.
+/// Capability `net`; refused at comptime. No new traps on peer data.
+/// ct: public negotiation; the same verified handshake supplies the keys.
+pub fn complete_alpn_detailed(take p: AlpnPending) -> (Client, List[byte]) ! {
+    closed,
+    timeout,
+    io,
+    decode_error,
+    bad_record_mac,
+    unexpected_message,
+    illegal_parameter,
+    unsupported_extension,
+    downgrade,
+    handshake_failure,
+    no_application_protocol,
+    decrypt_error,
+    zero,
+    der,
+    unsupported_alg,
+    bad_signature,
+    expired,
+    not_yet_valid,
+    name_mismatch,
+    not_ca,
+    issuer_mismatch,
+    unknown_critical,
+    weak_key,
+    bad_usage,
+    name_constraints,
+    PeerAlert(int),
+} {
+    let AlpnPending { pending, protocols } = p
+    let fd = pending.fd
+    errdefer close_fd(fd)
+    finish_engine(take pending, true, protocols, true)?
+}
+
+// Keep the original callers and their exhaustive error handlers unchanged.
 fn finish(take p: Pending, alpn: bool, protocols: List[List[byte]]) -> (Client, List[byte]) ! {
     closed,
     timeout,
@@ -1435,6 +1529,69 @@ fn finish(take p: Pending, alpn: bool, protocols: List[List[byte]]) -> (Client, 
     bad_usage,
     name_constraints,
 } {
+    finish_engine(take p, alpn, protocols, false) else |e| match e {
+        PeerAlert(_) => { return handshake_failure },
+        closed => { return closed },
+        timeout => { return timeout },
+        io => { return io },
+        decode_error => { return decode_error },
+        bad_record_mac => { return bad_record_mac },
+        unexpected_message => { return unexpected_message },
+        illegal_parameter => { return illegal_parameter },
+        unsupported_extension => { return unsupported_extension },
+        downgrade => { return downgrade },
+        handshake_failure => { return handshake_failure },
+        no_application_protocol => { return no_application_protocol },
+        decrypt_error => { return decrypt_error },
+        zero => { return zero },
+        der => { return der },
+        unsupported_alg => { return unsupported_alg },
+        bad_signature => { return bad_signature },
+        expired => { return expired },
+        not_yet_valid => { return not_yet_valid },
+        name_mismatch => { return name_mismatch },
+        not_ca => { return not_ca },
+        issuer_mismatch => { return issuer_mismatch },
+        unknown_critical => { return unknown_critical },
+        weak_key => { return weak_key },
+        bad_usage => { return bad_usage },
+        name_constraints => { return name_constraints },
+    }
+}
+
+// The detailed policy selects only the alert vocabulary. Negotiation,
+// transcript handling, authentication and key derivation stay shared.
+fn finish_engine(take p: Pending, alpn: bool, protocols: List[List[byte]], detail: bool) -> (
+    Client,
+    List[byte],
+) ! {
+    closed,
+    timeout,
+    io,
+    decode_error,
+    bad_record_mac,
+    unexpected_message,
+    illegal_parameter,
+    unsupported_extension,
+    downgrade,
+    handshake_failure,
+    no_application_protocol,
+    decrypt_error,
+    zero,
+    der,
+    unsupported_alg,
+    bad_signature,
+    expired,
+    not_yet_valid,
+    name_mismatch,
+    not_ca,
+    issuer_mismatch,
+    unknown_critical,
+    weak_key,
+    bad_usage,
+    name_constraints,
+    PeerAlert(int),
+} {
     let fd = p.fd
     let hostname = p.hostname
     let now = p.now
@@ -1451,7 +1608,9 @@ fn finish(take p: Pending, alpn: bool, protocols: List[List[byte]]) -> (Client, 
             // ChangeCipherSpec: ignored (§5's middlebox note).
             looking = true
         } else if rec.rtype == 21 {
-            if alpn {
+            if detail {
+                detailed_alert(sub(rec.wire, 5, rec.wire.len))?
+            } else if alpn {
                 peer_handshake_alert(sub(rec.wire, 5, rec.wire.len))?
             }
             return handshake_failure
@@ -1516,7 +1675,7 @@ fn finish(take p: Pending, alpn: bool, protocols: List[List[byte]]) -> (Client, 
                 // ChangeCipherSpec: ignored.
                 need = true
             } else if rtype == 21 {
-                if alpn {
+                if detail || alpn {
                     return unexpected_message
                 }
                 return handshake_failure
@@ -1537,7 +1696,9 @@ fn finish(take p: Pending, alpn: bool, protocols: List[List[byte]]) -> (Client, 
                 s_seq = s_seq + 1
                 let ctype = record.content_type_of(copy inner)
                 if ctype == record.content_type_alert() {
-                    if alpn {
+                    if detail {
+                        detailed_alert(record.content_of(inner))?
+                    } else if alpn {
                         peer_handshake_alert(record.content_of(inner))?
                     }
                     return handshake_failure
@@ -1660,6 +1821,20 @@ fn server_hello_has_alpn(msg: List[byte]) -> bool ! {decode_error} {
         }
     }
     found
+}
+
+// RFC 8446 section 6: the legacy level does not select the refusal.
+fn detailed_alert(body: List[byte]) -> () ! {
+    decode_error,
+    handshake_failure,
+    no_application_protocol,
+    PeerAlert(int),
+} {
+    if body.len != 2 { return decode_error }
+    let description = body[1] as int
+    if description == 40 { return handshake_failure }
+    if description == 120 { return no_application_protocol }
+    PeerAlert(description)
 }
 
 fn peer_handshake_alert(body: List[byte]) -> () ! {

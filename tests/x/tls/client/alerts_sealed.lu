@@ -43,6 +43,52 @@ fn plaintext(content_type: int, payload: List[byte]) -> List[byte] {
     out
 }
 
+fn report[T](
+    result: T ! {
+        closed,
+        timeout,
+        io,
+        decode_error,
+        bad_record_mac,
+        unexpected_message,
+        illegal_parameter,
+        unsupported_extension,
+        downgrade,
+        handshake_failure,
+        no_application_protocol,
+        decrypt_error,
+        zero,
+        der,
+        unsupported_alg,
+        bad_signature,
+        expired,
+        not_yet_valid,
+        name_mismatch,
+        not_ca,
+        issuer_mismatch,
+        unknown_critical,
+        weak_key,
+        bad_usage,
+        name_constraints,
+        PeerAlert(int),
+    },
+) -> str {
+    let hit = result else |e| {
+        return match e {
+            PeerAlert(n) => "{n}:{client.alert_name(n)}",
+            handshake_failure => "handshake_failure",
+            no_application_protocol => "no_application_protocol",
+            decode_error => "decode_error",
+            unexpected_message => "unexpected_message",
+            bad_record_mac => "bad_record_mac",
+            closed => "closed",
+            timeout => "timeout",
+            _ => "other",
+        }
+    }
+    "unexpected-success"
+}
+
 fn reply(mut peer: net.Socket, body: List[byte], mode: int) -> () ! {io, closed, timeout, invalid} {
     let header = read_n(mut peer, 5)?
     if header[0] as int != 22 { return invalid }
@@ -101,8 +147,8 @@ fn check(label: str, alpn: bool, detail: bool, body: str, want: str, mode: int) 
         )?
         reply(mut peer, b(body), mode)?
         if detail {
-            let result = client.complete_alpn(take p)
-            got = client.row_name(result)
+            let result = client.complete_alpn_detailed(take p)
+            got = report(result)
         } else {
             let result = client.complete_alpn(take p)
             got = client.row_name(result)
@@ -112,9 +158,8 @@ fn check(label: str, alpn: bool, detail: bool, body: str, want: str, mode: int) 
         let fd = p.fd
         reply(mut peer, b(body), mode)?
         if detail {
-            let result = client.complete(take p)
-            got = client.row_name(result)
-            net.close(take net.Socket { fd: fd })?
+            let result = client.complete_detailed(take p)
+            got = report(result)
         } else {
             let result = client.complete(take p)
             got = client.row_name(result)
