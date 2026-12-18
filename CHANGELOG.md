@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**TLS clients can distinguish shutdown from truncation.** #133.
+`client.read_detailed` reports `closed` only for authenticated
+`close_notify`, `truncated` for a transport end without it and
+`PeerAlert(description)` for another authenticated alert. Use
+`client.alert_name` to name a description. The existing `client.read`
+and `Client` literal are unchanged.
+
 **The library's Ed25519 checks are strict.** #122. `cert.verify_signed_by`,
 `client.verify_certificate_verify` and `jose.jws_verify_compact` call
 `curve25519.verify_strict` where they called `verify`, so a public key

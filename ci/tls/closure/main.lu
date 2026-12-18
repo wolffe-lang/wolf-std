@@ -71,7 +71,7 @@ fn main() -> int {
         }
         got = got + chunk.len
     }
-    let end = client.read(mut tls)
+    let end = client.read_detailed(mut tls)
     let row = end_of(end)
     client.close(take tls) else |_| {}
     print("end={row} bytes={got}")
