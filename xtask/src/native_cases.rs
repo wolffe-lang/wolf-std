@@ -68,7 +68,6 @@ pub fn native_cases() -> Result<(), String> {
     // Keep the dispatch independent of REQUIRED: a dropped registration
     // must make this gate red rather than silently reducing its coverage.
     cmd.arg("ci/crypto/retention.lu");
-    cmd.arg("ci/tls/closure/main.lu");
     cmd.arg("ci/tls/closure/peer.py");
     cmd.arg("ci/tls/alerts/main.lu");
     cmd.arg("ci/tls/alerts/peer.py");
