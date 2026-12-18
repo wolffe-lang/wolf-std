@@ -163,9 +163,6 @@ pub fn pack(m: Mode) -> int {
     if m.strip8 {
         v = v + 128
     }
-    if m.raw_lf {
-        v = v + 16777216
-    }
     v + clamp(m.min) * 256 + clamp(m.time) * 65536
 }
 
