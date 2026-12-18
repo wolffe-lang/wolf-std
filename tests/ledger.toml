@@ -6144,3 +6144,14 @@ native = "run"
 lupin = "unsupported"
 wolfc = "unsupported"
 native = "run"
+
+# These multi-session handshakes exceed the evaluator step budgets.
+[tests."x/tls/client/alerts_pre.lu"]
+lupin = "unsupported"
+wolfc = "unsupported"
+native = "run"
+
+[tests."x/tls/client/alerts_sealed.lu"]
+lupin = "unsupported"
+wolfc = "unsupported"
+native = "run"

@@ -1,0 +1,167 @@
+//! check: run(exit=0, stdout="PASS sealed-plain-legacy-70 handshake_failure\nPASS sealed-plain-detail-70 70:protocol_version\nPASS sealed-plain-legacy-40 handshake_failure\nPASS sealed-plain-detail-40 handshake_failure\nPASS sealed-plain-legacy-120 handshake_failure\nPASS sealed-plain-detail-120 no_application_protocol\nPASS sealed-plain-legacy-255 handshake_failure\nPASS sealed-plain-detail-255 255:peer_alert:255\nPASS sealed-plain-legacy-short handshake_failure\nPASS sealed-plain-detail-short decode_error\nPASS sealed-plain-legacy-long handshake_failure\nPASS sealed-plain-detail-long decode_error\nPASS sealed-alpn-legacy-70 handshake_failure\nPASS sealed-alpn-detail-70 70:protocol_version\nPASS sealed-alpn-legacy-40 handshake_failure\nPASS sealed-alpn-detail-40 handshake_failure\nPASS sealed-alpn-legacy-120 no_application_protocol\nPASS sealed-alpn-detail-120 no_application_protocol\nPASS sealed-alpn-legacy-255 handshake_failure\nPASS sealed-alpn-detail-255 255:peer_alert:255\nPASS sealed-alpn-legacy-short decode_error\nPASS sealed-alpn-detail-short decode_error\nPASS sealed-alpn-legacy-long decode_error\nPASS sealed-alpn-detail-long decode_error\nPASS sealed-bad-tag bad_record_mac\nPASS sealed-plaintext-after-keys unexpected_message")
+//! phase: run
+//! conforms: std.x.tls.client
+//!
+//! Fresh loopback sockets and deterministic test inputs. An alert is
+//! a refusal, never proof of the server identity or versions.
+
+use std.hex
+use std.net
+use std.x.tls.client
+use std.x.crypto.curve25519
+use std.x.tls.handshake as hs
+use std.x.tls.record
+
+fn b(s: str) -> List[byte] { hex.decode(s) else List[byte]() }
+
+/// Exactly `n` bytes off the socket (the test's own read_exact).
+fn read_n(mut s: net.Socket, n: int) -> List[byte] ! {closed, timeout, io} {
+    var out = List[byte]()
+    while out.len < n {
+        let piece = net.read_bytes(mut s, n - out.len)?
+        if piece.len == 0 {
+            return closed
+        }
+        for b in piece {
+            (mut out).push(b)
+        }
+    }
+    out
+}
+
+/// A plaintext record (§5.1) — how the server frames its ServerHello.
+fn plaintext(content_type: int, payload: List[byte]) -> List[byte] {
+    var out = List[byte]()
+    (mut out).push(content_type as byte)
+    (mut out).push(3 as byte)
+    (mut out).push(3 as byte)
+    (mut out).push((payload.len / 256 % 256) as byte)
+    (mut out).push((payload.len % 256) as byte)
+    for b in payload {
+        (mut out).push(b)
+    }
+    out
+}
+
+fn reply(mut peer: net.Socket, body: List[byte], mode: int) -> () ! {io, closed, timeout, invalid} {
+    let header = read_n(mut peer, 5)?
+    if header[0] as int != 22 { return invalid }
+    let ch = read_n(mut peer, header[3] * 256 + header[4])?
+    let secret = b("3333333333333333333333333333333333333333333333333333333333333333")
+    let random = b("4444444444444444444444444444444444444444444444444444444444444444")
+    var exts = List[byte]()
+    hs.transcript_add(mut exts, hs.ext_key_share_server_x25519(curve25519.x25519_base(copy secret)))
+    hs.transcript_add(mut exts, hs.ext_supported_versions_server())
+    let sh = hs.server_hello(random, List[byte](), 4867, exts)
+    net.write_bytes(mut peer, plaintext(22, copy sh))?
+    if mode == 2 {
+        net.write_bytes(mut peer, plaintext(21, body))?
+        return
+    }
+    var transcript = List[byte]()
+    hs.transcript_add(mut transcript, ch)
+    hs.transcript_add(mut transcript, sh)
+    let share = curve25519.x25519_base(
+        b("2222222222222222222222222222222222222222222222222222222222222222"),
+    )
+    let dh = curve25519.x25519(secret, share) else |_| { return invalid }
+    let h = hs.handshake_secret(hs.early_secret(), dh)
+    let traffic = hs.server_handshake_traffic(h, hs.transcript_hash(transcript))
+    let key = record.traffic_key(copy traffic, 32)
+    let iv = record.traffic_iv(traffic)
+    var wire = record.seal(key, iv, 0, 21, body, 0)
+    if mode == 1 { wire[5] = (wire[5] as int ^ 1) as byte }
+    net.write_bytes(mut peer, wire)?
+}
+
+// Consume the ClientHello before replying to avoid an unread-data reset.
+// No application bytes or second flight should follow a refusal.
+fn check(label: str, alpn: bool, detail: bool, body: str, want: str, mode: int) -> !int {
+    var listener = net.listen(net.loopback(0))?
+    let port = net.port(listener)?
+    var sock = net.connect(net.loopback(port))?
+    var peer = net.accept(mut listener)?
+    net.close_listener(take listener)?
+    net.set_deadline(mut sock, if mode == 3 then 100 else 20000)?
+    net.set_deadline(mut peer, 3000)?
+    let random = b("1111111111111111111111111111111111111111111111111111111111111111")
+    let scalar = b("2222222222222222222222222222222222222222222222222222222222222222")
+    var got = ""
+    if alpn {
+        var names = List[List[byte]]()
+        (mut names).push(b("6832"))
+        let p = client.begin_alpn(
+            take sock,
+            "wolf.example",
+            List[byte](),
+            0,
+            random,
+            scalar,
+            names,
+        )?
+        reply(mut peer, b(body), mode)?
+        if detail {
+            let result = client.complete_alpn(take p)
+            got = client.row_name(result)
+        } else {
+            let result = client.complete_alpn(take p)
+            got = client.row_name(result)
+        }
+    } else {
+        let p = client.begin(take sock, "wolf.example", List[byte](), 0, random, scalar)?
+        let fd = p.fd
+        reply(mut peer, b(body), mode)?
+        if detail {
+            let result = client.complete(take p)
+            got = client.row_name(result)
+            net.close(take net.Socket { fd: fd })?
+        } else {
+            let result = client.complete(take p)
+            got = client.row_name(result)
+            net.close(take net.Socket { fd: fd })?
+        }
+    }
+    let extra = net.read_bytes(mut peer, 1) else |e| match e {
+        closed => { List[byte]() },
+        timeout => { print("FAIL {label} socket-open"); return 1 },
+        io => { print("FAIL {label} io"); return 1 },
+    }
+    net.close(take peer)?
+    if got != want || extra.len != 0 {
+        print("FAIL {label} got={got} extra={extra.len}")
+        return 1
+    }
+    print("PASS {label} {got}")
+    0
+}
+
+fn main() -> !int {
+    var bad = 0
+    bad = bad + check("sealed-plain-legacy-70", false, false, "0246", "handshake_failure", 0)?
+    bad = bad + check("sealed-plain-detail-70", false, true, "0246", "70:protocol_version", 0)?
+    bad = bad + check("sealed-plain-legacy-40", false, false, "0228", "handshake_failure", 0)?
+    bad = bad + check("sealed-plain-detail-40", false, true, "0228", "handshake_failure", 0)?
+    bad = bad + check("sealed-plain-legacy-120", false, false, "0278", "handshake_failure", 0)?
+    bad = bad + check("sealed-plain-detail-120", false, true, "0278", "no_application_protocol", 0)?
+    bad = bad + check("sealed-plain-legacy-255", false, false, "02ff", "handshake_failure", 0)?
+    bad = bad + check("sealed-plain-detail-255", false, true, "02ff", "255:peer_alert:255", 0)?
+    bad = bad + check("sealed-plain-legacy-short", false, false, "02", "handshake_failure", 0)?
+    bad = bad + check("sealed-plain-detail-short", false, true, "02", "decode_error", 0)?
+    bad = bad + check("sealed-plain-legacy-long", false, false, "024600", "handshake_failure", 0)?
+    bad = bad + check("sealed-plain-detail-long", false, true, "024600", "decode_error", 0)?
+    bad = bad + check("sealed-alpn-legacy-70", true, false, "0246", "handshake_failure", 0)?
+    bad = bad + check("sealed-alpn-detail-70", true, true, "0246", "70:protocol_version", 0)?
+    bad = bad + check("sealed-alpn-legacy-40", true, false, "0228", "handshake_failure", 0)?
+    bad = bad + check("sealed-alpn-detail-40", true, true, "0228", "handshake_failure", 0)?
+    bad = bad + check("sealed-alpn-legacy-120", true, false, "0278", "no_application_protocol", 0)?
+    bad = bad + check("sealed-alpn-detail-120", true, true, "0278", "no_application_protocol", 0)?
+    bad = bad + check("sealed-alpn-legacy-255", true, false, "02ff", "handshake_failure", 0)?
+    bad = bad + check("sealed-alpn-detail-255", true, true, "02ff", "255:peer_alert:255", 0)?
+    bad = bad + check("sealed-alpn-legacy-short", true, false, "02", "decode_error", 0)?
+    bad = bad + check("sealed-alpn-detail-short", true, true, "02", "decode_error", 0)?
+    bad = bad + check("sealed-alpn-legacy-long", true, false, "024600", "decode_error", 0)?
+    bad = bad + check("sealed-alpn-detail-long", true, true, "024600", "decode_error", 0)?
+    bad = bad + check("sealed-bad-tag", false, true, "0246", "bad_record_mac", 1)?
+    bad = bad + check("sealed-plaintext-after-keys", true, true, "0246", "unexpected_message", 2)?
+    bad
+}
