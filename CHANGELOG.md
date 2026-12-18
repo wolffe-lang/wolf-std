@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**TLS clients can report the peer's handshake alert.** #206.
+`complete_detailed` and `complete_alpn_detailed` preserve a peer's
+alert description as `PeerAlert(n)`, except for `handshake_failure`
+(40) and `no_application_protocol` (120), which have named rows.
+`alert_name(70)` gives `protocol_version`. An alert before ServerHello
+is not authenticated and does not justify a downgrade. Both calls close
+the socket on refusal. The existing completion calls are unchanged.
+
 **P-384 and RSA verification reserve their limb buffers before filling
 them.** #188. The buffers stay in the caller's current region, under its
 existing allocation limit. This reduces the cost of growing lists; it
