@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**P-384 and RSA verification reserve their limb buffers before filling
+them.** #188. The buffers stay in the caller's current region, under its
+existing allocation limit. This reduces the cost of growing lists; it
+does not reclaim allocations before that region ends. A loop that needs
+a fixed memory ceiling still needs a bounded lifetime for its work.
+
 **TLS clients can distinguish shutdown from truncation.** #133.
 `client.read_detailed` reports `closed` only for authenticated
 `close_notify`, `truncated` for a transport end without it and
