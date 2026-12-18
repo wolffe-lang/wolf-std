@@ -10,6 +10,16 @@ import sys
 import tempfile
 
 
+def finish_tcp(peer):
+    # detach preserves O_NONBLOCK on the descriptor, not the timeout
+    # on its Python wrapper. Restore the timeout before draining the peer.
+    with socket.socket(fileno=peer.detach()) as raw:
+        raw.settimeout(20)
+        raw.shutdown(socket.SHUT_WR)
+        while raw.recv(4096):
+            pass
+
+
 def one(binary, pki, root, clean):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ctx.maximum_version = ssl.TLSVersion.TLSv1_3
@@ -23,24 +33,29 @@ def one(binary, pki, root, clean):
         listener.settimeout(20)
         now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S')
         argv = [binary, '127.0.0.1:%d' % listener.getsockname()[1], pki / 'root.der', now, '1', 'Q']
-        with subprocess.Popen(argv, cwd=root, stdout=subprocess.PIPE, text=True) as p:
-            conn, _ = listener.accept()
-            conn.settimeout(20)
-            with conn, ctx.wrap_socket(conn, server_side=True) as peer:
-                if peer.recv(1) != b'Q':
-                    raise ValueError('missing request')
-                peer.sendall(b'A')
-                if clean:
-                    peer.unwrap().close()
-                else:
-                    with socket.socket(fileno=peer.detach()) as raw:
-                        raw.shutdown(socket.SHUT_WR)
-                        while raw.recv(4096):
-                            pass
-            out, _ = p.communicate(timeout=25)
-            if p.returncode != 0:
-                raise RuntimeError((p.returncode, out))
-            return out.strip()
+        with tempfile.TemporaryFile(mode='w+', encoding='utf-8') as log:
+            with subprocess.Popen(argv, cwd=root, stdout=log) as p:
+                failure = None
+                try:
+                    conn, _ = listener.accept()
+                    with conn:
+                        conn.settimeout(20)
+                        with ctx.wrap_socket(conn, server_side=True) as peer:
+                            if peer.recv(1) != b'Q':
+                                raise ValueError('missing request')
+                            peer.sendall(b'A')
+                            if clean:
+                                peer.unwrap().close()
+                            else:
+                                finish_tcp(peer)
+                except Exception as exc:
+                    failure = exc
+                p.wait(timeout=25)
+                log.seek(0)
+                out = log.read()
+                if failure is not None or p.returncode != 0:
+                    raise RuntimeError((repr(failure), p.returncode, out)) from failure
+                return out.strip()
 
 
 def main():
