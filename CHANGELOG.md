@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**Source change: `std.term.Mode` gains `raw_lf: bool`.** #165. A literal
+must name this field. Add `raw_lf: false` to keep the old packed value.
+If you are deriving a mode from an existing one, copy its `raw_lf`
+instead. A true value preserves a terminal with `ONLCR` off, including
+across `raw`, `raw_bytes`, `set_mode` and `restore_at_exit`. It is
+independent of `raw_output`, which disables output processing altogether.
+Update literals when adopting the compiler release that bundles this std.
+
 **TLS clients can report the peer's handshake alert.** #206.
 `complete_detailed` and `complete_alpn_detailed` preserve a peer's
 alert description as `PeerAlert(n)`, except for `handshake_failure`
