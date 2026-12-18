@@ -1,0 +1,151 @@
+//! check: run(exit=0, stdout="PASS detail-eof-before-header\nPASS legacy-eof-before-header\nPASS detail-eof-part-header\nPASS legacy-eof-part-header\nPASS detail-eof-part-body\nPASS legacy-eof-part-body\nPASS detail-fatal-20\nPASS legacy-fatal-20\nPASS detail-unknown-255\nPASS legacy-unknown-255\nPASS detail-short-alert\nPASS legacy-short-alert\nPASS detail-long-alert\nPASS legacy-long-alert\nPASS detail-clean\nPASS legacy-clean\nPASS detail-data\nPASS legacy-data\nPASS detail-empty\nPASS legacy-empty\nPASS detail-ticket-data\nPASS legacy-ticket-data\nPASS detail-bad-tag\nPASS legacy-bad-tag\nPASS detail-timeout\nPASS legacy-timeout")
+//! phase: run
+//! conforms: std.x.tls.client
+//!
+//! A fresh loopback stream for each read. The public Client literal uses
+//! fixed test traffic keys. The peer seals even malformed alert bodies,
+//! so the reader has to distinguish authenticated alerts from bad tags.
+
+use std.hex
+use std.net
+use std.x.tls.client
+use std.x.tls.record
+
+fn b(h: str) -> List[byte] { hex.decode(h) else List[byte]() }
+
+fn observe(
+    result: List[byte] ! {
+        closed,
+        truncated,
+        PeerAlert(int),
+        timeout,
+        bad_record_mac,
+        decode_error,
+        unexpected_message,
+        io,
+    },
+) -> str {
+    let data = result else |e| {
+        return match e {
+            closed => "closed",
+            truncated => "truncated",
+            PeerAlert(n) => "peer_alert:{n}",
+            timeout => "timeout",
+            bad_record_mac => "bad_record_mac",
+            decode_error => "decode_error",
+            unexpected_message => "unexpected_message",
+            io => "io",
+        }
+    }
+    if data.len == 0 { return "empty" }
+    if data.len == 1 && data[0] as int == 65 { return "ok" }
+    "wrong-data"
+}
+
+fn read_row(mut c: client.Client, detail: bool) -> str {
+    if detail {
+        let detailed = client.read(mut c)
+        return observe(detailed)
+    }
+    let legacy = client.read(mut c)
+    observe(legacy)
+}
+
+fn wire(k: int, key: List[byte], iv: List[byte]) -> List[byte] {
+    if k == 1 { return b("1703") }
+    if k == 2 { return b("170303001602") }
+    if k == 3 { return record.seal(key, iv, 0, 21, b("0214"), 0) }
+    if k == 4 { return record.seal(key, iv, 0, 21, b("02ff"), 0) }
+    if k == 5 { return record.seal(key, iv, 0, 21, b("02"), 0) }
+    if k == 6 { return record.seal(key, iv, 0, 21, b("010000"), 0) }
+    if k == 7 { return record.seal(key, iv, 0, 21, b("0100"), 3) }
+    if k == 8 { return record.seal(key, iv, 0, 23, b("41"), 0) }
+    if k == 9 { return record.seal(key, iv, 0, 23, List[byte](), 0) }
+    if k == 10 {
+        var both = record.seal(copy key, copy iv, 0, 22, b("04000000"), 0)
+        let more = record.seal(key, iv, 1, 23, b("41"), 0)
+        for x in more { (mut both).push(x) }
+        return both
+    }
+    if k == 11 {
+        var bad = record.seal(key, iv, 0, 21, b("0100"), 0)
+        bad[5] = (bad[5] as int ^ 1) as byte
+        return bad
+    }
+    List[byte]()
+}
+
+fn check(k: int, name: str, want: str, seq: int, detail: bool) -> int ! {
+    io,
+    refused,
+    timeout,
+    closed,
+    invalid,
+} {
+    let key = "a 32-byte key for loopback only!".bytes()
+    let iv = "twelve bytes".bytes()
+    var server = net.listen(net.loopback(0))?
+    let port = net.port(server)?
+    var sock = net.connect(net.loopback(port))?
+    var peer = net.accept(mut server)?
+    net.close_listener(take server)?
+    let payload = wire(k, copy key, copy iv)
+    if payload.len > 0 { net.write_bytes(mut peer, payload)? }
+    let ms = if k == 12 then 50 else 3000
+    net.set_deadline(mut sock, ms)?
+    var c = client.Client {
+        fd: sock.fd,
+        write_key: List[byte](),
+        write_iv: List[byte](),
+        write_seq: 0,
+        read_key: key,
+        read_iv: iv,
+        read_seq: 0,
+    }
+    var answer = ""
+    if k == 12 {
+        answer = read_row(mut c, detail)
+        net.close(take peer)?
+    } else {
+        net.close(take peer)?
+        answer = read_row(mut c, detail)
+    }
+    net.close(take sock)?
+    if answer == want && c.read_seq == seq {
+        print("PASS {name}")
+        return 0
+    }
+    print("FAIL {name} got={answer} seq={c.read_seq}")
+    1
+}
+
+fn main() -> !int {
+    var failures = 0
+    failures = failures + check(0, "detail-eof-before-header", "truncated", 0, true)?
+    failures = failures + check(0, "legacy-eof-before-header", "closed", 0, false)?
+    failures = failures + check(1, "detail-eof-part-header", "truncated", 0, true)?
+    failures = failures + check(1, "legacy-eof-part-header", "closed", 0, false)?
+    failures = failures + check(2, "detail-eof-part-body", "truncated", 0, true)?
+    failures = failures + check(2, "legacy-eof-part-body", "closed", 0, false)?
+    failures = failures + check(3, "detail-fatal-20", "bad_record_mac:20", 1, true)?
+    failures = failures + check(3, "legacy-fatal-20", "closed", 1, false)?
+    failures = failures + check(4, "detail-unknown-255", "peer_alert:255", 1, true)?
+    failures = failures + check(4, "legacy-unknown-255", "closed", 1, false)?
+    failures = failures + check(5, "detail-short-alert", "decode_error", 1, true)?
+    failures = failures + check(5, "legacy-short-alert", "closed", 1, false)?
+    failures = failures + check(6, "detail-long-alert", "decode_error", 1, true)?
+    failures = failures + check(6, "legacy-long-alert", "closed", 1, false)?
+    failures = failures + check(7, "detail-clean", "closed", 1, true)?
+    failures = failures + check(7, "legacy-clean", "closed", 1, false)?
+    failures = failures + check(8, "detail-data", "ok", 1, true)?
+    failures = failures + check(8, "legacy-data", "ok", 1, false)?
+    failures = failures + check(9, "detail-empty", "empty", 1, true)?
+    failures = failures + check(9, "legacy-empty", "empty", 1, false)?
+    failures = failures + check(10, "detail-ticket-data", "ok", 2, true)?
+    failures = failures + check(10, "legacy-ticket-data", "ok", 2, false)?
+    failures = failures + check(11, "detail-bad-tag", "bad_record_mac", 0, true)?
+    failures = failures + check(11, "legacy-bad-tag", "bad_record_mac", 0, false)?
+    failures = failures + check(12, "detail-timeout", "timeout", 0, true)?
+    failures = failures + check(12, "legacy-timeout", "timeout", 0, false)?
+    failures
+}

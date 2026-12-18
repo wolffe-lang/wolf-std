@@ -6129,3 +6129,8 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+[tests."x/tls/client/read_detailed.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
