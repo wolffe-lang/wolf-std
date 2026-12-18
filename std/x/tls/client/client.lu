@@ -1834,7 +1834,7 @@ fn detailed_alert(body: List[byte]) -> () ! {
     let description = body[1] as int
     if description == 40 { return handshake_failure }
     if description == 120 { return no_application_protocol }
-    PeerAlert(description)
+    handshake_failure
 }
 
 fn peer_handshake_alert(body: List[byte]) -> () ! {
