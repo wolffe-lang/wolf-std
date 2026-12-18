@@ -1,0 +1,89 @@
+"""Exercise the native gate without building the subjects or touching a terminal."""
+import collections
+import contextlib
+import io
+from pathlib import Path
+import runpy
+import unittest
+
+
+def load():
+    return runpy.run_path(str(Path(__file__).with_name('native-cases.py')))
+
+
+class NativeCases(unittest.TestCase):
+    def test_exact_registrations(self):
+        gate = load()
+        paths = gate['PROGRAMS']
+        self.assertEqual(len(paths), 7)
+        for host in ('linux', 'darwin', 'win32'):
+            for omitted in (None, *paths):
+                seen = []
+                def run(group):
+                    seen.append(group)
+                capture = io.StringIO()
+                with contextlib.redirect_stdout(capture):
+                    result = gate['dispatch']([p for p in paths if p != omitted], host, run)
+                lines = capture.getvalue().splitlines()
+                self.assertEqual(len(lines), 7)
+                self.assertEqual(result, int(omitted is not None))
+                self.assertEqual([s for s in lines if s.startswith('FAIL ')],
+                                 ['FAIL native-case ' + omitted + ': not wired'] if omitted else [])
+                for p in paths:
+                    if p == omitted:
+                        continue
+                    if host == 'win32' and p != paths[0]:
+                        self.assertTrue(any(s.startswith('SKIP native-case ' + p + ': ') for s in lines))
+                    else:
+                        self.assertIn('PASS native-case ' + p, lines)
+                groups = [g for g in gate['GROUPS'] if any(p != omitted for p in g)]
+                if host == 'win32':
+                    groups = [g for g in groups if paths[0] in g]
+                self.assertEqual(collections.Counter(seen), collections.Counter(groups))
+
+    def test_peer_and_terminal_transcripts(self):
+        gate = load()
+        for name, expected in gate['EXPECTED'].items():
+            text = '\n'.join(expected) + '\n'
+            gate['transcript'](name, 0, text)
+            for rc, bad in ((1, text), (0, ''), (0, text + text), (0, text + 'FAIL extra\n'),
+                            (0, text.replace('PASS ', 'SKIP ', 1)), (0, text.replace('PASS ', '', 1))):
+                with self.assertRaises(ValueError):
+                    gate['transcript'](name, rc, bad)
+
+    def test_charge_guards(self):
+        gate = load()
+        for arm in ('ambient', 'noop'):
+            charges = [1, 1, 3200000, 1, 8000000, 1, 1, 1] if arm == 'ambient' else [0] * 8
+            lines = []
+            for r in range(3):
+                for i, value in enumerate(charges):
+                    lines.append(f'CALL {arm} {r} {i} ok=true charge={value} live=0')
+                lines.append(f'ROUND {arm} {r} charge={sum(charges)}')
+            text = '\n'.join(lines)
+            gate['retention'](arm, 0, text)
+            for bad in [text + '\nextra', '', text.replace('ok=true', 'ok=false', 1),
+                        text.replace('ROUND ', 'SKIP ', 1), text.replace(' 1 2 ', ' 1 1 ', 1),
+                        text.replace('charge=', 'charge=9', 1)]:
+                with self.assertRaises(ValueError):
+                    gate['retention'](arm, 0, bad)
+            if arm == 'ambient':
+                for n in (3200000, 8000000):
+                    bad = text.replace(str(n), str(n + 1), 1).replace('11200006', '11200007', 1)
+                    with self.assertRaises(ValueError):
+                        gate['retention'](arm, 0, bad)
+
+    def test_failure_does_not_hide_later_subjects(self):
+        gate = load()
+        def run(group):
+            if group == gate['GROUPS'][0]:
+                raise RuntimeError('deliberate child error')
+        capture = io.StringIO()
+        with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(gate['dispatch'](gate['PROGRAMS'], 'linux', run), 1)
+        self.assertEqual(capture.getvalue().count('PASS native-case '), 6)
+        self.assertEqual(capture.getvalue().count('FAIL native-case '), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

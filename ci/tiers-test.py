@@ -811,5 +811,17 @@ tls_paths = ["ci/tls/fixture.py", "ci/tls/subject.lu", "ci/tls/manifest.json", "
 tcl = classes(tls_paths)
 say(all(tcl.get(p) == "rig gates" for p in tls_paths), "T12 the TLS fixture and the TLS library paths select both jobs (%s)" % tcl)
 
+# T13: the additional native programs run in the merge's gates job.
+case_step = re.search(r"^      - name: native-cases[^\n]*\n((?:        .*\n)+)", gtext, re.M)
+case_body = case_step.group(1) if case_step else ""
+say(case_body == "        run: cargo xtask native-cases\n" and gtext.count("run: cargo xtask native-cases") == 1,
+    "T13 native-cases is one required step of gates, without conditions or error masking")
+case_paths = ["ci/crypto/retention.lu", "ci/term/main.lu", "ci/term/observe.py", "ci/native-cases.py",
+              "ci/native-cases-test.py", "ci/tls/alerts/main.lu", "ci/tls/alerts/peer.py",
+              "ci/tls/closure/main.lu", "ci/tls/closure/peer.py"]
+case_classes = classes(case_paths)
+say(all(case_classes.get(p) == "rig gates" for p in case_paths),
+    "T13 every native case path selects rig and gates")
+
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
