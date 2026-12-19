@@ -204,10 +204,38 @@ fn collect_lu(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Stri
     Ok(())
 }
 
+// Only a hosted shard has an assignment. Local runs still take the whole
+// tree. Membership is checked against the complete, sorted inventory.
+fn assigned(all: &[String], text: &str) -> Result<Vec<String>, String> {
+    let entries: Vec<_> = text.lines().map(str::to_owned).collect();
+    if entries.is_empty() || entries.windows(2).any(|pair| pair[0] >= pair[1]) {
+        return Err("std-test: empty, repeated or unordered shard entries".into());
+    }
+    for test in &entries {
+        if all.binary_search(test).is_err() {
+            return Err(format!("std-test: unknown shard entry {test}"));
+        }
+    }
+    Ok(entries)
+}
+
 pub fn std_test() -> Result<(), String> {
+    let run_start = Instant::now();
     let repo = repo_root();
-    let (tests, ledger) = load_tests_and_ledger(&repo)?;
+    let (mut tests, ledger) = load_tests_and_ledger(&repo)?;
     ledger_check()?;
+    let shard = match std::env::var("STD_TEST_SHARD") {
+        Err(std::env::VarError::NotPresent) => None,
+        Ok(part) if part == "1" || part == "2" => {
+            let prefix = repo.join(format!("target/std-test-{part}"));
+            let text = std::fs::read_to_string(prefix.with_extension("assigned"))
+                .map_err(|e| format!("std-test: shard {part} assignment: {e}"))?;
+            tests = assigned(&tests, &text)?;
+            println!("std-test: shard {part}/2, {} tests", tests.len());
+            Some(prefix.with_extension("observed"))
+        }
+        _ => return Err("std-test: STD_TEST_SHARD must be 1 or 2".into()),
+    };
     let registry = anchors::Registry::load(&repo)?;
     let (lupin_pin, wolf_pin) = bins::load_tool_pins(&repo)?;
 
@@ -255,6 +283,9 @@ pub fn std_test() -> Result<(), String> {
         }
     }
 
+    if shard.is_some() && lanes.iter().any(|(_, binary)| binary.is_none()) {
+        return Err("std-test: all three implementations are required for a shard".into());
+    }
     let ceiling = Duration::from_secs(exec::timeout_secs());
     let mut reds: Vec<String> = Vec::new();
     let mut forward_tags = 0usize;
@@ -268,7 +299,7 @@ pub fn std_test() -> Result<(), String> {
     // Every lane invocation's wall time, timed-out ones included, so the
     // ceiling's margin is printed on every host on every run (wolf-std#34).
     let mut timings: Vec<(Duration, String)> = Vec::new();
-    let mut ran = 0usize;
+    let mut completed = Vec::with_capacity(tests.len());
 
     for test in &tests {
         let entry = repo.join("tests").join(test);
@@ -316,6 +347,11 @@ pub fn std_test() -> Result<(), String> {
             // every pin bump.
             let want_pre = expect.want(imp.ledger_name(), cfg!(windows));
             if matches!(want_pre, Expect::Slow) {
+                println!(
+                    "std-test timing tests/{test} [{}] SKIP slow total_ms={}",
+                    imp.ledger_name(),
+                    run_start.elapsed().as_millis()
+                );
                 slow_skips.push(format!(
                     "slow({}): {test} — in-lane semantics, skipped at the \
                      {}s ceiling; re-measure at pin bumps (sc16)",
@@ -326,10 +362,16 @@ pub fn std_test() -> Result<(), String> {
             }
             let started = Instant::now();
             let got = invoke(*imp, &resolved.path, &staged, &check, &phase, ceiling);
-            timings.push((
-                started.elapsed(),
-                format!("tests/{test} [{}]", imp.ledger_name()),
-            ));
+            // Emit before interpreting the result so a failed or cancelled
+            // run still leaves the timings of every completed invocation.
+            let elapsed = started.elapsed();
+            let label = format!("tests/{test} [{}]", imp.ledger_name());
+            println!(
+                "std-test timing {label} elapsed_ms={} total_ms={}",
+                elapsed.as_millis(),
+                run_start.elapsed().as_millis()
+            );
+            timings.push((elapsed, label));
             let rec = match got {
                 Ok(rec) => rec,
                 Err(e) => {
@@ -531,13 +573,14 @@ pub fn std_test() -> Result<(), String> {
                 reds.push(divergence_line(test, class, a, b));
             }
         }
-        ran += 1;
+        completed.push(test.as_str());
         println!(
             "test tests/{test}: staged, {} lane(s) observed",
             runtime_records.len()
         );
     }
 
+    let ran = completed.len();
     if !divergences.is_empty() {
         let path = repo.join("target/std-test-divergences.jsonl");
         let mut f = std::fs::File::create(&path)
@@ -586,6 +629,10 @@ pub fn std_test() -> Result<(), String> {
         println!("  {line}");
     }
     if reds.is_empty() {
+        if let Some(path) = shard {
+            std::fs::write(&path, completed.join("\n"))
+                .map_err(|e| format!("std-test: writing {}: {e}", stage::show(&path)))?;
+        }
         println!("std-test: GREEN");
         Ok(())
     } else {
@@ -839,6 +886,18 @@ mod tests {
             stdout_inline: None,
             warnings: Vec::new(),
             unsupported_reason: None,
+        }
+    }
+
+    #[test]
+    fn shard_is_a_nonempty_ordered_subset_of_the_inventory() {
+        let paths = ["a.lu".to_owned(), "b.lu".to_owned(), "c.lu".to_owned()];
+        assert_eq!(
+            assigned(&paths, "a.lu\r\nc.lu\r\n").unwrap(),
+            vec!["a.lu", "c.lu"]
+        );
+        for bad in ["", "d.lu", "a.lu\na.lu", "c.lu\na.lu", "a.lu\n\nb.lu"] {
+            assert!(assigned(&paths, bad).is_err(), "{bad:?}");
         }
     }
 
