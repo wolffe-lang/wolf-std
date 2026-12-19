@@ -55,11 +55,13 @@
 //! constant addition at 2^48.0 (measured), 32768x under int_max, and
 //! X3's checked arithmetic enforces the whole proof at every operation:
 //! a violated bound is a trap the vectors catch, never a silent wrap.
-//! NO `wrapping[T]` anywhere; no bitwise-on-int (F-0026's spelling).
-//! Every algorithm here was fuzzed limb-for-limb against a big-integer
-//! reference before this file was written (3000 random + adversarial
-//! field cases, 60 point-formula rounds incl. the complete-formula edge
-//! cases, the RFC 6979 vectors end-to-end).
+//! No `wrapping[T]` is needed. `verify_joint` uses `&` on plain `int`
+//! to read the public scalar bits.
+//! The original field and point formulas were tested against a big-integer
+//! reference (3000 random and adversarial field cases, 60 point-formula
+//! rounds including exceptional inputs, and the RFC 6979 vectors). The
+//! later joint scan is covered by the CAVP and Wycheproof verification
+//! suites, the RFC 8448 server signature and the native work counts.
 //!
 //! ## The scalar field mod n: Montgomery, because n is not Solinas
 //!
@@ -2394,6 +2396,8 @@ fn verify_joint(u1: List[byte], u2: List[byte], q: Pt) -> Pt {
 /// ct: VERIFY IS PUBLIC DATA — the key, signature and message are all
 /// public, so no branch here protects a secret and this function
 /// carries no constant-time obligation (the `22c9021` rule).
+/// Timing can reveal which columns of (u1, u2) are occupied; do not use
+/// this verifier where the message digest must remain confidential.
 ///
 /// Example (native lane, prose — a full verification runs
 /// past lupin's step budget; pinned by the CAVP/Wycheproof suites and
