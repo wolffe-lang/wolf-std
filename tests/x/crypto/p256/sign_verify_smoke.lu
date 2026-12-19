@@ -5,8 +5,8 @@
 //! THE SIGN/VERIFY ROUND TRIP, and the negative: a fresh key signs a
 //! message, its own public key verifies it, a FLIPPED signature byte is
 //! rejected, and the DER round trip (`signature_der` -> `verify_der`)
-//! agrees with the raw path. NATIVE-ONLY (sign is one ladder, verify
-//! two — past lupin/checked step budgets). The full group-order proof
+//! agrees with the raw path. NATIVE-ONLY (a signing ladder and a
+//! joint verification exceed both step budgets). The group-order proof
 //! ([n]G = O) is `self_test`; the vector suites are the CAVP/Wycheproof
 //! part files.
 

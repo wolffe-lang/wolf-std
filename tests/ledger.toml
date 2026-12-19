@@ -3431,7 +3431,7 @@ native = "run"
 
 # `c8c0c28`: ECDSA-P256 chain validation is wired in (p256.verify_der over
 # the TBS). A valid P-256 cert VALIDATES and a bad-signature one rejects
-# `bad_signature` — both native-only (two table-free P-256 ladders past
+# `bad_signature` — both native-only (joint P-256 verification exceeds
 # lupin's 50M step budget and the checked tier's; the `c8c0c28` p256 note).
 # RSA stays `unsupported_alg` (the last unsupported-alg rung), three-lane
 # above (no scalar multiplication on that path).
@@ -3584,8 +3584,8 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
-# Native-only: the sign/verify paths (one/two table-free ladders each,
-# past both non-native step budgets). RFC 6979 A.2.5 pins the sign path
+# Native-only: signing uses a ladder and verification a joint scan.
+# Both exceed the non-native step budgets. RFC 6979 A.2.5 pins the sign path
 # byte-exact; the smoke round-trips sign->verify and runs the full
 # group-order self-test ([n]G = O).
 [tests."x/crypto/p256/rfc6979_p256.lu"]

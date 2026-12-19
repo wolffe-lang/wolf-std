@@ -8,8 +8,8 @@
 //! signature every time, drawing NO entropy: `sign` reproduces the
 //! RFC's published (r, s) exactly, and `verify` accepts it. This is the
 //! justification for the design ruling's LEAN (deterministic nonces, no
-//! reuse hazard, no os capability, byte-exact testable). NATIVE-ONLY: a
-//! sign is one table-free ladder and a verify is two, past lupin's 50M
+//! reuse hazard, no os capability, byte-exact testable). NATIVE-ONLY:
+//! signing and joint verification both exceed lupin's 50M
 //! step budget and the checked tier's — the field/DER/early-reject
 //! files carry the three-lane column. Hex from `vendor/vectors/rfc/
 //! rfc6979.txt`.

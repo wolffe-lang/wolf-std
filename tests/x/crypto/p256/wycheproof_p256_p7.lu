@@ -5,8 +5,8 @@
 //! GENERATED — `cargo xtask gen-vectors`, from the vendored source
 //! named below (provenance: `vendor/vectors/README.md`). Do not edit
 //! by hand; ci's `gen-vectors --check` holds this file byte-identical
-//! to its source. NATIVE-ONLY: a P-256 verify is two table-free
-//! complete-formula scalar multiplications, past lupin's 50M step
+//! to its source. NATIVE-ONLY: P-256 signing uses a fixed ladder;
+//! verification uses a joint scan. Both exceed lupin's 50M step
 //! budget and the checked tier's step budget (the ledger records
 //! both `unsupported`); the three-lane differential is the
 //! hand-written field / DER / early-reject files.
