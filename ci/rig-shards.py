@@ -118,6 +118,11 @@ def cpu_model():
 
 
 def main(action):
+    if action == 'cpu':
+        model = cpu_model()
+        require(model, 'missing CPU model')
+        print(f'BEGIN gates host={sys.platform} cpu={model}')
+        return
     host = HOSTS[os.environ['RIG_HOST']]
     number = int(os.environ['RIG_PART'])
     require(number in PARTS and host == {'linux': 'linux', 'win32': 'windows', 'darwin': 'macos'}[sys.platform],
