@@ -39,7 +39,7 @@ fn handles(path: str) -> !int {
         region turn {
             var early = fs.open_dir_stream(path)?
             let x = fs.next_entry(mut early)?
-            fs.close_dir_stream(take early)?
+            if i != 0 { fs.close_dir_stream(take early)? }
             if x.name.len == 0 { return 5 }
             var end = fs.open_dir_stream(path)?
             if one(mut end, false) != 1 { return 6 }
