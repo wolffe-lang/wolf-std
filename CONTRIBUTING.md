@@ -205,6 +205,29 @@ carrier.
 - NEVER edit `vendor/upstream/` snapshots by hand. `sync-pin` treats a
   hand edit as corruption.
 
+## The differential on hosted runners
+
+`cargo xtask std-test` without `STD_TEST_SHARD` still checks the whole
+ledger. In CI each selected host runs two jobs. A test and all of its
+implementations stay together. Both jobs must pass. The `tier` check
+compares their completed paths with the ledger on each host separately;
+it rejects missing, overlapping or wrongly assigned entries. A green
+plan or a count alone is not a coverage check.
+
+Look for `BEGIN rig-shard` with the CPU model, `std-test timing` with
+the implementation and elapsed milliseconds, `END rig-shard`, and the
+`PASS rig-coverage` line at `tier`. The elapsed time for each job starts
+just after checkout. It includes acquiring the tools. The invocation
+limits remain 60 seconds on Linux and macOS and 180 on Windows.
+
+`ci/rig-weights.tsv` gives relative costs, not a selection of tests.
+To refresh it, use comparable completed runs on all three hosts, sum the
+implementation times by path on each host, then use the normalization
+in the file header. A stale hint cannot add a test and a new test with
+no hint is always assigned. Check changes with `python3 -I ci/rig-shards-test.py`
+and `python3 ci/tiers-test.py`. Use `tier all` to measure all three
+hosts; `tier full` still leaves the macOS differential to the nightly.
+
 ## The scheduled run of `ci.yml`
 
 Every night `ci.yml` runs `tier all`, every job on every host, except at a
