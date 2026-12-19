@@ -8,7 +8,8 @@ use std.fs
 
 fn main() -> !int {
     var stream = fs.open_dir_stream(".")?
-    fs.close_dir_stream(take stream)?
+    var other = fs.open_dir_stream(".")?
+    fs.close_dir_stream(take other)?
     let entry = fs.next_entry(mut stream)?
     print("unreachable: {entry.kind}")
     0
