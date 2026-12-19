@@ -2,13 +2,94 @@
 import collections
 import contextlib
 import io
+import os
 from pathlib import Path
 import runpy
+import ssl
+import subprocess
+import sys
 import unittest
+from unittest import mock
 
 
 def load():
     return runpy.run_path(str(Path(__file__).with_name('native-cases.py')))
+
+
+class PeerPreflight(unittest.TestCase):
+    def refusal(self, profile, missing):
+        path = Path(__file__).parent / 'tls' / profile / 'peer.py'
+        peer = runpy.run_path(str(path))
+        flags = {name: name != missing for name in ('HAS_TLSv1_3', 'HAS_TLSv1_2', 'HAS_ALPN')}
+        cli = missing != 'openssl-cli>=3'
+        version = b'OpenSSL 3.99 fixture\n' if cli else b'LibreSSL 3.9 fixture\n'
+        result = subprocess.CompletedProcess([], 0, version, b'')
+        out, err = io.StringIO(), io.StringIO()
+        # Drive the real version filter on a known existing path without
+        # starting any process, creating credentials or opening a socket.
+        with (mock.patch.dict(os.environ, TLS_FIXTURE_OPENSSL=sys.executable),
+              mock.patch.dict(vars(ssl), flags), mock.patch.object(sys, 'argv', [str(path), sys.executable]),
+              mock.patch.object(subprocess, 'run', return_value=result),
+              mock.patch.object(os, 'umask', side_effect=AssertionError('preflight was bypassed')),
+              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
+            self.assertEqual(peer['main'](), 75)
+        self.assertEqual(out.getvalue(), '')
+        message = err.getvalue()
+        self.assertIn(f'INFRA-NOT-RUN tls-{profile} missing={missing} ', message)
+        self.assertIn('python=' + sys.version.split()[0], message)
+        self.assertIn('ssl=' + repr(ssl.OPENSSL_VERSION), message)
+        self.assertIn('openssl=' + repr(sys.executable if cli else None), message)
+        self.assertIn('version=' + repr('OpenSSL 3.99 fixture' if cli else None), message)
+        for flag, value in flags.items():
+            self.assertIn(f'{flag}={value}', message)
+
+    def test_alerts_missing_openssl(self):
+        self.refusal('alerts', 'openssl-cli>=3')
+
+    def test_alerts_missing_tls13(self):
+        self.refusal('alerts', 'HAS_TLSv1_3')
+
+    def test_alerts_missing_tls12(self):
+        self.refusal('alerts', 'HAS_TLSv1_2')
+
+    def test_alerts_missing_alpn(self):
+        self.refusal('alerts', 'HAS_ALPN')
+
+    def test_closure_missing_openssl(self):
+        self.refusal('closure', 'openssl-cli>=3')
+
+    def test_closure_missing_tls13(self):
+        self.refusal('closure', 'HAS_TLSv1_3')
+
+    def child_failure(self, fail_build):
+        gate = load()
+        target = ('ci/tls/alerts/main.lu', 'ci/tls/alerts/peer.py')
+        failed, blocked = target if fail_build else target[::-1]
+
+        def command(argv, **kwargs):
+            if not fail_build and argv[1] == 'build':
+                Path(argv[-1]).write_bytes(b'test subject')
+                return subprocess.CompletedProcess(argv, 0, '', '')
+            return subprocess.CompletedProcess(argv, 75, '', 'missing=HAS_ALPN')
+
+        def run(group):
+            if group == target:
+                gate['run_group']('wolf', group)
+
+        out, err = io.StringIO(), io.StringIO()
+        with (mock.patch.object(subprocess, 'run', side_effect=command),
+              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
+            self.assertEqual(gate['dispatch'](gate['PROGRAMS'], 'darwin', run), 1)
+        self.assertEqual([l for l in err.getvalue().splitlines() if not l.startswith('BUILT ')],
+                         [f"{failed} ValueError((75, '', 'missing=HAS_ALPN'))"])
+        self.assertIn(f'FAIL native-case {failed}: observation failed', out.getvalue().splitlines())
+        self.assertIn(f'FAIL native-case {blocked}: blocked by {failed}', out.getvalue().splitlines())
+
+    def test_observer_failure_names_observer(self):
+        self.child_failure(False)
+
+    def test_build_failure_names_subject(self):
+        self.child_failure(True)
 
 
 class NativeCases(unittest.TestCase):
