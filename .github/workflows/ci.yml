@@ -653,8 +653,6 @@ jobs:
     timeout-minutes: ${{ matrix.os == 'macos-latest' && 30 || 20 }}
     steps:
       - uses: actions/checkout@v4
-      - name: Identify gate CPU
-        run: python3 -I ci/rig-shards.py cpu
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.97.1
