@@ -648,9 +648,13 @@ jobs:
         # #84), ubuntu alone in a pull request's.
         include: ${{ fromJSON(needs.plan.outputs.matrix_gates || '[]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # Mac gates took about 10 and 11 minutes and also timed out at 20
+    # during arm64 capacity warnings. This is running time, not queue time.
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 30 || 20 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Identify gate CPU
+        run: python3 -I ci/rig-shards.py cpu
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.97.1
