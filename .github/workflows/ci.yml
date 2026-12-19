@@ -648,9 +648,7 @@ jobs:
         # #84), ubuntu alone in a pull request's.
         include: ${{ fromJSON(needs.plan.outputs.matrix_gates || '[]') }}
     runs-on: ${{ matrix.os }}
-    # Mac gates took about 10 and 11 minutes and also timed out at 20
-    # during arm64 capacity warnings. This is running time, not queue time.
-    timeout-minutes: ${{ matrix.os == 'macos-latest' && 30 || 20 }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Identify gate CPU
