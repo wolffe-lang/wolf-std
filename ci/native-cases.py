@@ -5,17 +5,20 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+WORK = 'ci/crypto/p256-public-verify-work.py'
 GROUPS = (
     ('ci/crypto/retention.lu',),
     ('ci/tls/closure/main.lu', 'ci/tls/closure/peer.py'),
     ('ci/tls/alerts/main.lu', 'ci/tls/alerts/peer.py'),
     ('ci/term/main.lu', 'ci/term/observe.py'),
+    (WORK,),
 )
 PROGRAMS = tuple(path for group in GROUPS for path in group)
 EXPECTED = {
@@ -84,7 +87,11 @@ def run_group(wolf, group):
         build = root / 'build'
         build.mkdir()
         source = build / 'main.lu'
-        shutil.copyfile(ROOT / group[0], source)
+        if group == (WORK,):
+            probe = runpy.run_path(str(ROOT / WORK))
+            source.write_text(probe['source'](ROOT), encoding='utf-8')
+        else:
+            shutil.copyfile(ROOT / group[0], source)
         binary = build / ('subject.exe' if os.name == 'nt' else 'subject')
 
         def run(command):
@@ -96,7 +103,9 @@ def run_group(wolf, group):
 
         run([wolf, 'build', source, '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary])
         print('BUILT', group[0], 'sha256=' + hashlib.sha256(binary.read_bytes()).hexdigest(), file=sys.stderr)
-        if len(group) == 1:
+        if group == (WORK,):
+            probe['check'](run([binary]))
+        elif len(group) == 1:
             for arm in ('noop', 'ambient', 'caps'):
                 retention(arm, 0, run([binary, arm]))
         else:

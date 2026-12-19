@@ -15,7 +15,7 @@ class NativeCases(unittest.TestCase):
     def test_exact_registrations(self):
         gate = load()
         paths = gate['PROGRAMS']
-        self.assertEqual(len(paths), 7)
+        self.assertEqual(len(paths), 8)
         for host in ('linux', 'darwin', 'win32'):
             for omitted in (None, *paths):
                 seen = []
@@ -25,21 +25,42 @@ class NativeCases(unittest.TestCase):
                 with contextlib.redirect_stdout(capture):
                     result = gate['dispatch']([p for p in paths if p != omitted], host, run)
                 lines = capture.getvalue().splitlines()
-                self.assertEqual(len(lines), 7)
+                self.assertEqual(len(lines), 8)
                 self.assertEqual(result, int(omitted is not None))
                 self.assertEqual([s for s in lines if s.startswith('FAIL ')],
                                  ['FAIL native-case ' + omitted + ': not wired'] if omitted else [])
                 for p in paths:
                     if p == omitted:
                         continue
-                    if host == 'win32' and p != paths[0]:
+                    if host == 'win32' and p.startswith(('ci/tls/', 'ci/term/')):
                         self.assertTrue(any(s.startswith('SKIP native-case ' + p + ': ') for s in lines))
                     else:
                         self.assertIn('PASS native-case ' + p, lines)
                 groups = [g for g in gate['GROUPS'] if any(p != omitted for p in g)]
                 if host == 'win32':
-                    groups = [g for g in groups if paths[0] in g]
+                    groups = [g for g in groups if len(g) == 1]
                 self.assertEqual(collections.Counter(seen), collections.Counter(groups))
+
+    def test_public_verification_work(self):
+        check = runpy.run_path(str(Path(__file__).parent / 'crypto/p256-public-verify-work.py'))
+        rows = check['CASES']
+        self.assertEqual((len(rows), sum(r['valid'] for r in rows)), (25, 12))
+        good = []
+        for case in rows:
+            verdict = str(case['valid']).lower()
+            units = case['units']
+            adds = case['columns'] + 1
+            good.append(f"{case['id']} {verdict} {verdict} {units} {units} {adds} 256 0 {3716 + 14 * adds}")
+        check['check']('\n'.join(good))
+        for bad in [[], good[:-1], good + good[:1], [good[1], *good[1:]]]:
+            with self.assertRaises(ValueError):
+                check['check']('\n'.join(bad))
+        for i, replacement in enumerate(['other', 'false', 'false', '0', '0', '197', '255', '1', '6487']):
+            cols = good[0].split()
+            self.assertNotEqual(cols[i], replacement)
+            cols[i] = replacement
+            with self.assertRaises(ValueError):
+                check['check']('\n'.join([' '.join(cols), *good[1:]]))
 
     def test_peer_and_terminal_transcripts(self):
         gate = load()
@@ -81,7 +102,7 @@ class NativeCases(unittest.TestCase):
         capture = io.StringIO()
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(gate['dispatch'](gate['PROGRAMS'], 'linux', run), 1)
-        self.assertEqual(capture.getvalue().count('PASS native-case '), 6)
+        self.assertEqual(capture.getvalue().count('PASS native-case '), 7)
         self.assertEqual(capture.getvalue().count('FAIL native-case '), 1)
 
 

@@ -16,7 +16,8 @@
 //! The fifteenth, `tls-client`, builds a native TLS client from this
 //! checkout's std and runs it against throwaway-CA loopback peers
 //! (`ci/tls/`) on Linux and macOS. The sixteenth, `native-cases`, checks
-//! crypto retention, TLS shutdown and alerts, and terminal restoration.
+//! crypto retention, TLS shutdown and alerts, terminal restoration and
+//! the work done by public P-256 verification.
 
 mod anchors;
 mod bins;

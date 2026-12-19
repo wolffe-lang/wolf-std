@@ -13,6 +13,7 @@ const REQUIRED: &[&str] = &[
     "ci/tls/alerts/peer.py",
     "ci/term/main.lu",
     "ci/term/observe.py",
+    "ci/crypto/p256-public-verify-work.py",
 ];
 
 fn expected(os: &str, path: &str) -> String {
@@ -74,6 +75,7 @@ pub fn native_cases() -> Result<(), String> {
     cmd.arg("ci/tls/alerts/peer.py");
     cmd.arg("ci/term/main.lu");
     cmd.arg("ci/term/observe.py");
+    cmd.arg("ci/crypto/p256-public-verify-work.py");
     let got = exec::run(cmd, Duration::from_secs(600))?;
     print!("{}", got.stdout);
     eprint!("{}", got.stderr);
@@ -107,7 +109,7 @@ mod tests {
     #[test]
     fn missing_duplicate_failed_or_unfinished_cases_are_red() {
         let all = report("linux");
-        assert_eq!(all.lines().count(), 7);
+        assert_eq!(all.lines().count(), 8);
         for line in all.lines() {
             for substitute in [
                 String::new(),
