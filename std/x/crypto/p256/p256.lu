@@ -2399,8 +2399,8 @@ fn verify_joint(u1: List[byte], u2: List[byte], q: Pt) -> Pt {
 /// Timing can reveal which columns of (u1, u2) are occupied; do not use
 /// this verifier where the message digest must remain confidential.
 ///
-/// Example (native lane, prose — a full verification runs
-/// past lupin's step budget; pinned by the CAVP/Wycheproof suites and
+/// Example (native lane, prose — this signing example exceeds
+/// lupin's step budget; pinned by the CAVP/Wycheproof suites and
 /// `sign_verify_smoke.lu`): `p256.verify(p256.public_key(d), msg,
 /// p256.sign(d, msg))` is true; a flipped signature byte is false.
 pub fn verify(pubkey: List[byte], message: List[byte], sig: List[byte]) -> bool {
@@ -2606,8 +2606,8 @@ fn left_pad32(mag: List[byte]) -> List[byte] {
 /// as `verify`. ct: public data. See `verify` for the timing caveat
 /// when the message digest must remain confidential.
 ///
-/// Example (native lane, prose — a full verification runs
-/// past lupin's step budget; the strict-DER rejections are pinned
+/// Example (native lane, prose — this signing example exceeds
+/// lupin's step budget; the strict-DER rejections are pinned
 /// three-lane in `der_codec.lu`): `p256.verify_der(pk, msg,
 /// p256.signature_der(p256.sign(d, msg)))` is true, and a malformed
 /// DER signature is false, never a trap.

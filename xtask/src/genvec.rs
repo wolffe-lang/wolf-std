@@ -103,9 +103,9 @@ const EDDSA_CHUNK: usize = 40;
 const EDDSA_SMOKE_VALID: usize = 1;
 const EDDSA_SMOKE_INVALID: usize = 1;
 
-/// ECDSA-P256 chunking (`c8c0c28`). P-256 verification shares doublings
-/// in one public scan, which still exceeds lupin's 50M
-/// evaluation-step budget AND the checked tier's step budget — so
+/// ECDSA-P256 chunking (`c8c0c28`). A single joint scan may fit
+/// lupin's 50M evaluation steps. Each generated suite still exceeds
+/// both that budget and the checked tier's step budget — so
 /// every vector file is NATIVE-ONLY (lupin/wolfc `unsupported`, not
 /// `slow`: the interpreter returns a step-budget verdict rather than
 /// timing out). The three-lane differential is carried by the
@@ -1085,8 +1085,8 @@ const ECDSA_HDR: &str = "//! check: run(exit=0)\n//! phase: run\n\
     //! GENERATED — `cargo xtask gen-vectors`, from the vendored source\n\
     //! named below (provenance: `vendor/vectors/README.md`). Do not edit\n\
     //! by hand; ci's `gen-vectors --check` holds this file byte-identical\n\
-    //! to its source. NATIVE-ONLY: P-256 signing uses a fixed ladder;\n\
-    //! verification uses a joint scan. Both exceed lupin's 50M step\n\
+    //! to its source. NATIVE-ONLY: this entire vector program, not\n\
+    //! necessarily one verification, exceeds lupin's 50M step\n\
     //! budget and the checked tier's step budget (the ledger records\n\
     //! both `unsupported`); the three-lane differential is the\n\
     //! hand-written field / DER / early-reject files.\n//!\n";
