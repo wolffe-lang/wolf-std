@@ -862,7 +862,8 @@ say(case_body == "        run: cargo xtask native-cases\n" and gtext.count("run:
 case_paths = ["ci/crypto/retention.lu", "ci/term/main.lu", "ci/term/observe.py", "ci/native-cases.py",
               "ci/native-cases-test.py", "ci/tls/alerts/main.lu", "ci/tls/alerts/peer.py",
               "ci/tls/closure/main.lu", "ci/tls/closure/peer.py",
-              "ci/crypto/p256-public-verify-work.py", "ci/crypto/p256-public.json"]
+              "ci/crypto/p256-public-verify-work.py", "ci/crypto/p256-public.json",
+              "ci/fs/stream/main.lu", "ci/fs/stream/observe.py", "ci/fs/stream/peak.c"]
 case_classes = classes(case_paths)
 say(all(case_classes.get(p) == "rig gates" for p in case_paths),
     "T13 every native case path selects rig and gates")

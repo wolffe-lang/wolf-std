@@ -114,7 +114,7 @@ class NativeCases(unittest.TestCase):
     def test_exact_registrations(self):
         gate = load()
         paths = gate['PROGRAMS']
-        self.assertEqual(len(paths), 8)
+        self.assertEqual(len(paths), 10)
         for host in ('linux', 'darwin', 'win32'):
             for omitted in (None, *paths):
                 seen = []
@@ -124,7 +124,7 @@ class NativeCases(unittest.TestCase):
                 with contextlib.redirect_stdout(capture):
                     result = gate['dispatch']([p for p in paths if p != omitted], host, run)
                 lines = capture.getvalue().splitlines()
-                self.assertEqual(len(lines), 8)
+                self.assertEqual(len(lines), 10)
                 self.assertEqual(result, int(omitted is not None))
                 self.assertEqual([s for s in lines if s.startswith('FAIL ')],
                                  ['FAIL native-case ' + omitted + ': not wired'] if omitted else [])
@@ -137,7 +137,7 @@ class NativeCases(unittest.TestCase):
                         self.assertIn('PASS native-case ' + p, lines)
                 groups = [g for g in gate['GROUPS'] if any(p != omitted for p in g)]
                 if host == 'win32':
-                    groups = [g for g in groups if len(g) == 1]
+                    groups = [g for g in groups if not g[0].startswith(('ci/tls/', 'ci/term/'))]
                 self.assertEqual(collections.Counter(seen), collections.Counter(groups))
 
     def test_public_verification_work(self):
@@ -217,6 +217,22 @@ class NativeCases(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gate['transcript'](name, rc, bad)
 
+    def test_stream_set_and_memory_controls(self):
+        probe = runpy.run_path(str(Path(__file__).parent / 'fs/stream/observe.py'))
+        names = {b'x': 0, b'\xff': 3}
+        good = ['3 ff', '0 78', 'COUNT 2']
+        probe['verify_set'](good, names)
+        for bad in [good[1:], good + good, ['0 78', '0 78', 'COUNT 2'],
+                    ['0 ff', *good[1:]], ['3 efbfbd', *good[1:]]]:
+            with self.assertRaises(ValueError):
+                probe['verify_set'](bad, names)
+        unit = 1024 * 1024
+        probe['check_peak'](unit, 65 * unit, 28 * unit, 32 * unit)
+        for bad in [(unit, 2 * unit, unit, unit), (9 * unit, 65 * unit, unit, unit),
+                    (unit, 65 * unit, unit, 5 * unit + 1), (unit, 65 * unit, 30 * unit, 32 * unit + 1)]:
+            with self.assertRaises(ValueError):
+                probe['check_peak'](*bad)
+
     def test_charge_guards(self):
         gate = load()
         for arm in ('ambient', 'noop'):
@@ -247,7 +263,7 @@ class NativeCases(unittest.TestCase):
         capture = io.StringIO()
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(gate['dispatch'](gate['PROGRAMS'], 'linux', run), 1)
-        self.assertEqual(capture.getvalue().count('PASS native-case '), 7)
+        self.assertEqual(capture.getvalue().count('PASS native-case '), 9)
         self.assertEqual(capture.getvalue().count('FAIL native-case '), 1)
 
 
