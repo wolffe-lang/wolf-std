@@ -1641,7 +1641,7 @@ pub fn next_entry(mut stream: DirStream) -> Entry ! {
     unsupported,
     io,
 } {
-    if stream.state == 1 { return eof }
+    if stream.state == 1 { return invalid }
     if stream.state != 0 { return invalid }
     let record = fs_dir_stream_next(stream.cursor) else |e| {
         stream.os_code = os_error()
