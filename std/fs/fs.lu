@@ -1586,6 +1586,101 @@ pub struct Entry {
     name: List[byte],
 }
 
+/// A single owner of an open directory and its fixed read buffer.
+///
+/// Obtain one with `open_dir_stream`; do not copy it or construct it by
+/// hand. The cursor is an opaque identity, not a file descriptor. State
+/// is 0 while reading, 1 at end, 2 after failure. `os_code` saves the
+/// host error of a failed read before cleanup, or zero if none was given.
+/// Aliases are not independent streams: closing one retires the identity.
+pub struct DirStream {
+    cursor: int,
+    state: int,
+    os_code: int,
+}
+
+/// Open `path` for one-entry reads without collecting names. Each call
+/// opens an independent position with a single 4096-byte record buffer.
+///
+/// The final component must be a directory, not a symbolic link. Earlier
+/// links follow ordinary path resolution. A missing path is `not_found`,
+/// lack of access `denied`, a NUL, non-directory or final link `invalid`,
+/// and other host failures `io`. Linux and macOS serve this operation;
+/// Windows and FreeBSD answer `unsupported`. A Linux-ABI target such as
+/// PAX needs the same directory and no-follow operations; there is no
+/// whole-list fallback. Capability `fs`; refused at comptime. The caller
+/// must close a walk it stops early, including on an unrelated error.
+pub fn open_dir_stream(path: str) -> DirStream ! {not_found, denied, invalid, unsupported, io} {
+    let id = fs_dir_stream_open(path)?
+    DirStream { cursor: id, state: 0, os_code: 0 }
+}
+
+/// Read one entry, or `eof` at the end. There is no ordering guarantee
+/// and no snapshot. Only `.` and `..` are omitted. The name is owned raw
+/// bytes, not necessarily UTF-8. The kind is read without following links
+/// relative to the open directory. Replacing its old path cannot redirect
+/// the scan. A child changed concurrently may be missed, repeated or
+/// described by the replacement's metadata.
+///
+/// The caller's region owns the result across later reads and close. To
+/// keep memory bounded, process each entry inside a fresh region rather
+/// than accumulating results or temporaries in one long-lived region.
+///
+/// A vanished child is `not_found`; lost permission is `denied`. An
+/// invalid handle is `invalid`, an unserved operation or oversized host
+/// record `unsupported`, malformed records and other I/O errors `io`.
+/// This wrapper closes once on end or any error. Clean end stays `eof`;
+/// another read after failure is `invalid`. A close error replaces `eof`
+/// but never hides a read error. Inspect `stream.os_code` before consuming
+/// the stream. Capability `fs`; refused at comptime.
+pub fn next_entry(mut stream: DirStream) -> Entry ! {
+    eof,
+    not_found,
+    denied,
+    invalid,
+    unsupported,
+    io,
+} {
+    if stream.state == 1 { return eof }
+    if stream.state != 0 { return invalid }
+    let record = fs_dir_stream_next(stream.cursor) else |e| {
+        stream.os_code = os_error()
+        stream.state = 2
+        let end = match copy e {
+            eof => true,
+            _ => false,
+        }
+        fs_dir_stream_close(stream.cursor) else |failure| {
+            if end {
+                stream.os_code = os_error()
+                match failure {
+                    io => { return io },
+                    invalid => { return invalid },
+                    unsupported => { return unsupported },
+                }
+            }
+        }
+        match e {
+            eof => { stream.state = 1; return eof },
+            not_found => { return not_found },
+            denied => { return denied },
+            invalid => { return invalid },
+            unsupported => { return unsupported },
+            io => { return io },
+        }
+    }
+    Entry { kind: record.1[0], name: record.0 }
+}
+
+/// Consume the stream. Call this on early exit. After `next_entry` has
+/// already retired the cursor, this performs no second host close.
+/// Closing a stale identity is `invalid`, an unserved host `unsupported`,
+/// and a failed host close `io`. Never retry a failed close: the identity
+/// is already retired. Capability `fs`; refused at comptime.
+pub fn close_dir_stream(take stream: DirStream) -> () ! {invalid, unsupported, io} {
+    if stream.state == 0 { fs_dir_stream_close(stream.cursor)? }
+}
+
 /// The entries of the directory `path` in the order the host keeps them
 /// — NOT sorted — without `.` and `..`, each with its own kind.
 ///
