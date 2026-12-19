@@ -106,9 +106,6 @@ def tls_tools(profile, required, extra=()):
     missing.extend(name for name in required if not flags[name])
     missing.extend(name for name, available in extra if not available)
     if missing:
-        print(f"INFRA-NOT-RUN {profile} missing={','.join(missing)} python={sys.version.split()[0]} "
-              f"ssl={ssl.OPENSSL_VERSION!r} openssl={openssl!r} version={version!r}",
-              *(f"{k}={v}" for k, v in flags.items()), file=sys.stderr)
         return None, version
     return openssl, version
 
