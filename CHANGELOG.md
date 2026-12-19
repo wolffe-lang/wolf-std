@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+**One directory entry at a time.** #187. `std.fs.open_dir_stream`,
+`next_entry` and `close_dir_stream` use a fixed 4096-byte record buffer
+and return raw byte names. The stream is not a snapshot. Existing
+`entries`, `entries_at` and `Entry` are unchanged.
+
+The compiler and data pins move from wolf 0.2.43 to 0.2.45. A literal
+program path through a regular file now reports `io` (ENOTDIR, 20) on
+the affected spawn paths rather than `not_found`. Bare-name search is
+unchanged. The prelude gains twelve filesystem builtins plus `budget`
+and `changed`; lupin stays at 0.1.63. No other new builtin is wrapped.
+
 **P-256 verification shares point doublings.** #209. `verify` and
 `verify_der` compute the two public point products together. The
 branches depend on public data. Signing and key derivation still use

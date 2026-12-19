@@ -39,13 +39,20 @@ without notice.
 Every function names the capability it reaches and records which
 execution rungs run it.
 
-The inventory names modules, not an availability guarantee. At wolf 0.2.43
+The inventory names modules, not an availability guarantee. At wolf 0.2.45
 and lupin 0.1.63, `List`, `Map`, generic structs and a generic Map-backed
 wrapper execute, as does the byte-backed `std.strbuf` builder. `std.set`
 availability depends on the library revision. `std.deque` is contract-only:
 generic struct parsing is supported, but the queue implementation is absent. See
 `tests/map/generic_wrapper.lu` for a small executable prerequisite, not a
 complete Set. Map iteration order is unspecified; sort for ordered output.
+
+`std.fs.open_dir_stream(path)` opens one directory without collecting the
+names. `fs.next_entry(mut stream)` yields an `Entry` with an owned byte
+name and no-follow kind. Process each result in a short-lived region to
+bound caller storage. The stream closes on end or error; if you stop
+early, call `fs.close_dir_stream(take stream)`. Ordering is unspecified.
+Linux and macOS serve the calls. Windows and FreeBSD report `unsupported`.
 
 The library is pre-alpha, with the compiler. At wolf 0.2.43, `std.net`
 adds bounded synchronous `resolve` and `resolve_until`, returning
@@ -160,7 +167,7 @@ compiles, links and runs it.
 
 The three refuse different shapes of program, so each test records
 what each rung achieved. `tests/ledger.toml` holds those records for
-all 755 tests. A test that passes deeper than its ledger entry claims
+all 757 tests. A test that passes deeper than its ledger entry claims
 fails CI, the same as one that passes shallower, so the ledger has to
 be kept accurate in both directions.
 

@@ -4178,6 +4178,19 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
+# One-entry directory streams require wolf 0.2.45. Windows must report
+# unsupported through the API, not skip the test. Lupin 0.1.63 does not
+# resolve the stream builtins. The move error is checked before execution.
+[tests."fs/dir_stream.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."fs/dir_stream_taken.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 [tests."fs/entries_listing.lu"]
 lupin = "run"
 wolfc = "run"
