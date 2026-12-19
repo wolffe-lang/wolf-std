@@ -98,6 +98,21 @@ def find_openssl():
     return None, None
 
 
+def tls_tools(profile, required, extra=()):
+    """Report the actual interpreter and CLI in this peer's process."""
+    openssl, version = find_openssl()
+    flags = {name: getattr(ssl, name, False) for name in ("HAS_TLSv1_3", "HAS_TLSv1_2", "HAS_ALPN")}
+    missing = [] if openssl else ["openssl-cli>=3"]
+    missing.extend(name for name in required if not flags[name])
+    missing.extend(name for name, available in extra if not available)
+    if missing:
+        print(f"INFRA-NOT-RUN {profile} missing={','.join(missing)} python={sys.version.split()[0]} "
+              f"ssl={ssl.OPENSSL_VERSION!r} openssl={openssl!r} version={version!r}",
+              *(f"{k}={v}" for k, v in flags.items()), file=sys.stderr)
+        return None, version
+    return openssl, version
+
+
 def keygen(openssl, pki):
     """Two unrelated throwaway Ed25519 roots and a localhost leaf under the first."""
     def o(*args):
@@ -236,11 +251,15 @@ def main():
             results[name] = "NOT-RUN"
             print("NOT-RUN %s reason=%s" % (name, reason))
 
-    openssl, version = find_openssl()
+    openssl, version = tls_tools("tls-fixture", ("HAS_TLSv1_3",), (
+        ("python-openssl", ssl.OPENSSL_VERSION.startswith("OpenSSL ")),
+        ("wolf", a.wolf and a.wolf.is_file()),
+    ))
     if not all(results[n] == "PASS" for n in ADMISSION):
         not_run("admission-red")
-    elif not (ssl.HAS_TLSv1_3 and ssl.OPENSSL_VERSION.startswith("OpenSSL ") and openssl and a.wolf and a.wolf.is_file()):
-        print("INFRA-NOT-RUN tls-fixture python-ssl=%r tls13=%s openssl=%r wolf=%s" % (ssl.OPENSSL_VERSION, ssl.HAS_TLSv1_3, version, a.wolf))
+    elif not openssl:
+        print("INFRA-NOT-RUN tls-fixture python-ssl=%r tls13=%s openssl=%r wolf=%s" % (
+            ssl.OPENSSL_VERSION, getattr(ssl, "HAS_TLSv1_3", False), version, a.wolf))
         not_run("infrastructure")
     else:
         print("TOOL openssl %s %s sha256=%s" % (openssl, version, sha256_file(openssl)))

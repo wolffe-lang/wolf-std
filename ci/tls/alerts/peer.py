@@ -77,8 +77,8 @@ def one(binary, pki, root, mode, profile):
 def main():
     fixture = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'fixture.py'))
     binary = Path(sys.argv[1]).resolve(strict=True)
-    openssl, _ = fixture['find_openssl']()
-    if not openssl or not (ssl.HAS_TLSv1_3 and ssl.HAS_TLSv1_2 and ssl.HAS_ALPN):
+    openssl, _ = fixture['tls_tools']('tls-alerts', ('HAS_TLSv1_3', 'HAS_TLSv1_2', 'HAS_ALPN'))
+    if not openssl:
         return 75
     os.umask(0o077)
     failures = 0

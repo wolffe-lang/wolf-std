@@ -61,8 +61,8 @@ def one(binary, pki, root, clean):
 def main():
     fixture = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'fixture.py'))
     binary = Path(sys.argv[1]).resolve(strict=True)
-    openssl, _ = fixture['find_openssl']()
-    if not openssl or not ssl.HAS_TLSv1_3:
+    openssl, _ = fixture['tls_tools']('tls-closure', ('HAS_TLSv1_3',))
+    if not openssl:
         return 75
     os.umask(0o077)
     failures = 0
