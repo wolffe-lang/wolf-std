@@ -143,7 +143,7 @@ def main(action):
     paths, digest = inventory()
     rows = observed.read_text(encoding='utf-8').splitlines()
     require(rows == assign(paths, weights())[number - 1], f'{key}: completed entries differ from assignment')
-    report = encode(key, paths, digest, rows)
+    report = encode(key, paths, digest, rows[1:] if number == 1 else rows)
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
         print(f'{key}={report}', file=output)
     print(f'PASS rig-shard {key} count={len(rows)} ledger={digest}')
