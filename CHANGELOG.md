@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**P-256 verification shares point doublings.** #209. `verify` and
+`verify_der` compute the two public point products together. The
+branches depend on public data. Signing and key derivation still use
+their fixed sequence of operations.
+
 **Source change: `std.term.Mode` gains `raw_lf: bool`.** #165. A literal
 must name this field. Add `raw_lf: false` to keep the old packed value.
 If you are deriving a mode from an existing one, copy its `raw_lf`

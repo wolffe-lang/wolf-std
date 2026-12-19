@@ -21,7 +21,7 @@
 //! P-256 is a short Weierstrass curve, and the FAST implementations use
 //! secret-indexed table lookups — a cache-timing surface no vector set
 //! can see. The human-approved ruling (the `c8c0c28` contract): this module
-//! multiplies with a TABLE-FREE ladder — 256 fixed iterations of one
+//! multiplies secret scalars with a TABLE-FREE ladder — 256 fixed iterations of one
 //! complete doubling, one complete addition and one ARITHMETIC point
 //! selection (`fe_select`: the secret bit enters only as a multiplier,
 //! never a branch, never an index) — over the COMPLETE addition
@@ -1717,8 +1717,8 @@ fn pt_select(flag: int, f: Pt, g: Pt) -> Pt {
 /// repository and leak the key through the cache; that is the whole
 /// point of the ruling). The complete RCB formulas remove the
 /// exceptional-case branches an incomplete ladder would need.
-/// ct: THE SECRET PATH on signing (k is the nonce / the key); on
-/// verify the scalars are public and the fixed schedule is free.
+/// ct: THE SECRET PATH on signing and key derivation. Only verification
+/// uses `verify_joint`, whose control flow depends on public bits.
 fn scalar_mul(k: List[byte], pt: Pt) -> Pt {
     var acc = pt_identity()
     var i: int = 0
@@ -2395,7 +2395,7 @@ fn verify_joint(u1: List[byte], u2: List[byte], q: Pt) -> Pt {
 /// public, so no branch here protects a secret and this function
 /// carries no constant-time obligation (the `22c9021` rule).
 ///
-/// Example (native lane, prose — a verify is two table-free ladders
+/// Example (native lane, prose — a full verification runs
 /// past lupin's step budget; pinned by the CAVP/Wycheproof suites and
 /// `sign_verify_smoke.lu`): `p256.verify(p256.public_key(d), msg,
 /// p256.sign(d, msg))` is true; a flipped signature byte is false.
@@ -2601,7 +2601,7 @@ fn left_pad32(mag: List[byte]) -> List[byte] {
 /// a malformed encoding answers FALSE (never a trap), by the same rule
 /// as `verify`. ct: public data.
 ///
-/// Example (native lane, prose — a verify is two table-free ladders
+/// Example (native lane, prose — a full verification runs
 /// past lupin's step budget; the strict-DER rejections are pinned
 /// three-lane in `der_codec.lu`): `p256.verify_der(pk, msg,
 /// p256.signature_der(p256.sign(d, msg)))` is true, and a malformed
