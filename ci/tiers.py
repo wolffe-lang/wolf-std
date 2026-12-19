@@ -80,6 +80,7 @@ import datetime
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 
@@ -120,7 +121,8 @@ def full_leg(job, leg):
 # them all, the full tier the legs full_leg keeps, every other tier the legs
 # pr_leg keeps.
 MATRIX = {
-    "rig": [{"os": "ubuntu-24.04"}, {"os": "macos-latest"}, {"os": "windows-latest"}],
+    "rig": [{"os": os_name, "shard": part}
+            for os_name in ("ubuntu-24.04", "macos-latest", "windows-latest") for part in (1, 2)],
     "gates": [{"os": "ubuntu-24.04"}, {"os": "macos-latest"}, {"os": "windows-latest"}],
 }
 
@@ -444,6 +446,14 @@ def verdict(needs):
     if missing:
         print("tier: chosen, but the tier job does not need it: %s" % " ".join(missing))
         bad += 1
+    if not bad:
+        try:
+            shards = runpy.run_path(os.path.join(ROOT, "ci", "rig-shards.py"))
+            legs = matrix_of(tier)["matrix_rig"] if "rig" in chosen else []
+            shards["verify"](legs, (needs.get("rig") or {}).get("outputs") or {})
+        except (ValueError, KeyError, OSError) as exc:
+            print("tier: rig coverage failed: %s" % exc)
+            bad += 1
     return 1 if bad else 0
 
 

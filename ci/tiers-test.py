@@ -67,6 +67,7 @@ Exit 0 when every check passes, 1 otherwise.
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -98,12 +99,16 @@ OTHER_HOST_JOBS = ()
 # The hosts before #77 (.github/workflows/ci.yml at trunk cceda63).
 _H = [{"os": "ubuntu-24.04"}, {"os": "macos-latest"}, {"os": "windows-latest"}]
 BEFORE_HOSTS = {"matrix_rig": _H, "matrix_gates": _H}
-ALL_HOSTS = BEFORE_HOSTS
-PR_HOSTS = {"matrix_rig": _H[:1], "matrix_gates": _H[:1]}
+def pairs(hosts):
+    return [{"os": host["os"], "shard": number} for host in hosts for number in (1, 2)]
+
+
+ALL_HOSTS = {"matrix_rig": pairs(_H), "matrix_gates": _H}
+PR_HOSTS = {"matrix_rig": pairs(_H[:1]), "matrix_gates": _H[:1]}
 # The merge's legs (#84, the macOS cap): the macOS rig (std-test, 34 of its
 # 35 minutes) is the nightly's; gates on macOS is the merge's smoke.
-MERGE_HOSTS = {"matrix_rig": [_H[0], _H[2]], "matrix_gates": _H}
-MOVED = {"matrix_rig": [_H[1]], "matrix_gates": []}
+MERGE_HOSTS = {"matrix_rig": pairs([_H[0], _H[2]]), "matrix_gates": _H}
+MOVED = {"matrix_rig": pairs([_H[1]]), "matrix_gates": []}
 BOTH = ["rig", "gates"]
 CODE_PATH = ("std/fmt/fmt.lu", BOTH)
 PR_PATHS = [(p, BOTH) for p in [
@@ -262,6 +267,11 @@ def verdict(needs):
     return r.returncode, r.stdout + r.stderr
 
 
+SHARDS = runpy.run_path(os.path.join(ROOT, "ci", "rig-shards.py"))
+PATHS, DIGEST = SHARDS["inventory"]()
+HALVES = SHARDS["assign"](PATHS, SHARDS["weights"]())
+
+
 def run_of(tier, chosen, results=None, drop=(), hosts=None):
     outs = {"tier": tier, "jobs": json.dumps(chosen)}
     for k, v in (hosts if hosts is not None else (ALL_HOSTS if tier in FULL_LEG_TIERS else MERGE_HOSTS if tier == "full" else PR_HOSTS)).items():
@@ -271,6 +281,11 @@ def run_of(tier, chosen, results=None, drop=(), hosts=None):
     n = {"plan": {"result": "success", "outputs": outs}}
     for j in EVERY:
         n[j] = {"result": "success" if j in chosen else "skipped", "outputs": {}}
+    if "rig" in chosen:
+        for leg in json.loads(outs.get("matrix_rig", "[]")):
+            if "shard" in leg:
+                key = SHARDS["HOSTS"][leg["os"]] + "_" + str(leg["shard"])
+                n["rig"]["outputs"][key] = SHARDS["encode"](key, PATHS, DIGEST, HALVES[leg["shard"] - 1])
     n.update(results or {})
     return n
 
@@ -369,9 +384,12 @@ say(re.search(r"^  schedule:\n(\s+#.*\n)*\s+- cron: ", wf, re.M) is not None, "T
 say("    types: [opened, synchronize, reopened, labeled]\n" in wf, "T4 adding a label starts a run")
 say(re.search(r"^  workflow_dispatch:\n    inputs:\n(?:      [a-z_]+:\n(?:        .*\n)+)*      tier:\n", wf, re.M) is not None
     and "        options: [full, all, pr]\n" in wf, "T4 a dispatch takes the tier input, full, all or pr")
-say(plan(event="schedule")["matrix"] == ALL_HOSTS, "T4 the all tier's (the nightly's) legs are the ones before tl28: %s" % json.dumps(BEFORE_HOSTS))
-say(all(e in ALL_HOSTS.get(k, []) for k, v in BEFORE_HOSTS.items() for e in v) and
-    all(len(ALL_HOSTS[k]) == len(v) for k, v in BEFORE_HOSTS.items()), "T4 no host left the all tier (the nightly's)")
+say(plan(event="schedule")["matrix"] == ALL_HOSTS, "T4 the nightly runs both shards on all three hosts")
+say(all({e["os"] for e in ALL_HOSTS[k]} == {e["os"] for e in v} for k, v in BEFORE_HOSTS.items()),
+    "T4 no host left the all tier (the nightly's)")
+say(ALL_HOSTS["matrix_rig"] == pairs(BEFORE_HOSTS["matrix_rig"]) and
+    ALL_HOSTS["matrix_gates"] == BEFORE_HOSTS["matrix_gates"],
+    "T4 each former rig leg runs twice and gates is unchanged")
 say(plan(event="push")["matrix"] == MERGE_HOSTS, "T4 the full tier (the merge, a trunk push) runs the merge's legs: %s" % json.dumps(MERGE_HOSTS))
 left = {k: [l for l in v if l not in MERGE_HOSTS.get(k, [])] for k, v in ALL_HOSTS.items()}
 say(left == MOVED and all(l in ALL_HOSTS[k] for k, v in MERGE_HOSTS.items() for l in v),
@@ -810,6 +828,22 @@ say(all(h in MERGE_HOSTS["matrix_gates"] for h in (_H[0], _H[1])) and all(h in A
 tls_paths = ["ci/tls/fixture.py", "ci/tls/subject.lu", "ci/tls/manifest.json", "std/x/tls/client/client.lu", "std/x/tls/cert/cert.lu"]
 tcl = classes(tls_paths)
 say(all(tcl.get(p) == "rig gates" for p in tls_paths), "T12 the TLS fixture and the TLS library paths select both jobs (%s)" % tcl)
+
+# T14: ensure that the actual coverage check is exercised before planning.
+shard_tests = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "ci", "rig-shards-test.py")],
+                             cwd=ROOT, env=clean_env(), capture_output=True, text=True)
+if shard_tests.returncode:
+    print(shard_tests.stdout, shard_tests.stderr)
+say(shard_tests.returncode == 0 and "test_drop " in shard_tests.stderr and "test_overlap " in shard_tests.stderr,
+    "T14 the tier verdict refuses missing and overlapping entries")
+rig = blocks["rig"]
+say(rig.count("run: python3 -I ci/rig-shards.py begin") == 1 and
+    rig.count("run: python3 -I ci/rig-shards.py finish") == 1 and
+    "STD_TEST_SHARD: ${{ matrix.shard }}" in rig and "RIG_PART: ${{ matrix.shard }}" in rig and
+    "RIG_HOST: ${{ matrix.os }}" in rig and "STD_TEST_OUTCOME: ${{ steps.std_test.outcome }}" in rig and
+    all(f"      {h}_{i}: ${{{{ steps.coverage.outputs.{h}_{i} }}}}" in rig
+        for h in ("linux", "macos", "windows") for i in (1, 2)),
+    "T14 both shards publish separate completion witnesses for every selected rig host")
 
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
