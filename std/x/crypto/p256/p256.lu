@@ -313,8 +313,8 @@ fn floordiv(a: int, b: int) -> int {
     q
 }
 
-/// 2^k for k in 0..7 (the ladder's bit selector; a shift on plain
-/// `int` costs the checked lane, F-0026). ct: fixed.
+/// 2^k for k in 0..7. The ladder uses it as a divisor and the public
+/// verification scan as a bit mask. ct: k is a public bit position.
 fn pow2(k: int) -> int {
     if k == 0 {
         return 1
@@ -2603,7 +2603,8 @@ fn left_pad32(mag: List[byte]) -> List[byte] {
 /// INTEGER s}) — the encoding X.509 certificates and TLS carry, and
 /// exactly what `b326f09`'s chain validator hands this module. Strict DER:
 /// a malformed encoding answers FALSE (never a trap), by the same rule
-/// as `verify`. ct: public data.
+/// as `verify`. ct: public data. See `verify` for the timing caveat
+/// when the message digest must remain confidential.
 ///
 /// Example (native lane, prose — a full verification runs
 /// past lupin's step budget; the strict-DER rejections are pinned
