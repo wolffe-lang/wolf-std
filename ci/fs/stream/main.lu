@@ -23,7 +23,7 @@ fn walk(path: str, dump: bool) -> !int {
     var step = 1
     while step == 1 {
         region item {
-            step = one(mut stream, dump)
+            step = one(mut stream, dump && n < 8192)
         }
         if step == 1 { n = n + 1 }
     }
