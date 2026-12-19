@@ -3429,19 +3429,18 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
-# `c8c0c28`: ECDSA-P256 chain validation is wired in (p256.verify_der over
-# the TBS). A valid P-256 cert VALIDATES and a bad-signature one rejects
-# `bad_signature` — both native-only (joint P-256 verification exceeds
-# lupin's 50M step budget and the checked tier's; the `c8c0c28` p256 note).
-# RSA stays `unsupported_alg` (the last unsupported-alg rung), three-lane
-# above (no scalar multiplication on that path).
+# The public joint scan (#209) puts the valid P-256 chain within lupin
+# 0.1.63's 50,000,000 evaluation steps. It prints the native witness.
+# The altered signature here and the RFC 8448 CertificateVerify test
+# still exhaust that budget. The checked machine refuses all three on
+# steps, not on time or allocation volume.
 [tests."x/tls/cert/p256_chain_valid.lu"]
-lupin = "unsupported"  # `6550ed6` re-measure (lupin 0.1.14): the 50M-step refusal still fires, now at 52s IDLE — knife-edge against the 60s ceiling; a timeout here on a loaded machine is load, not depth (F-0093's margin rule)
+lupin = "run"
 wolfc = "unsupported"
 native = "run"
 
 [tests."x/tls/cert/p256_bad_signature_row.lu"]
-lupin = "unsupported"  # `6550ed6` re-measure (lupin 0.1.14): the 50M-step refusal still fires, now at 51s IDLE — knife-edge against the 60s ceiling; a timeout here on a loaded machine is load, not depth (F-0093's margin rule)
+lupin = "unsupported"
 wolfc = "unsupported"
 native = "run"
 
@@ -3548,7 +3547,7 @@ native = "run"
 # per step than curve25519's Montgomery ladder AND it does a
 # double-AND-add every iteration — so ONE scalar mult exceeds lupin's
 # 50M evaluation-step budget and the checked tier's step budget. Every
-# scalar-mul-bearing file is therefore NATIVE-ONLY (lupin/wolfc
+# ladder-bearing program below is therefore NATIVE-ONLY (lupin/wolfc
 # `unsupported`, a step-budget verdict — NOT `slow`, which is a
 # wall-clock timeout of a program that would finish; the interpreter
 # actively refuses here). The three-lane differential is the field /
@@ -3584,8 +3583,8 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
-# Native-only: signing uses a ladder and verification a joint scan.
-# Both exceed the non-native step budgets. RFC 6979 A.2.5 pins the sign path
+# These signing and verification programs as a whole exceed both
+# non-native step budgets. RFC 6979 A.2.5 pins the sign path
 # byte-exact; the smoke round-trips sign->verify and runs the full
 # group-order self-test ([n]G = O).
 [tests."x/crypto/p256/rfc6979_p256.lu"]
@@ -6161,7 +6160,8 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
-# Full P-256 verification is beyond the interpreter and checked step budgets.
+# This test checks both the original and a changed transcript. The pair
+# exhausts lupin's 50,000,000 evaluation steps and the checked budget.
 [tests."x/tls/client/rfc8448_p256_cv.lu"]
 lupin = "unsupported"
 wolfc = "unsupported"

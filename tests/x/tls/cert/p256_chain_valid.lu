@@ -8,10 +8,9 @@
 //! self-signed prime256v1 / ecdsa-with-SHA256 cert (openssl-generated,
 //! `vendor/vectors/pki/ecdsa.hex`, `openssl verify` OK) is used as leaf
 //! and trust anchor; `validate_chain` runs `c8c0c28`'s `p256.verify_der`
-//! over the TBS bytes and returns the parsed leaf. NATIVE-ONLY: the
-//! joint P-256 scan for verification exceeds lupin's 50M step
-//! budget and the checked tier's (the ledger records both
-//! `unsupported`).
+//! over the TBS bytes and returns the parsed leaf. The public joint scan
+//! fits lupin 0.1.63's 50,000,000 evaluation steps for this certificate.
+//! The checked machine still exhausts its step budget.
 
 use std.hex
 use std.x.tls.cert
