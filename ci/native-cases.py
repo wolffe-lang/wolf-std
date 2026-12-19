@@ -143,7 +143,7 @@ def dispatch(registrations, platform, run):
             try:
                 run(group)
             except ObserverFailure as exc:
-                failed = group[1]
+                failed = group[0]
                 print(failed, repr(exc.__cause__), file=sys.stderr)
             except Exception as exc:
                 failed = group[0]
