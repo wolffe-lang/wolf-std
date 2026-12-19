@@ -51,6 +51,21 @@ class NativeCases(unittest.TestCase):
             units = case['units']
             adds = case['columns'] + 1
             good.append(f"{case['id']} {verdict} {verdict} {units} {units} {adds} 256 0 {3716 + 14 * adds}")
+        schedule = ['key-one true true 256 256 256', 'key-n-minus-one true true 256 256 256']
+        with self.assertRaises(ValueError):
+            check['check']('\n'.join(good))
+        for bad in [schedule[:-1], schedule[::-1], schedule + schedule[1:]]:
+            with self.assertRaises(ValueError):
+                check['check']('\n'.join(good + bad))
+        for which in range(2):
+            for index in range(1, 6):
+                bad = schedule.copy()
+                fields = bad[which].split()
+                fields[index] = 'false' if index < 3 else '255'
+                bad[which] = ' '.join(fields)
+                with self.assertRaisesRegex(ValueError, 'p256-key-schedule'):
+                    check['check']('\n'.join(good + bad))
+        good.extend(schedule)
         check['check']('\n'.join(good))
         for bad in [[], good[:-1], good + good[:1], [good[1], *good[1:]]]:
             with self.assertRaises(ValueError):
@@ -61,6 +76,21 @@ class NativeCases(unittest.TestCase):
             cols[i] = replacement
             with self.assertRaises(ValueError):
                 check['check']('\n'.join([' '.join(cols), *good[1:]]))
+
+    def test_verification_is_the_only_joint_caller(self):
+        gate = runpy.run_path(str(Path(__file__).parent / 'crypto/p256-public-verify-work.py'))
+        fixture = ('fn verify_joint() {\n}\n'
+                   'pub fn verify() {\n    verify_joint()\n}\n'
+                   'fn other() {\n    // verify_joint() is not a call\n}\n')
+        guard = gate['check_callers']
+        guard(fixture)
+        for bad in [fixture.replace('pub fn verify()', 'fn other_site()'),
+                    fixture.replace('fn verify_joint', 'pub fn verify_joint'),
+                    fixture.replace('    verify_joint()', ''),
+                    fixture.replace('    //', '    verify_joint () //'),
+                    fixture.replace('    //', '    verify_joint() //')]:
+            with self.assertRaisesRegex(ValueError, 'p256-joint-callers'):
+                guard(bad)
 
     def test_peer_and_terminal_transcripts(self):
         gate = load()
