@@ -1,0 +1,101 @@
+//! check: run(exit=0, stdout="directory stream ok")
+//! phase: run
+//! conforms: std.fs, std.os, os.fs.dir.stream, os.fs.stat, os.uname, err.row
+//!
+//! No entry order assumptions. Two independent streams must stay on the
+//! original directory after its path is replaced. Hold names across the
+//! next read and close. Test automatic retirement before consuming the
+//! wrapper. On unserved hosts require the explicit unsupported row.
+
+use std.fs
+use std.os
+
+fn open_row(path: str) -> str {
+    var stream = fs.open_dir_stream(path) else |e| {
+        return match e {
+            not_found => "not_found",
+            denied => "denied",
+            invalid => "invalid",
+            unsupported => "unsupported",
+            io => "io",
+        }
+    }
+    fs.close_dir_stream(take stream) else |_| { return "close" }
+    "open"
+}
+
+fn ended(mut stream: fs.DirStream) -> bool {
+    let x = fs.next_entry(mut stream) else |e| {
+        return match e {
+            eof => true,
+            _ => false,
+        }
+    }
+    x.name.len < 0
+}
+
+fn retired(id: int) -> bool {
+    let record = fs_dir_stream_next(id) else |e| {
+        return match e {
+            invalid => true,
+            _ => false,
+        }
+    }
+    record.0.len < 0
+}
+
+fn bit(entry: fs.Entry) -> int {
+    let name = str_from_utf8(entry.name) else ""
+    if name == "f" && entry.kind == 0 { return 1 }
+    if name == "sub" && entry.kind == 1 { return 2 }
+    if name == "link" && entry.kind == 3 { return 4 }
+    0
+}
+
+fn main() -> !int {
+    let root = "stream.tmp"
+    fs.remove_dir_all(root) else |_| {}
+    fs.create_dir_all(root + "/d")?
+    if os.name() == "windows" || os.name() == "freebsd" {
+        assert(open_row(root + "/d") == "unsupported", "unsupported host")
+    } else {
+        assert(open_row(root + "/missing") == "not_found", "missing")
+        var empty = fs.open_dir_stream(root + "/d")?
+        let identity = empty.cursor
+        assert(ended(mut empty), "empty")
+        assert(retired(identity), "automatic close on end")
+        fs.write_text(root + "/d/f", "x")?
+        assert(ended(mut empty), "sticky end after insertion")
+        fs.close_dir_stream(take empty)?
+        assert(open_row(root + "/d/f") == "invalid", "not a directory")
+        fs.symlink("d", root + "/alias")?
+        assert(open_row(root + "/alias") == "invalid", "final link")
+        fs.create_dir(root + "/d/sub")?
+        fs.symlink("f", root + "/d/link")?
+        var a = fs.open_dir_stream(root + "/d")?
+        var b = fs.open_dir_stream(root + "/d")?
+        let first = fs.next_entry(mut a)?
+        fs.move_file(root + "/d", root + "/old")?
+        fs.create_dir(root + "/d")?
+        fs.write_text(root + "/d/decoy", "wrong directory")?
+        let second = fs.next_entry(mut a)?
+        let third = fs.next_entry(mut a)?
+        assert(ended(mut a), "first stream end")
+        fs.close_dir_stream(take a)?
+        assert(bit(first) | bit(second) | bit(third) == 7, "first stream")
+        let x = fs.next_entry(mut b)?
+        let y = fs.next_entry(mut b)?
+        let z = fs.next_entry(mut b)?
+        assert(ended(mut b), "second stream end")
+        fs.close_dir_stream(take b)?
+        assert(bit(x) | bit(y) | bit(z) == 7, "second stream")
+        var short = fs.open_dir_stream(root + "/old")?
+        let id = short.cursor
+        let held = fs.next_entry(mut short)?
+        fs.close_dir_stream(take short)?
+        assert(retired(id) && bit(held) > 0, "early close")
+    }
+    fs.remove_dir_all(root)?
+    print("directory stream ok")
+    0
+}

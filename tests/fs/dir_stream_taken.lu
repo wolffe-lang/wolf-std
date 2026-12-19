@@ -1,0 +1,15 @@
+//! check: fail(E1001)
+//! phase: typecheck
+//! conforms: std.fs, os.fs.dir.stream, mem.tier0.move.1, mem.tier0.move.2
+//!
+//! Closing early consumes the owner's stream, as for fs.close.
+
+use std.fs
+
+fn main() -> !int {
+    var stream = fs.open_dir_stream(".")?
+    fs.close_dir_stream(take stream)?
+    let entry = fs.next_entry(mut stream)?
+    print("unreachable: {entry.kind}")
+    0
+}

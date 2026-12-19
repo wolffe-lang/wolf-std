@@ -1,0 +1,121 @@
+//! Native integration subject. Each read lives in its own caller region.
+
+use std.env
+use std.fs
+use std.hex
+use std.os
+
+fn one(mut stream: fs.DirStream, dump: bool) -> int {
+    let entry = fs.next_entry(mut stream) else |e| {
+        return match e {
+            eof => 0,
+            _ => -1,
+        }
+    }
+    if entry.name.len == 0 { return -2 }
+    if dump { print("{entry.kind} {hex.encode(entry.name)}") }
+    1
+}
+
+fn walk(path: str, dump: bool) -> !int {
+    var stream = fs.open_dir_stream(path)?
+    var n = 0
+    var step = 1
+    while step == 1 {
+        region item {
+            step = one(mut stream, dump)
+        }
+        if step == 1 { n = n + 1 }
+    }
+    fs.close_dir_stream(take stream)?
+    if step != 0 { return 4 }
+    print("COUNT {n}")
+    0
+}
+
+fn handles(path: str) -> !int {
+    let base = fs.read_dir("/dev/fd")?.len
+    for i in 0..1000 {
+        region turn {
+            var early = fs.open_dir_stream(path)?
+            let x = fs.next_entry(mut early)?
+            fs.close_dir_stream(take early)?
+            if x.name.len == 0 { return 5 }
+            var end = fs.open_dir_stream(path)?
+            if one(mut end, false) != 1 { return 6 }
+            if one(mut end, false) != 0 { return 7 }
+            fs.close_dir_stream(take end)?
+        }
+    }
+    let after = fs.read_dir("/dev/fd")?.len
+    print("FD before={base} after={after}")
+    if base != after { return 8 }
+    0
+}
+
+fn mutation(path: str, deny: bool) -> !int {
+    var stream = fs.open_dir_stream(path)?
+    let id = stream.cursor
+    let first = fs.next_entry(mut stream)?
+    if first.name.len == 0 { return 9 }
+    if deny {
+        fs.set_mode(path, 256)?
+    } else {
+        for i in 0..8 { fs.remove(path + "/e{i}")? }
+    }
+    var tag = "entry"
+    let next = fs.next_entry(mut stream) else |e| {
+        tag = match e {
+            not_found => "not_found",
+            denied => "denied",
+            eof => "eof",
+            io => "io",
+            invalid => "invalid",
+            unsupported => "unsupported",
+        }
+        fs.Entry { name: List[byte](), kind: 0 }
+    }
+    if deny { fs.set_mode(path, 448)? }
+    if next.name.len != 0 { return 10 }
+    let code = stream.os_code
+    var retired = false
+    fs_dir_stream_close(id) else |e| {
+        retired = match e {
+            invalid => true,
+            _ => false,
+        }
+    }
+    var terminal = false
+    let again = fs.next_entry(mut stream) else |e| {
+        terminal = match e {
+            invalid => true,
+            _ => false,
+        }
+        fs.Entry { name: List[byte](), kind: 0 }
+    }
+    fs.close_dir_stream(take stream)?
+    if again.name.len != 0 { return 11 }
+    print("FAULT {tag} errno={code} retired={retired} terminal={terminal}")
+    0
+}
+
+fn main() -> !int {
+    let args = env.args()
+    if args.len != 2 { return 2 }
+    let mode = args[0]
+    let path = args[1]
+    if os.name() == "windows" || os.name() == "freebsd" {
+        var bad = fs.open_dir_stream(path) else |e| {
+            return match e {
+                unsupported => { print("UNSUPPORTED"); 0 },
+                _ => 12,
+            }
+        }
+        fs.close_dir_stream(take bad)?
+        return 13
+    }
+    if mode == "handles" { return handles(path)? }
+    if mode == "vanish" || mode == "deny" { return mutation(path, mode == "deny")? }
+    if mode == "walk" || mode == "dump" { return walk(path, mode == "dump")? }
+    3
+}
