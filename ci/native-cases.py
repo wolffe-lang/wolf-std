@@ -78,6 +78,10 @@ def retention(arm, status, text):
         require(lines.pop(0) == f'ROUND {arm} {r} charge={total}', (arm, r, total))
 
 
+class ObserverFailure(Exception):
+    """The subject built, but its observer failed or returned an invalid transcript."""
+
+
 def run_group(wolf, group):
     with tempfile.TemporaryDirectory(prefix='wolf-std-native-') as scratch:
         root = Path(scratch)
@@ -98,7 +102,7 @@ def run_group(wolf, group):
             result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                     cwd=root, env=env, timeout=180)
             if result.returncode:
-                raise ValueError((group[0], result.returncode, result.stdout, result.stderr))
+                raise ValueError((result.returncode, result.stdout, result.stderr))
             return result.stdout
 
         run([wolf, 'build', source, '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary])
@@ -111,12 +115,15 @@ def run_group(wolf, group):
                 retention(arm, 0, run([binary, arm]))
         else:
             observer = group[1]
-            lines = run([sys.executable, '-I', ROOT / observer, binary]).splitlines()
-            if observer.startswith('ci/tls/'):
-                for stem in ('root', 'other-root', 'leaf'):
-                    require(lines and lines[0].startswith('CERT ' + stem + ' '), ('missing certificate', stem))
-                    lines.pop(0)
-            transcript(observer, 0, '\n'.join(lines))
+            try:
+                lines = run([sys.executable, '-I', ROOT / observer, binary]).splitlines()
+                if observer.startswith('ci/tls/'):
+                    for stem in ('root', 'other-root', 'leaf'):
+                        require(lines and lines[0].startswith('CERT ' + stem + ' '), ('missing certificate', stem))
+                        lines.pop(0)
+                transcript(observer, 0, '\n'.join(lines))
+            except Exception as exc:
+                raise ObserverFailure(observer) from exc
 
 
 def dispatch(registrations, platform, run):
@@ -131,16 +138,22 @@ def dispatch(registrations, platform, run):
         if platform == 'win32' and len(group) == 2:
             reason = ('requires POSIX PTYs and termios' if group[0].startswith('ci/term/')
                       else 'OpenSSL 3 loopback profile is Linux/macOS only')
-        failed = False
+        failed = None
         if not reason and any(count[p] for p in group):
             try:
                 run(group)
+            except ObserverFailure as exc:
+                failed = group[1]
+                print(failed, repr(exc.__cause__), file=sys.stderr)
             except Exception as exc:
-                print(group[0], repr(exc), file=sys.stderr)
-                failed = True
+                failed = group[0]
+                print(failed, repr(exc), file=sys.stderr)
         for path in group:
             if count[path] != 1 or failed:
-                detail = 'observation failed' if failed else ('duplicate' if count[path] else 'not wired')
+                if failed:
+                    detail = 'observation failed' if path == failed else f'blocked by {failed}'
+                else:
+                    detail = 'duplicate' if count[path] else 'not wired'
                 print(f'FAIL native-case {path}: {detail}')
                 errors.add(path)
             elif reason:
