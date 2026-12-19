@@ -105,7 +105,7 @@ def run_group(wolf, group):
         print('BUILT', group[0], 'sha256=' + hashlib.sha256(binary.read_bytes()).hexdigest(), file=sys.stderr)
         if group == (WORK,):
             probe['check'](run([binary]))
-            probe['check_callers']((ROOT / 'std/x/crypto/p256/p256.lu').read_text(encoding='utf-8'))
+            probe['check_module'](ROOT / 'std/x/crypto/p256')
         elif len(group) == 1:
             for arm in ('noop', 'ambient', 'caps'):
                 retention(arm, 0, run([binary, arm]))
