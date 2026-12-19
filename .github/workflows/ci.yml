@@ -825,6 +825,20 @@ jobs:
       # OpenSSL 3, TLS 1.3, tickets off). Required on ubuntu and macOS;
       # windows prints NOT-MEASURED by name, keyed on the host xtask was
       # built for, so neither of the others can take that exception.
+      - name: Select the macOS TLS interpreter
+        if: runner.os == 'macOS'
+        id: tls_python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+          architecture: arm64
+          update-environment: false
+      - name: Check the macOS TLS interpreter for both native gates
+        if: runner.os == 'macOS'
+        env:
+          TLS_PYTHON: ${{ steps.tls_python.outputs.python-path }}
+        run: |
+          "$TLS_PYTHON" -I ci/tls/mac-python.py
       - name: tls-client (native TLS client against throwaway-CA loopback peers)
         run: cargo xtask tls-client
       - name: native-cases (crypto retention, TLS peers and terminal restoration)
