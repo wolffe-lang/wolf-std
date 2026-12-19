@@ -857,5 +857,14 @@ say(rig.count("run: python3 -I ci/rig-shards.py begin") == 1 and
         for h in ("linux", "macos", "windows") for i in (1, 2)),
     "T14 both shards publish separate completion witnesses for every selected rig host")
 
+# T15: macOS alone receives the additional hosted gate time. The CPU
+# identity precedes the first toolchain action so early failures keep it.
+say(re.findall(r"^    timeout-minutes: (.*)$", gtext, re.M) ==
+    ["${{ matrix.os == 'macos-latest' && 30 || 20 }}"],
+    "T15 gates allow 30 minutes on macOS and 20 elsewhere")
+say("      - uses: actions/checkout@v4\n      - name: Identify gate CPU\n"
+    "        run: python3 -I ci/rig-shards.py cpu\n      - uses: dtolnay/rust-toolchain@stable" in gtext,
+    "T15 gates report the CPU immediately after checkout")
+
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
