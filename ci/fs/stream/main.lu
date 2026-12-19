@@ -107,7 +107,7 @@ fn main() -> !int {
     if os.name() == "windows" || os.name() == "freebsd" {
         var bad = fs.open_dir_stream(path) else |e| {
             return match e {
-                unsupported => { print("UNSUPPORTED"); 0 },
+                unsupported => { print("UNEXPECTED"); 0 },
                 _ => 12,
             }
         }
