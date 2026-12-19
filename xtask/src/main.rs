@@ -17,7 +17,7 @@
 //! checkout's std and runs it against throwaway-CA loopback peers
 //! (`ci/tls/`) on Linux and macOS. The sixteenth, `native-cases`, checks
 //! crypto retention, TLS shutdown and alerts, terminal restoration and
-//! the work done by public P-256 verification.
+//! public P-256 verification work, plus directory stream behavior and memory.
 
 mod anchors;
 mod bins;

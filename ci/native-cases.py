@@ -13,15 +13,19 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = 'ci/crypto/p256-public-verify-work.py'
+STREAM = ('ci/fs/stream/main.lu', 'ci/fs/stream/observe.py')
 GROUPS = (
     ('ci/crypto/retention.lu',),
     ('ci/tls/closure/main.lu', 'ci/tls/closure/peer.py'),
     ('ci/tls/alerts/main.lu', 'ci/tls/alerts/peer.py'),
     ('ci/term/main.lu', 'ci/term/observe.py'),
     (WORK,),
+    STREAM,
 )
 PROGRAMS = tuple(path for group in GROUPS for path in group)
 EXPECTED = {
+    'stream': ['PASS stream-' + name for name in ('raw', 'vanish', 'deny', 'handles', 'sets', 'rss')],
+    'stream-unsupported': ['PASS stream-unsupported'],
     'caps': [
         'P384 rejects-small=true accepts-roomy=true',
         'RSA4096 rejects-small=true accepts-roomy=true',
@@ -103,9 +107,14 @@ def run_group(wolf, group):
                                     cwd=root, env=env, timeout=180)
             if result.returncode:
                 raise ValueError((result.returncode, result.stdout, result.stderr))
+            if group == STREAM and result.stderr:
+                print(result.stderr, end='', file=sys.stderr)
             return result.stdout
 
-        run([wolf, 'build', source, '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary])
+        command = [wolf, 'build', source, '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary]
+        if group == STREAM:
+            command.append('--release')
+        run(command)
         print('BUILT', group[0], 'sha256=' + hashlib.sha256(binary.read_bytes()).hexdigest(), file=sys.stderr)
         if group == (WORK,):
             probe['check'](run([binary]))
@@ -121,7 +130,13 @@ def run_group(wolf, group):
                     for stem in ('root', 'other-root', 'leaf'):
                         require(lines and lines[0].startswith('CERT ' + stem + ' '), ('missing certificate', stem))
                         lines.pop(0)
-                transcript(observer, 0, '\n'.join(lines))
+                if group == STREAM:
+                    key = 'stream-unsupported' if sys.platform in ('win32', 'freebsd') else 'stream'
+                    transcript(key, 0, '\n'.join(lines))
+                    for line in lines:
+                        print(line, file=sys.stderr)
+                else:
+                    transcript(observer, 0, '\n'.join(lines))
             except Exception as exc:
                 raise ObserverFailure(observer) from exc
 
@@ -135,7 +150,7 @@ def dispatch(registrations, platform, run):
         print('Unexpected registrations:', sorted(errors), file=sys.stderr)
     for group in GROUPS:
         reason = ''
-        if platform == 'win32' and len(group) == 2:
+        if platform == 'win32' and group[0].startswith(('ci/term/', 'ci/tls/')):
             reason = ('requires POSIX PTYs and termios' if group[0].startswith('ci/term/')
                       else 'OpenSSL 3 loopback profile is Linux/macOS only')
         failed = None
