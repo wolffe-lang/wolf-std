@@ -13,7 +13,7 @@ fn one(mut stream: fs.DirStream, dump: bool) -> int {
         }
     }
     if entry.name.len == 0 { return -2 }
-    if dump { print("{entry.kind} {hex.encode(entry.name)}") }
+    if dump && entry.kind != 3 { print("{entry.kind} {hex.encode(entry.name)}") }
     1
 }
 
