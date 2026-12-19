@@ -2435,7 +2435,7 @@ pub fn verify(pubkey: List[byte], message: List[byte], sig: List[byte]) -> bool 
     let w = sc_inv(s)
     let u1 = sc_to_bytes_be(sc_mul(e, w))
     let u2 = sc_to_bytes_be(sc_mul(r, w))
-    let rp = verify_joint(u1, u2, q.p)
+    let rp = pt_add(scalar_mul(u1, pt_base()), scalar_mul(u2, q.p))
     if fe_iszero(rp.z) {
         return false
     }
