@@ -829,6 +829,31 @@ tls_paths = ["ci/tls/fixture.py", "ci/tls/subject.lu", "ci/tls/manifest.json", "
 tcl = classes(tls_paths)
 say(all(tcl.get(p) == "rig gates" for p in tls_paths), "T12 the TLS fixture and the TLS library paths select both jobs (%s)" % tcl)
 
+# T16: both TLS gates use a checked interpreter, independent of the image.
+mac_tls = """      - name: Select the macOS TLS interpreter
+        if: runner.os == 'macOS'
+        id: tls_python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+          architecture: arm64
+          update-environment: false
+      - name: Check the macOS TLS interpreter for both native gates
+        if: runner.os == 'macOS'
+        env:
+          TLS_PYTHON: ${{ steps.tls_python.outputs.python-path }}
+        run: |
+          "$TLS_PYTHON" -I ci/tls/mac-python.py
+"""
+say(gtext.count(mac_tls + "      - name: tls-client") == 1,
+    "T16 macOS selects and verifies the exact arm64 Python before both TLS gates")
+mac_check = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "ci", "tls", "mac-python-test.py")],
+                           cwd=ROOT, env=clean_env(), capture_output=True, text=True)
+if mac_check.returncode:
+    print(mac_check.stdout, mac_check.stderr)
+say(mac_check.returncode == 0 and "Ran 4 tests" in mac_check.stderr,
+    "T16 a wrong interpreter or missing TLS capability cannot be exported")
+
 # T13: the additional native programs run in the merge's gates job.
 case_step = re.search(r"^      - name: native-cases[^\n]*\n((?:        .*\n)+)", gtext, re.M)
 case_body = case_step.group(1) if case_step else ""
