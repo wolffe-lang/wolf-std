@@ -74,6 +74,25 @@ def source(root):
             continue
         seen.add(name)
         body = functions[name].removeprefix('pub ')
+        if name == 'public_key':
+            # Negative control in the extracted test copy only. Keep the
+            # mixed RFC case intact. Pin both altered inputs to published
+            # constants and never send a caller-supplied scalar to the scan.
+            original = '    let q = scalar_mul(d, pt_base())'
+            if body.count(original) != 1:
+                raise ValueError('expected one extracted point product')
+            replacement = f"""    var q = pt_identity()
+    let one = b("{KEYS[0][1]}")
+    let last = b("{KEYS[1][1]}")
+    let zero = b("{'00' * 32}")
+    if bytes_eq(d, one) {{
+        q = verify_joint(one, zero, pt_base())
+    }} else if bytes_eq(d, last) {{
+        q = verify_joint(last, zero, pt_base())
+    }} else {{
+        q = scalar_mul(d, pt_base())
+    }}"""
+            body = body.replace(original, replacement)
         todo.extend(c for c in re.findall(r'(?<![.\w])(\w+)\s*\(', body) if c in functions)
         if name in COUNTERS:
             v = COUNTERS[name]
