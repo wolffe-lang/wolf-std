@@ -1663,7 +1663,7 @@ pub fn next_entry(mut stream: DirStream) -> Entry ! {
         match e {
             eof => { stream.state = 1; return eof },
             not_found => { return not_found },
-            denied => { return denied },
+            denied => { return io },
             invalid => { return invalid },
             unsupported => { return unsupported },
             io => { return io },
