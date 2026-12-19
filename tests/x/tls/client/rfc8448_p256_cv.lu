@@ -1,0 +1,57 @@
+//! check: run(exit=0, stdout="RFC 8448 server: ok\nchanged transcript: bad_signature")
+//! phase: run
+//! conforms: std.x.tls.client, std.x.crypto.p256
+//!
+//! RFC 8448 section 6, server CertificateVerify (0x0403). The five
+//! public handshake frames include headers, in order, through the server
+//! Certificate: 192, 90, 40, 43 and 319 bytes. No TLS record headers.
+//! The point is from that certificate, not the ephemeral key share.
+//! This tests the signature over the transcript, not certificate trust
+//! or its date. The second check changes one bit of the transcript hash.
+
+use std.hex
+use std.x.crypto.sha2
+use std.x.tls.cert
+use std.x.tls.client
+
+fn b(s: str) -> List[byte] { hex.decode(s) else List[byte]() }
+
+fn check(key: List[byte], sig: List[byte], hash: List[byte]) -> str {
+    let result = client.verify_certificate_verify(
+        cert.oid_ec_public_key(),
+        key,
+        client.scheme_ecdsa_p256_sha256(),
+        sig,
+        hash,
+    )
+    let value = result else |e| {
+        return match e {
+            bad_signature => "bad_signature",
+            weak_key => "weak_key",
+            unsupported_alg => "unsupported_alg",
+        }
+    }
+    if value == 1 { return "ok" }
+    "wrong result"
+}
+
+fn main() -> int {
+    let key = b(
+        "0408d530161575f4cfe7f154ee3448180086001e88431a79ee62ee6e2f83ef38ba61e9fb37f34e007a7df4d2f5b56d1f04ece45d621f468406f5c3a15158948dd0",
+    )
+    let sig = b(
+        "3045022100d7a4d34bd54f55fee1a89625678c3dd5e5f60dac73ec940c5c7b9304a02084a90220289f595ed488b9ac689a3d192b1a8bb38f34af7874c059c9806a1f38269353e8",
+    )
+    let transcript = b(
+        "010000bc03036a472236328b83af40386d3a3e1f1ce624fa4ed89ab865a4ff0f4144ce3ae2330000061301130313020100008d0000000b0009000006736572766572ff01000100000a00140012001d00170018001901000101010201030104003300260024001d0020089cc2671f738d9a671e5b2e464981d05b76e361aa22aea91f1d49ca10a7a362002b0003020304000d0020001e040305030603020308040805080604010501060102010402050206020202002d00020101001c000240010200005603033b50fdf1c3d572e40e68953e7fff4e2758459c59afa0582c0ea032874255fe6e00130100002e00330024001d00206c2e50e865919a6b5a12dfaf918f92b442567b0f89bc54478c6921366658f062002b00020304080000240022000a00140012001d00170018001901000101010201030104001c00024001000000000d000027000024000d0020001e0403050306030203080408050806040105010601020104020502060202020b00013b000001370001323082012e3081d5a003020102020107300a06082a8648ce3d04030230133111300f060355040313086563647361323536301e170d3136303733303031323430305a170d3236303733303031323430305a30133111300f0603550403130865636473613235363059301306072a8648ce3d020106082a8648ce3d0301070342000408d530161575f4cfe7f154ee3448180086001e88431a79ee62ee6e2f83ef38ba61e9fb37f34e007a7df4d2f5b56d1f04ece45d621f468406f5c3a15158948dd0a31a301830090603551d1304023000300b0603551d0f040403020780300a06082a8648ce3d0403020348003045022100df30fd4507f5edd22c1a6ff86db479ca693feeca3b71b3f9ef556b2937c0594d022062e2a47250d320fea83c7e2dcb5b76a50e0200c09adbd13fee946e513e011d110000",
+    )
+    if transcript.len != 684 { return 1 }
+    var hash = sha2.sum256(transcript)
+    let positive = check(key, sig, copy hash)
+    print("RFC 8448 server: {positive}")
+    hash[31] = (hash[31] as int ^ 1) as byte
+    let changed = check(key, sig, hash)
+    print("changed transcript: {changed}")
+    if positive != "ok" || changed != "bad_signature" { return 1 }
+    0
+}

@@ -6160,3 +6160,9 @@ native = "run"
 lupin = "run"
 wolfc = "run"
 native = "run"
+
+# Full P-256 verification is beyond the interpreter and checked step budgets.
+[tests."x/tls/client/rfc8448_p256_cv.lu"]
+lupin = "unsupported"
+wolfc = "unsupported"
+native = "run"
