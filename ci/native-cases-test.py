@@ -4,6 +4,7 @@ import contextlib
 import io
 from pathlib import Path
 import runpy
+import tempfile
 import unittest
 
 
@@ -57,7 +58,10 @@ class NativeCases(unittest.TestCase):
         for bad in [schedule[:-1], schedule[::-1], schedule + schedule[1:]]:
             with self.assertRaises(ValueError):
                 check['check']('\n'.join(good + bad))
-        for which in range(2):
+        with self.assertRaisesRegex(ValueError, 'p256-key-schedule'):
+            check['check']('\n'.join(good + schedule))
+        schedule += ['key-rfc6979 true true 256 256 256', 'sign-sample true true 256 256 256']
+        for which in range(4):
             for index in range(1, 6):
                 bad = schedule.copy()
                 fields = bad[which].split()
@@ -91,6 +95,19 @@ class NativeCases(unittest.TestCase):
                     fixture.replace('    //', '    verify_joint() //')]:
             with self.assertRaisesRegex(ValueError, 'p256-joint-callers'):
                 guard(bad)
+
+    def test_joint_caller_in_a_sibling_file(self):
+        gate = runpy.run_path(str(Path(__file__).parent / 'crypto/p256-public-verify-work.py'))
+        self.assertTrue(callable(gate.get('check_module')))
+        with tempfile.TemporaryDirectory() as tmp:
+            module = Path(tmp)
+            (module / 'p256.lu').write_text('fn verify_joint() {\n}\npub fn verify() {\n    verify_joint()\n}\n')
+            other = module / 'other.lu'
+            other.write_text('// verify_joint() is only a comment')
+            gate['check_module'](module)
+            other.write_text('fn other() {\n    verify_joint()\n}\n')
+            with self.assertRaisesRegex(ValueError, 'p256-joint-callers'):
+                gate['check_module'](module)
 
     def test_peer_and_terminal_transcripts(self):
         gate = load()
