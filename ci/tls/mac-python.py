@@ -6,7 +6,7 @@ import sys
 
 
 def publish(env, *, path, version, host, machine, tls):
-    flags = {name: getattr(tls, name, False) for name in ('HAS_TLSv1_3', 'HAS_TLSv1_2', 'HAS_ALPN')}
+    flags = {name: getattr(tls, name, False) for name in ('HAS_TLSv1_3', 'HAS_ALPN')}
     print('TLS-PYTHON', '.'.join(map(str, version)), host, machine, tls.OPENSSL_VERSION,
           *(f'{name}={value}' for name, value in flags.items()), f'executable={sys.executable}')
     if (not os.path.isabs(path) or '\n' in path or '\r' in path
