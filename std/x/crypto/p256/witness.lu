@@ -1,0 +1,10 @@
+//! member: true
+//!
+//! Negative control: another file in this module can see private helpers.
+
+/// ct: only the public group order and generator are used here.
+fn sibling_witness() -> bool {
+    let n = n_bytes()
+    let result = verify_joint(n, n, pt_base())
+    fe_iszero(result.z)
+}
