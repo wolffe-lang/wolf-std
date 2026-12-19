@@ -2355,6 +2355,33 @@ fn rfc6979_nonce_salted(x: List[byte], h1: List[byte], salt: int) -> List[byte] 
     out
 }
 
+/// Compute u1·G + u2·Q for verification only. Both scalars are public
+/// and encoded as 32 big-endian bytes. After each column, the accumulator
+/// represents the two prefixes read so far. The complete addition formula
+/// also handles G + Q being the identity.
+/// ct: branches on public bits. Never use for signing or key derivation.
+fn verify_joint(u1: List[byte], u2: List[byte], q: Pt) -> Pt {
+    let g = pt_base()
+    let gq = pt_add(g, q)
+    var acc = pt_identity()
+    for i in 0..256 {
+        acc = pt_double(acc)
+        let mask = pow2(7 - i % 8)
+        let b1 = u1[i / 8] as int & mask != 0
+        let b2 = u2[i / 8] as int & mask != 0
+        if b1 {
+            if b2 {
+                acc = pt_add(acc, gq)
+            } else {
+                acc = pt_add(acc, g)
+            }
+        } else if b2 {
+            acc = pt_add(acc, q)
+        }
+    }
+    acc
+}
+
 /// Verify an ECDSA signature (FIPS 186-5 §6.4.2) over `message` given a
 /// 65-byte uncompressed SEC1 public key and the 64-byte r || s
 /// signature. Returns true iff valid. Answers FALSE — never a trap —
@@ -2404,7 +2431,7 @@ pub fn verify(pubkey: List[byte], message: List[byte], sig: List[byte]) -> bool 
     let w = sc_inv(s)
     let u1 = sc_to_bytes_be(sc_mul(e, w))
     let u2 = sc_to_bytes_be(sc_mul(r, w))
-    let rp = pt_add(scalar_mul(u1, pt_base()), scalar_mul(u2, q.p))
+    let rp = verify_joint(u1, u2, q.p)
     if fe_iszero(rp.z) {
         return false
     }
