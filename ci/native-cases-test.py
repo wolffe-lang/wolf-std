@@ -5,9 +5,6 @@ import io
 import os
 from pathlib import Path
 import runpy
-import ssl
-import subprocess
-import sys
 import unittest
 from unittest import mock
 
@@ -18,6 +15,10 @@ def load():
 
 class PeerPreflight(unittest.TestCase):
     def refusal(self, profile, missing):
+        import ssl
+        import subprocess
+        import sys
+
         path = Path(__file__).parent / 'tls' / profile / 'peer.py'
         peer = runpy.run_path(str(path))
         flags = {name: name != missing for name in ('HAS_TLSv1_3', 'HAS_TLSv1_2', 'HAS_ALPN')}
@@ -43,6 +44,20 @@ class PeerPreflight(unittest.TestCase):
         for flag, value in flags.items():
             self.assertIn(f'{flag}={value}', message)
 
+    def test_closure_does_not_require_alpn_or_tls12(self):
+        import ssl
+
+        fixture = runpy.run_path(str(Path(__file__).parent / 'tls/fixture.py'))
+        tools = fixture['tls_tools']
+        found = ('openssl', 'OpenSSL 3.99 fixture')
+        err = io.StringIO()
+        flags = {'HAS_TLSv1_3': True, 'HAS_TLSv1_2': False, 'HAS_ALPN': False}
+        with (mock.patch.dict(vars(ssl), flags),
+              mock.patch.dict(tools.__globals__, find_openssl=lambda: found),
+              contextlib.redirect_stderr(err)):
+            self.assertEqual(tools('tls-closure', ('HAS_TLSv1_3',)), found)
+        self.assertEqual(err.getvalue(), '')
+
     def test_alerts_missing_openssl(self):
         self.refusal('alerts', 'openssl-cli>=3')
 
@@ -62,6 +77,8 @@ class PeerPreflight(unittest.TestCase):
         self.refusal('closure', 'HAS_TLSv1_3')
 
     def child_failure(self, fail_build):
+        import subprocess
+
         gate = load()
         target = ('ci/tls/alerts/main.lu', 'ci/tls/alerts/peer.py')
         failed, blocked = target if fail_build else target[::-1]
