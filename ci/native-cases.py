@@ -117,7 +117,7 @@ def run_group(wolf, group):
             return result.stdout
 
         command = [wolf, 'build', source, '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary]
-        if group == STREAM and sys.platform not in UNSERVED:
+        if group == STREAM:
             command.append('--release')
         run(command)
         print('BUILT', group[0], 'sha256=' + hashlib.sha256(binary.read_bytes()).hexdigest(), file=sys.stderr)
