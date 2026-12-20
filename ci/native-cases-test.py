@@ -233,6 +233,33 @@ class NativeCases(unittest.TestCase):
             with self.assertRaises(ValueError):
                 probe['check_peak'](*bad)
 
+    def test_stream_build_tier_follows_the_host(self):
+        import subprocess
+        import sys
+
+        gate = load()
+        unserved = ('win32', 'freebsd')
+        served = ['PASS stream-' + name for name in ('raw', 'vanish', 'deny', 'handles', 'sets', 'rss')]
+        for platform in ('linux', 'darwin', 'win32', 'freebsd'):
+            builds = []
+
+            def command(argv, **kwargs):
+                if argv[1] == 'build':
+                    builds.append([str(a) for a in argv])
+                    Path(argv[argv.index('-o') + 1]).write_bytes(b'test subject')
+                    return subprocess.CompletedProcess(argv, 0, '', '')
+                lines = ['PASS stream-unsupported'] if platform in unserved else served
+                return subprocess.CompletedProcess(argv, 0, '\n'.join(lines) + '\n', '')
+
+            with (mock.patch.object(sys, 'platform', platform),
+                  mock.patch.object(subprocess, 'run', side_effect=command),
+                  contextlib.redirect_stderr(io.StringIO())):
+                gate['run_group']('wolf', gate['STREAM'])
+            # Only hosts that serve the stream have the release tier, and only
+            # there is its memory measured; elsewhere the refusal is checked.
+            self.assertEqual(len(builds), 1, platform)
+            self.assertEqual('--release' in builds[0], platform not in unserved, platform)
+
     def test_charge_guards(self):
         gate = load()
         for arm in ('ambient', 'noop'):
