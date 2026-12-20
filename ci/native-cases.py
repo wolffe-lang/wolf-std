@@ -14,6 +14,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 WORK = 'ci/crypto/p256-public-verify-work.py'
 STREAM = ('ci/fs/stream/main.lu', 'ci/fs/stream/observe.py')
+# Hosts that answer `unsupported` for the directory stream. The release tier
+# targets Linux x86-64 and macOS arm64 only, so the stream subject is built in
+# release where the stream is served and its memory is measured, and in the
+# default tier where only the refusal is checked.
+UNSERVED = ('win32', 'freebsd')
 GROUPS = (
     ('ci/crypto/retention.lu',),
     ('ci/tls/closure/main.lu', 'ci/tls/closure/peer.py'),
@@ -112,7 +117,7 @@ def run_group(wolf, group):
             return result.stdout
 
         command = [wolf, 'build', source, '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary]
-        if group == STREAM:
+        if group == STREAM and sys.platform not in UNSERVED:
             command.append('--release')
         run(command)
         print('BUILT', group[0], 'sha256=' + hashlib.sha256(binary.read_bytes()).hexdigest(), file=sys.stderr)
@@ -131,7 +136,7 @@ def run_group(wolf, group):
                         require(lines and lines[0].startswith('CERT ' + stem + ' '), ('missing certificate', stem))
                         lines.pop(0)
                 if group == STREAM:
-                    key = 'stream-unsupported' if sys.platform in ('win32', 'freebsd') else 'stream'
+                    key = 'stream-unsupported' if sys.platform in UNSERVED else 'stream'
                     transcript(key, 0, '\n'.join(lines))
                     for line in lines:
                         print(line, file=sys.stderr)
