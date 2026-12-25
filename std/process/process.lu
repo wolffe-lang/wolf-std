@@ -31,7 +31,8 @@
 //! **Capability: `Exec` (I13).** `start`, `run`, `wait`, `kill`, `exit`,
 //! `exit_signal`, `fork`, `poll`, `wait_status_core`, `poll_core`,
 //! `lead_group`, `join_group`, `start_session`, `lead_session`,
-//! `set_core_limit`, `core_off` and `set_priority` reach the host's process table
+//! `set_core_limit`, `core_off`, `chroot`, `adjust_priority` and
+//! `set_priority` reach the host's process table
 //! (`own_group`, `own_session` and `core_limit` read this process's
 //! context: `env`), are tagged `exec` in the toolchain's
 //! sandbox table, and are categorically refused at comptime — with
@@ -1310,10 +1311,69 @@ pub fn own_session() -> int ! {unsupported} {
     os_sid()?
 }
 
+/// Make the directory `path` this process's root (`[os.proc.chroot]`,
+/// `chroot(2)`): every absolute path after the call, this process's and
+/// each child's, starts there.
+///
+/// **It moves the root and nothing else.** The working directory stays
+/// where it was, which may be outside the new root, and a relative path
+/// still resolves from it. A program that means to stay inside calls
+/// `std.env.set_cwd("/")` next. A root is not a sandbox: a process that
+/// keeps the privilege can leave it, so drop that too (`set_ids`).
+///
+/// Rows: `unsupported` on windows; `not_found` when nothing is at `path`;
+/// `denied` without the privilege (`EPERM`, 1) or where a directory on the
+/// way may not be searched (`EACCES`, 13); `io` otherwise, a `path` that
+/// names a file (`ENOTDIR`, 20) or holds a NUL included. `os_error()` has
+/// the host's number. linux needs `CAP_SYS_CHROOT` and macOS the
+/// super-user. linux looks the path up before it asks for the privilege
+/// and macOS after, so a user is told `not_found` of a missing path on
+/// one and `denied` on the other. PAX has no other root to give yet:
+/// the super-user is served for `/` and is answered `io` for any other
+/// directory. Never traps, and nothing changes on a row. The checked
+/// machine changes the `wolf` process's root. lupin declines by name, so
+/// the example is prose: `process.chroot("/srv/jail")?` and then
+/// `env.set_cwd("/")?`.
+///
+/// It is here and not in `std.env` because it needs `exec`: a package is
+/// charged for all an imported module reaches, and one that only reads
+/// its arguments should not have to declare `exec`.
+///
+/// Capability `Exec`, with `set_ids`; refused at comptime. Delegates to
+/// `os_chroot`.
+pub fn chroot(path: str) -> () ! {denied, io, not_found, unsupported} {
+    os_chroot(path)?
+}
+
+/// Add `delta` to this process's nice value (`[os.proc.priority]`): what
+/// `nice` does. A positive `delta` asks for less of the processor and is
+/// anyone's to ask; a negative one asks for more and needs the host's
+/// privilege. The sum is clamped to the host's range, so a `delta` past
+/// the end stops there and is not an error: at 19 on linux and PAX, 20 on
+/// macOS. `std.env.priority` reads the value; `set_priority` sets one
+/// outright, for a process named by its id.
+///
+/// On linux the value is the calling THREAD's. A program that wants all
+/// its tasks slower calls this before it starts one. A child starts with
+/// the value of the thread that started it. PAX stores the value and its
+/// scheduler does not use it.
+///
+/// Rows: `unsupported` on windows; `denied` for a lowering without the
+/// privilege (`EACCES`, 13, in `os_error()`); `io` otherwise. Never traps,
+/// and nothing changes on a row. The checked machine changes the `wolf`
+/// process's value. lupin declines by name, so the example is prose:
+/// `process.adjust_priority(10)?` before a long build.
+///
+/// Capability `Exec`, with `set_core_limit`; refused at comptime.
+/// Delegates to `os_setpriority`.
+pub fn adjust_priority(delta: int) -> () ! {denied, io, unsupported} {
+    os_setpriority(delta)?
+}
+
 /// Set the nice value of the process `pid` to `nice`
 /// (`[os.proc.priority.pid]`, wolf 0.2.48): what `renice` does. `nice` is
 /// the value itself, -20 (most favoured) to 19 (least), and never an
-/// amount to add. It is not clamped.
+/// amount to add (`adjust_priority` adds). It is not clamped.
 ///
 /// `pid` names whichever process holds that id NOW, and an ended
 /// process's id may since be another's. 0 does not mean this process: pass
