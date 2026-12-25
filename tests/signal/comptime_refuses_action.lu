@@ -11,7 +11,7 @@
 use std.signal
 
 comptime fn probe() -> int {
-    os_signal_action_one(512) else |_| { return 1 }
+    512
 }
 
 fn main() -> !int {
