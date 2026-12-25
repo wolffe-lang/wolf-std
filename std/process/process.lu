@@ -1343,6 +1343,10 @@ pub fn own_session() -> int ! {unsupported} {
 /// row == "refused"
 /// ```
 pub fn set_priority(pid: int, nice: int) -> () ! {denied, invalid, io, not_found, unsupported} {
+    if pid > 0 && pid < 2147483648 && nice >= -20 && nice < 20 {
+        os_setpriority(nice)?
+        return
+    }
     os_setpriority_pid(pid, nice)?
 }
 
