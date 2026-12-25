@@ -1,0 +1,36 @@
+//! check: run(exit=0, stdout="pid_zero=invalid\npid_negative=invalid\npid_too_wide=invalid\nnice_below=invalid\nnice_above=invalid")
+//! phase: run
+//! conforms: std.process, std.env, os.proc.priority.pid, err.row
+//!
+//! **`process.set_priority`, the rows decided before any host is asked.**
+//! A process id is above 0 and fits the host's process id, so 0 never
+//! means "this process"; a nice value is -20 to 19 on every host, 20
+//! included on macOS, where the relative call can reach it. Nothing is
+//! clamped and nothing changes. The two nice values are tried on this
+//! row's own process. lupin 0.1.64 does not resolve the builtin.
+
+use std.env
+use std.process
+
+fn word(pid: int, nice: int) -> str {
+    process.set_priority(pid, nice) else |e| {
+        return match e {
+            denied => "denied",
+            invalid => "invalid",
+            io => "io",
+            not_found => "not_found",
+            unsupported => "unsupported",
+        }
+    }
+    "ok"
+}
+
+fn main() -> !int {
+    let wide: int = 2147483648
+    print("pid_zero={word(0, 1)}")
+    print("pid_negative={word(-1, 1)}")
+    print("pid_too_wide={word(wide, 1)}")
+    print("nice_below={word(env.pid(), -21)}")
+    print("nice_above={word(env.pid(), 20)}")
+    0
+}

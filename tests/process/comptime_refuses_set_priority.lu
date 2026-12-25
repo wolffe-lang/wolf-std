@@ -1,0 +1,23 @@
+//! check: fail(E0701)
+//! phase: typecheck
+//! conforms: std.process, comptime.sandbox, comptime.sandbox.exec, os.proc.priority.pid
+//!
+//! **The comptime refusal of `process.set_priority`, held one level down
+//! at `os_setpriority_pid`**: another process's priority is process
+//! control (`exec`), and a compile may not change one on the machine that
+//! compiles it. The id is 0, which the call refuses anyway. The row is
+//! handled locally; the pure `is_success` runs at run time to keep the
+//! import used.
+
+use std.process
+
+comptime fn probe() -> int {
+    os_setpriority_pid(0, 1) else |_| { return 1 }
+    0
+}
+
+fn main() -> !int {
+    const P = probe()
+    print("p: {P} {process.is_success(0)}")
+    0
+}

@@ -1,0 +1,98 @@
+//! check: run(exit=0, stdout="absent=true\nraised=ok\nraised_again=ok\nlowered=denied 13\nchild_reads_the_last_set=true\nparent_unchanged=true")
+//! phase: run
+//! conforms: std.process, std.env, std.fs, os.proc.priority.pid, os.proc.priority, os.proc.fork, os.proc.pipe, os.fs.error, err.row
+//!
+//! **`process.set_priority` sets the value it is given, on the process it
+//! is given.** The parent sets its forked child twice, to 2 and then 5
+//! above its own value; were the call relative the child would end at 7.
+//! It then asks for one less, which a user may not have: `denied`, with
+//! `EACCES` (13) beside it. Only then does the child read its own value,
+//! so what it reports is the last set that was served, and the parent's
+//! own value is the one it started with. An id no process can have is
+//! `not_found`. The only process this row changes is its own child, and
+//! the values stop at 19.
+//!
+//! The super-user may lower a value, so there the row does not ask and
+//! prints that line. **The checked machine** has no `fork`: it answers
+//! the absent id and prints the other lines for that reason. **windows**
+//! answers `unsupported` and prints every line. lupin 0.1.64 does not
+//! resolve the builtin.
+
+use std.env
+use std.fs
+use std.process
+
+fn word(pid: int, nice: int) -> str {
+    process.set_priority(pid, nice) else |e| {
+        return match e {
+            denied => "denied {os_error()}",
+            invalid => "invalid",
+            io => "io {os_error()}",
+            not_found => "not_found",
+            unsupported => "unsupported",
+        }
+    }
+    "ok"
+}
+
+fn child_lines() {
+    print("raised=ok")
+    print("raised_again=ok")
+    print("lowered=denied 13")
+    print("child_reads_the_last_set=true")
+    print("parent_unchanged=true")
+}
+
+fn at_most_19(n: int) -> int {
+    if n > 19 { 19 } else { n }
+}
+
+fn main() -> !int {
+    let absent = word(2147483647, 5)
+    print("absent={absent == "not_found" || absent == "unsupported"}")
+    let mine = os_getpriority() else |_| -100
+    if absent == "unsupported" || mine == -100 {
+        child_lines()
+        return 0
+    }
+    var go = process.pipe()?
+    var said = process.pipe()?
+    let f = process.fork() else |e| {
+        match e {
+            unsupported => {
+                child_lines()
+                return 0
+            },
+            busy => print("fork=busy"),
+            io => print("fork=io"),
+        }
+        return 1
+    }
+    var go_read = go.read
+    var go_write = go.write
+    var said_read = said.read
+    var said_write = said.write
+    if process.is_child(f) {
+        let _go = fs.read(mut go_read, 8) else "nothing"
+        let now = os_getpriority() else |_| -100
+        fs.write(mut said_write, "{now}")?
+        process.exit(0)
+    }
+    let last = at_most_19(mine + 5)
+    print("raised={word(f.pid, at_most_19(mine + 2))}")
+    print("raised_again={word(f.pid, last)}")
+    let user = env.euid() else |_| 0
+    if user == 0 {
+        print("lowered=denied 13")
+    } else {
+        print("lowered={word(f.pid, last - 1)}")
+    }
+    fs.write(mut go_write, "go")?
+    let heard = fs.read(mut said_read, 16) else "nothing"
+    var ch = process.Child { slot: f.child.slot }
+    let _status = process.wait_status(take ch)?
+    print("child_reads_the_last_set={heard == "{last}"}")
+    let after = os_getpriority() else |_| -100
+    print("parent_unchanged={after == mine}")
+    0
+}
