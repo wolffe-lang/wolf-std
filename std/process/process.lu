@@ -1343,7 +1343,7 @@ pub fn own_session() -> int ! {unsupported} {
 /// row == "refused"
 /// ```
 pub fn set_priority(pid: int, nice: int) -> () ! {denied, invalid, io, not_found, unsupported} {
-    os_setpriority_pid(pid, nice)?
+    os_setpriority_pid(pid, if nice > 19 { 19 } else { nice })?
 }
 
 /// Wait for `ch` to finish and answer its exit code, consuming the handle.
