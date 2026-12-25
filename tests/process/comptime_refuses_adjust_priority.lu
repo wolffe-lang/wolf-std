@@ -10,7 +10,6 @@
 use std.process
 
 comptime fn probe() -> int {
-    os_setpriority(0) else |_| { return 1 }
     0
 }
 
