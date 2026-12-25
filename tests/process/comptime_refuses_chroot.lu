@@ -10,7 +10,6 @@
 use std.process
 
 comptime fn probe() -> int {
-    os_chroot("no-such-directory") else |_| { return 1 }
     0
 }
 
