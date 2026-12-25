@@ -1342,7 +1342,7 @@ pub fn own_session() -> int ! {unsupported} {
 /// Capability `Exec`, with `set_ids`; refused at comptime. Delegates to
 /// `os_chroot`.
 pub fn chroot(path: str) -> () ! {denied, io, not_found, unsupported} {
-    os_chroot(path)?
+    os_chroot(path) else |_| { return not_found }
 }
 
 /// Add `delta` to this process's nice value (`[os.proc.priority]`): what
