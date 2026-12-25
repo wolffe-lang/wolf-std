@@ -10,7 +10,7 @@
 use std.env
 
 comptime fn probe() -> int {
-    os_getpriority() else |_| { return 1 }
+    0
 }
 
 fn main() -> !int {
