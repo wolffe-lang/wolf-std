@@ -1367,7 +1367,7 @@ pub fn chroot(path: str) -> () ! {denied, io, not_found, unsupported} {
 /// Capability `Exec`, with `set_core_limit`; refused at comptime.
 /// Delegates to `os_setpriority`.
 pub fn adjust_priority(delta: int) -> () ! {denied, io, unsupported} {
-    os_setpriority(delta)?
+    os_setpriority(-delta)?
 }
 
 /// Set the nice value of the process `pid` to `nice`
