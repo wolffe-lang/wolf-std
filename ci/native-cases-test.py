@@ -114,7 +114,7 @@ class NativeCases(unittest.TestCase):
     def test_exact_registrations(self):
         gate = load()
         paths = gate['PROGRAMS']
-        self.assertEqual(len(paths), 10)
+        self.assertEqual(len(paths), 12)
         for host in ('linux', 'darwin', 'win32'):
             for omitted in (None, *paths):
                 seen = []
@@ -124,7 +124,7 @@ class NativeCases(unittest.TestCase):
                 with contextlib.redirect_stdout(capture):
                     result = gate['dispatch']([p for p in paths if p != omitted], host, run)
                 lines = capture.getvalue().splitlines()
-                self.assertEqual(len(lines), 10)
+                self.assertEqual(len(lines), 12)
                 self.assertEqual(result, int(omitted is not None))
                 self.assertEqual([s for s in lines if s.startswith('FAIL ')],
                                  ['FAIL native-case ' + omitted + ': not wired'] if omitted else [])
@@ -260,6 +260,40 @@ class NativeCases(unittest.TestCase):
             self.assertEqual(len(builds), 1, platform)
             self.assertEqual('--release' in builds[0], platform not in unserved, platform)
 
+    def test_env_package_needs_env_alone(self):
+        import subprocess
+
+        gate = load()
+        refusal = 'error[E1504]: this package uses `std.env` but does not declare the `env` capability'
+        cases = (
+            # (build with env, build with nothing, the program's output, passes)
+            ((0, ''), (2, refusal), 'env alone: true\n', True),
+            ((2, 'error[E1504]: does not declare the `exec` capability'), (2, refusal), 'env alone: true\n', False),
+            ((0, ''), (0, ''), 'env alone: true\n', False),
+            ((0, ''), (2, 'error[E0301]: nothing named'), 'env alone: true\n', False),
+            ((0, ''), (2, refusal), 'env alone: false\n', False),
+        )
+        for declared, bare, output, passes in cases:
+            seen = []
+
+            def command(argv, **kwargs):
+                if argv[1:2] == ['build']:
+                    manifest = (Path(kwargs['cwd']) / 'wolf.pkg').read_text()
+                    seen.append('capabilities: [env]' in manifest)
+                    code, err = declared if seen[-1] else bare
+                    Path(argv[argv.index('-o') + 1]).write_bytes(b'test subject')
+                    return subprocess.CompletedProcess(argv, code, '', err)
+                return subprocess.CompletedProcess(argv, 0, output, '')
+
+            with (mock.patch.object(subprocess, 'run', side_effect=command),
+                  contextlib.redirect_stderr(io.StringIO())):
+                if passes:
+                    gate['run_group']('wolf', gate['CAPS'])
+                    self.assertEqual(seen, [True, False])
+                else:
+                    with self.assertRaises(ValueError):
+                        gate['run_group']('wolf', gate['CAPS'])
+
     def test_charge_guards(self):
         gate = load()
         for arm in ('ambient', 'noop'):
@@ -290,7 +324,7 @@ class NativeCases(unittest.TestCase):
         capture = io.StringIO()
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(gate['dispatch'](gate['PROGRAMS'], 'linux', run), 1)
-        self.assertEqual(capture.getvalue().count('PASS native-case '), 9)
+        self.assertEqual(capture.getvalue().count('PASS native-case '), 11)
         self.assertEqual(capture.getvalue().count('FAIL native-case '), 1)
 
 

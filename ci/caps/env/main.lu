@@ -1,0 +1,13 @@
+//! A package that declares only `env` and imports only `std.env`. A
+//! package is charged for everything an imported std module reaches,
+//! called or not ([pkg.caps]), so this one stops building (E1504) the day
+//! a function that needs another capability lands in `std.env`.
+
+use std.env
+
+fn main() -> int {
+    let named = env.has("PATH") || env.vars().len >= 0
+    let n = env.priority() else |_| 0
+    print("env alone: {named && env.args().len == 0 && n >= -20 && n <= 20}")
+    0
+}

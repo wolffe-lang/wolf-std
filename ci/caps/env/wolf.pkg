@@ -1,0 +1,6 @@
+pkg {
+    name: "reads_env",
+    version: "0.1.0",
+    edition: "1",
+    capabilities: [env],
+}
