@@ -4699,6 +4699,34 @@ wolfc = "unsupported"
 wolfc-windows = "run"
 native = "run"
 
+# `signal.action`, one signal's action read (`[os.signal.action.one]`).
+# lupin 0.1.63 answers the meaning's shape, so `action_shape` runs on every
+# machine, and refuses a well-formed read by name. The windows words are
+# `one_host`'s and `one_fault`'s, by the same clause order (shape, host,
+# then the machine). The checked machine refuses the fault meanings by name.
+[tests."signal/action_shape.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."signal/action_host.lu"]
+lupin = "unsupported"
+lupin-windows = "run"
+wolfc = "run"
+native = "run"
+
+[tests."signal/action_fault.lu"]
+lupin = "unsupported"
+lupin-windows = "run"
+wolfc = "unsupported"
+wolfc-windows = "run"
+native = "run"
+
+[tests."signal/comptime_refuses_action.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
 # `process/exit_signal_lives.lu`: `exit_signal(resize())` lives on and
 # exits 156 (128 + SIGWINCH, 28 on linux and macOS). The checked machine
 # refuses the well-formed call by name after the shape and, on windows,

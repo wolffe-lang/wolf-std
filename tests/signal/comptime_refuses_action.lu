@@ -1,0 +1,21 @@
+//! check: fail(E0701)
+//! phase: typecheck
+//! conforms: std.signal, comptime.sandbox, comptime.sandbox.env, os.signal.action.one
+//!
+//! **The comptime refusal of `signal.action`, held one level down at
+//! `os_signal_action_one`**: what this process does with a signal is
+//! process context (`env`, with `os_signal_ignored`), and at comptime
+//! "this process" is the compiler. The row is handled locally; the pure
+//! `host` runs at run time to keep the import used.
+
+use std.signal
+
+comptime fn probe() -> int {
+    os_signal_action_one(512) else |_| { return 1 }
+}
+
+fn main() -> !int {
+    const P = probe()
+    print("p: {P} {signal.host(9)}")
+    0
+}

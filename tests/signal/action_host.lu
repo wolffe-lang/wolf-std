@@ -1,0 +1,76 @@
+//! check: run(exit=0, stdout="names=0 1 2\nuser_ignored=1 true\nuser_reset=0 true\nuser_by_number=0\nreload_listened=2 true\nreload_reset=0 true\nkill=true\nstop=true\nreads_move_nothing=true")
+//! phase: run
+//! conforms: std.signal, std.os, os.signal.action.one, os.signal.disp.one, os.signal.listen, os.fs.error, err.row
+//!
+//! **`signal.action` reads what this process does with one signal.**
+//! `user()` reads ignored after `ignore_one` and default after
+//! `reset_one`, by its bit and by its host number; `reload()` reads
+//! handled while it is listened for and default after `reset`. Each line
+//! prints the number AND compares it with the named constant, so a pair
+//! of constants that changed places cannot pass. Only this row's own
+//! process is asked, and nothing is sent.
+//!
+//! `kill()` and `stop()` can be asked about, though no process can change
+//! them, and each host is held to its own answer: macOS refuses the read
+//! (`io`, with `EINVAL`, 22, in `os_error()`), every other unix answers
+//! the default. A run of reads leaves `signal.ignored()` as it was.
+//!
+//! **windows** has no dispositions: the first read answers `unsupported`
+//! and the row prints its lines for that reason. **lupin** refuses the
+//! first well-formed read by name (it has no `sigaction`).
+
+use std.os
+use std.signal
+
+fn word(m: int) -> str {
+    let a = signal.action(m) else |e| {
+        return match e {
+            invalid => "invalid",
+            io => "io {os_error()}",
+            unsupported => "unsupported",
+        }
+    }
+    "{a}"
+}
+
+fn every_line() {
+    print("user_ignored=1 true")
+    print("user_reset=0 true")
+    print("user_by_number=0")
+    print("reload_listened=2 true")
+    print("reload_reset=0 true")
+    print("kill=true")
+    print("stop=true")
+    print("reads_move_nothing=true")
+}
+
+fn main() -> !int {
+    print("names={signal.ACTION_DEFAULT} {signal.ACTION_IGNORED} {signal.ACTION_HANDLED}")
+    let user = signal.user()
+    if word(user) == "unsupported" {
+        every_line()
+        return 0
+    }
+    signal.ignore_one(user)?
+    let ignored = signal.action(user)?
+    print("user_ignored={ignored} {ignored == signal.ACTION_IGNORED}")
+    signal.reset_one(user)?
+    let reset = signal.action(user)?
+    print("user_reset={reset} {reset == signal.ACTION_DEFAULT}")
+    print("user_by_number={word(signal.host(signal.number(user)?))}")
+    let reload = signal.reload()
+    signal.listen(reload)?
+    let listened = signal.action(reload)?
+    print("reload_listened={listened} {listened == signal.ACTION_HANDLED}")
+    signal.reset(reload)?
+    let back = signal.action(reload)?
+    print("reload_reset={back} {back == signal.ACTION_DEFAULT}")
+    let before = signal.ignored()?
+    let fixed = if os.name() == "macos" { "io 22" } else { "0" }
+    print("kill={word(signal.kill()) == fixed}")
+    print("stop={word(signal.stop()) == fixed}")
+    let _pipe = word(signal.broken_pipe())
+    let _term = word(signal.terminate())
+    print("reads_move_nothing={signal.ignored()? == before}")
+    0
+}

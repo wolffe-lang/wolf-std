@@ -1,0 +1,48 @@
+//! check: run(exit=0, stdout="segment_fault=0 1 0\nbus_error=0 1 0")
+//! phase: run
+//! conforms: std.signal, os.signal.action.one, os.signal.disp.one, err.row
+//!
+//! **`signal.action` of the two fault meanings the runtime guards.** The
+//! stack guard holds a real handler for `segment_fault()` and
+//! `bus_error()`, and `action` never reports it: it answers the PROGRAM's
+//! choice for a sent one, default at the start, ignored after
+//! `ignore_one`, default again after `reset_one`. The row sends nothing.
+//!
+//! The checked machine refuses both meanings by name (they are the `wolf`
+//! process's own guard's): `unsupported`. **windows** has no
+//! dispositions, so the first read answers `unsupported` and the row
+//! prints its lines for that reason. **lupin** refuses the first
+//! well-formed read by name, except on windows, where the host's
+//! `unsupported` comes first.
+
+use std.signal
+
+fn word(m: int) -> str {
+    let a = signal.action(m) else |e| {
+        return match e {
+            invalid => "invalid",
+            io => "io",
+            unsupported => "unsupported",
+        }
+    }
+    "{a}"
+}
+
+fn three(m: int) -> str ! {invalid, io, unsupported} {
+    let first = word(m)
+    signal.ignore_one(m)?
+    let ignored = word(m)
+    signal.reset_one(m)?
+    "{first} {ignored} {word(m)}"
+}
+
+fn main() -> !int {
+    if word(signal.segment_fault()) == "unsupported" {
+        print("segment_fault=0 1 0")
+        print("bus_error=0 1 0")
+        return 0
+    }
+    print("segment_fault={three(signal.segment_fault())?}")
+    print("bus_error={three(signal.bus_error())?}")
+    0
+}

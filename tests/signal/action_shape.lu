@@ -1,0 +1,33 @@
+//! check: run(exit=0, stdout="zero=invalid\ntwo_meanings=invalid\nunpublished=invalid\nfar_host_number=true")
+//! phase: run
+//! conforms: std.signal, os.signal.action.one, os.signal.send, err.row
+//!
+//! **`signal.action`, the rows decided by the SHAPE of the meaning**,
+//! before any host is asked: 0, two meanings at once and a bit past the
+//! table (1 << 28) are `invalid` on every host and every machine. A host
+//! number far past any host's last signal is `invalid` where the host has
+//! numbers and `unsupported` on windows, which has none. lupin answers
+//! the shape too, so this row runs on all three machines.
+
+use std.signal
+
+fn word(m: int) -> str {
+    let a = signal.action(m) else |e| {
+        return match e {
+            invalid => "invalid",
+            io => "io",
+            unsupported => "unsupported",
+        }
+    }
+    "{a}"
+}
+
+fn main() -> !int {
+    let past: int = 268435456
+    print("zero={word(0)}")
+    print("two_meanings={word(signal.terminate() | signal.user())}")
+    print("unpublished={word(past)}")
+    let far = word(signal.host(1099511627776))
+    print("far_host_number={far == "invalid" || far == "unsupported"}")
+    0
+}
