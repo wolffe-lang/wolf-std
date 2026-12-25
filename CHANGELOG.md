@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**A program can read what a signal does to it.** `std.signal.action(m)`
+answers one meaning's action now and changes nothing: `ACTION_DEFAULT`
+(0), `ACTION_IGNORED` (1) or `ACTION_HANDLED` (2), three new constants.
+It takes any one meaning, `kill()`, `stop()` and the fault meanings
+included, or a host number. macOS refuses the read for `kill()` and
+`stop()` (`io`, 22 in `os_error()`); linux answers the default. windows
+answers `unsupported`. It needs `env`, which `std.signal` already
+reaches, so no importer's capabilities change.
+
 **One directory entry at a time.** #187. `std.fs.open_dir_stream`,
 `next_entry` and `close_dir_stream` use a fixed 4096-byte record buffer
 and return raw byte names. The stream is not a snapshot. Existing
