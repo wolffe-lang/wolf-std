@@ -695,5 +695,8 @@ pub const ACTION_HANDLED: int = 2
 /// a == -1
 /// ```
 pub fn action(meaning: int) -> int ! {invalid, io, unsupported} {
+    if meaning == 0 {
+        return ACTION_DEFAULT
+    }
     os_signal_action_one(meaning)?
 }
