@@ -31,7 +31,7 @@
 //! **Capability: `Exec` (I13).** `start`, `run`, `wait`, `kill`, `exit`,
 //! `exit_signal`, `fork`, `poll`, `wait_status_core`, `poll_core`,
 //! `lead_group`, `join_group`, `start_session`, `lead_session`,
-//! `set_core_limit` and `core_off` reach the host's process table
+//! `set_core_limit`, `core_off` and `set_priority` reach the host's process table
 //! (`own_group`, `own_session` and `core_limit` read this process's
 //! context: `env`), are tagged `exec` in the toolchain's
 //! sandbox table, and are categorically refused at comptime — with
@@ -1308,6 +1308,42 @@ pub fn lead_session() -> () ! {denied, io, unsupported} {
 /// ```
 pub fn own_session() -> int ! {unsupported} {
     os_sid()?
+}
+
+/// Set the nice value of the process `pid` to `nice`
+/// (`[os.proc.priority.pid]`, wolf 0.2.48): what `renice` does. `nice` is
+/// the value itself, -20 (most favoured) to 19 (least), and never an
+/// amount to add. It is not clamped.
+///
+/// `pid` names whichever process holds that id NOW, and an ended
+/// process's id may since be another's. 0 does not mean this process: pass
+/// `std.env.pid()`. Anyone may raise the value of a process of their own;
+/// lowering one needs the host's privilege.
+///
+/// **What it reaches differs by host.** On linux a nice value belongs to
+/// a THREAD, and the id names one: a process id sets the process's first
+/// thread and no other it has started. macOS sets the whole process. PAX
+/// stores the value and answers it, and its scheduler does not use it.
+///
+/// Rows, in the order they are decided: `invalid` for a `pid` that is not
+/// above 0 or does not fit a process id, or a `nice` outside -20..19;
+/// `unsupported` on windows; then the host's answer, its number in
+/// `os_error()`: `not_found` when no process has that id, `denied` for a
+/// process of another user (`EPERM`, 1) or a lowering without the
+/// privilege (`EACCES`, 13), `io` otherwise. Never traps, and nothing
+/// changes on a row. The checked machine makes the same host call. lupin
+/// 0.1.64 does not resolve the builtin.
+///
+/// Capability `Exec`; refused at comptime. Delegates to
+/// `os_setpriority_pid`.
+///
+/// ```wolf-doc-example
+/// var row = "set"
+/// process.set_priority(0, 5) else |_| { row = "refused" }
+/// row == "refused"
+/// ```
+pub fn set_priority(pid: int, nice: int) -> () ! {denied, invalid, io, not_found, unsupported} {
+    os_setpriority_pid(pid, nice)?
 }
 
 /// Wait for `ch` to finish and answer its exit code, consuming the handle.
