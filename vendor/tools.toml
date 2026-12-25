@@ -1119,7 +1119,13 @@
 # carried too. The corpus rows of 0.2.38 and 0.2.39 are not in it (the
 # release note: they reach lupin's corpus at its next pin advance); its
 # own mirror of the eight names is wolf-interp's change.
-version = "0.1.63"
+# Lupin 0.1.64, the pair wolf 0.2.48 names. The conformance pin does not
+# move. It does not resolve `os_setpriority_pid`.
+# macOS arm64 archive SHA256:
+# b8c153dcc3e0f88d53de905cb9b89604ed5ff0de2e057a5056ee9b08a8ac586d
+# Linux x86-64 GNU archive SHA256:
+# 4a88f2af64298e8972f65052ddf438ac4e9a5dbd52cd0423b32de88267aea882
+version = "0.1.64"
 # pin = "90c90df91dc314f9d0ae322d387dd10be046c828"  (superseded, sc24 era)
 # pin = "a900b8c8540246ff69aaee424ba412d06bc6b340"  (superseded, sc25/sc26 era)
 # pin = "addcd7f0bd90b16bfa8bec429ab7f27c46a2c1bb"  (superseded, sc28/sc29 era — is29's carried pin)
@@ -1753,7 +1759,13 @@ pin = "5f1f1c949582f53121e4047bc83c86f23ff72240"
 # 6e6525a462715b55c535ecc92477254ee76aa270643c49742ba23c9005a25c0d
 # Linux x86-64 GNU archive SHA256:
 # 6f70608a0d87a2594d0bec835d2af87ce9fc2b3d3d45c0e1f46b755c20f539b8
-version = "0.2.45"
+# Wolf 0.2.48: an absolute nice value by process id (`os_setpriority_pid`).
+# The anchor set gains 7 entries; none removed or changed.
+# macOS arm64 archive SHA256:
+# 8e181bafdcd24606f6854feb36d29a397551b4f43aeacfa706595444300a736e
+# Linux x86-64 GNU archive SHA256:
+# 1014260c459db67110a3f6973a50772313cb972e0bb02b2c4c764ca676fd89bf
+version = "0.2.48"
 # sc48 BUMP: a7f517e (v0.2.12) -> 30731a6 (v0.2.14), TWO releases —
 # s157/s158 (0.2.13, "the literals and the papercuts III") and s159/s160
 # (0.2.14, "the string runtime and the papercuts IV"). The data pin was
@@ -3315,4 +3327,4 @@ version = "0.2.45"
 # pin = "9da7bdcf2aea9adf48df6570bedc58e16e9ef853"  (superseded, sc69-sc71 era — the v0.2.34-tag pin)
 # pin = "cf0c13d38479f444b69bb8356ad5709d07eff323"  (superseded, sc72/sc74 era — the v0.2.35-tag pin)
 # pin = "5adf3d91f75b3545ff8d38e5b6693b0b9f367a05"  (superseded, sc75-sc80 era — the v0.2.36-tag pin)
-pin = "0c12edec295d7ec32091555382123ee3e65d1004"
+pin = "0962f61a369908a77fffa76163e9b9538c5e3355"
