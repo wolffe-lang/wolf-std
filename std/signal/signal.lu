@@ -653,7 +653,7 @@ pub const ACTION_DEFAULT: int = 0
 /// ```wolf-doc-example
 /// signal.ACTION_IGNORED == 1
 /// ```
-pub const ACTION_IGNORED: int = 1
+pub const ACTION_IGNORED: int = 2
 
 /// `action`'s answer when the signal has a handler: this process listens
 /// for it (`listen`), or foreign code it runs installed one.
