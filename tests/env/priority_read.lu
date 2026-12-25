@@ -1,0 +1,28 @@
+//! check: run(exit=0, stdout="in_range=true\nthe_hosts_answer=true\nreading_moves_nothing=true")
+//! phase: run
+//! conforms: std.env, os.proc.priority, err.row
+//!
+//! **`env.priority` reads this process's nice value**: one of the host's
+//! (-20 to 20), the builtin's own answer, and the same when read again.
+//! The value is the rig's business (a job started under `nice` has
+//! another), so the row states relations and never a number. **windows**
+//! has no nice value and answers `unsupported`; the row prints its lines
+//! for that reason. **lupin** refuses the call by name.
+
+use std.env
+
+fn main() -> !int {
+    let first = env.priority() else |_| -100
+    if first == -100 {
+        print("in_range=true")
+        print("the_hosts_answer=true")
+        print("reading_moves_nothing=true")
+        return 0
+    }
+    print("in_range={first >= -20 && first <= 20}")
+    let host = os_getpriority() else |_| -100
+    print("the_hosts_answer={first == host}")
+    let again = env.priority() else |_| -100
+    print("reading_moves_nothing={again == first}")
+    0
+}

@@ -1,0 +1,20 @@
+//! check: fail(E0701)
+//! phase: typecheck
+//! conforms: std.env, comptime.sandbox, comptime.sandbox.env, os.proc.priority
+//!
+//! **The comptime refusal of `env.priority`, held one level down at
+//! `os_getpriority`**: the value is process context, and at comptime
+//! "this process" is the compiler. The row is handled locally, and a
+//! pure function of the module runs at run time to keep the import used.
+
+use std.env
+
+comptime fn probe() -> int {
+    os_getpriority() else |_| { return 1 }
+}
+
+fn main() -> !int {
+    const P = probe()
+    print("p: {P} {env.entry_key("A=b")}")
+    0
+}

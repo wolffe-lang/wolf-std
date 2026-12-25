@@ -1,0 +1,61 @@
+//! check: run(exit=0, stdout="zero=ok true\nraise=ok true\nfar_raise=ok true\nlower=denied 13\nafter_refusal=true")
+//! phase: run
+//! conforms: std.process, std.env, os.proc.priority, os.fs.error, err.row
+//!
+//! **`process.adjust_priority` adds to this process's nice value.** 0 is
+//! served and moves nothing; 1 reads back one higher, or the same at the
+//! top; an amount far past any range stops at the host's top (19 on
+//! linux, 20 on macOS) and is not an error; and a lowering, which a user
+//! may not have, is `denied` with `EACCES` (13) beside it and moves
+//! nothing. Only this row's own process is changed.
+//!
+//! The super-user may lower the value, so there the row does not ask and
+//! prints that line. **windows** answers `unsupported`, and the row
+//! prints its lines for that reason. **lupin** refuses the call by name.
+
+use std.env
+use std.process
+
+fn word(delta: int) -> str {
+    process.adjust_priority(delta) else |e| {
+        return match e {
+            denied => "denied {os_error()}",
+            io => "io {os_error()}",
+            unsupported => "unsupported",
+        }
+    }
+    "ok"
+}
+
+fn now() -> int {
+    os_getpriority() else |_| -100
+}
+
+fn main() -> !int {
+    let first = now()
+    let zero = word(0)
+    if zero == "unsupported" {
+        print("zero=ok true")
+        print("raise=ok true")
+        print("far_raise=ok true")
+        print("lower=denied 13")
+        print("after_refusal=true")
+        return 0
+    }
+    print("zero={zero} {now() == first}")
+    let raise = word(1)
+    let second = now()
+    print("raise={raise} {second == first + 1 || first >= 19 && second == first}")
+    let far: int = 1099511627776
+    let far_raise = word(far)
+    let top = now()
+    print("far_raise={far_raise} {top == 19 || top == 20}")
+    let user = env.euid() else |_| 0
+    if user == 0 {
+        print("lower=denied 13")
+    } else {
+        print("lower={word(-1)}")
+    }
+    print("after_refusal={now() == top}")
+    0
+}

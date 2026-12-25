@@ -1,0 +1,21 @@
+//! check: fail(E0701)
+//! phase: typecheck
+//! conforms: std.process, comptime.sandbox, comptime.sandbox.exec, os.proc.priority
+//!
+//! **The comptime refusal of `process.adjust_priority`, held one level down at
+//! `os_setpriority`**: at comptime "this process" is the compiler,
+//! and a compile may not change its priority. The row is handled locally, and a
+//! pure function of the module runs at run time to keep the import used.
+
+use std.process
+
+comptime fn probe() -> int {
+    os_setpriority(0) else |_| { return 1 }
+    0
+}
+
+fn main() -> !int {
+    const P = probe()
+    print("p: {P} {process.is_success(0)}")
+    0
+}

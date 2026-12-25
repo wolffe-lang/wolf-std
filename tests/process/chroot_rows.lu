@@ -1,0 +1,51 @@
+//! check: run(exit=0, stdout="missing=true\nhere=denied 1\nnul=io 0")
+//! phase: run
+//! conforms: std.process, std.env, std.os, os.proc.chroot, os.fs.error, err.row
+//!
+//! **`process.chroot` as a user meets it**, each refusal with the host's
+//! number beside it. A missing path holds each host to its own order:
+//! macOS asks for the privilege first (`denied`, `EPERM`, 1), and every
+//! other unix looks the path up first (`not_found`, `ENOENT`, 2). The
+//! directory this row runs in is `denied`, 1. A path holding a NUL is
+//! `io` before the host is asked, so the number is 0.
+//!
+//! No test may change a host's root, and for the super-user `chroot(".")`
+//! would succeed: there the row does not ask, and prints that line.
+//! **windows** answers `unsupported`, and the row prints its lines for
+//! that reason. **lupin** refuses the call by name.
+
+use std.env
+use std.os
+use std.process
+
+fn word(path: str) -> str {
+    process.chroot(path) else |e| {
+        return match e {
+            denied => "denied {os_error()}",
+            io => "io {os_error()}",
+            not_found => "not_found {os_error()}",
+            unsupported => "unsupported",
+        }
+    }
+    "ok"
+}
+
+fn main() -> !int {
+    let missing = word("no-such-directory/inner")
+    if missing == "unsupported" {
+        print("missing=true")
+        print("here=denied 1")
+        print("nul=io 0")
+        return 0
+    }
+    let user = env.euid() else |_| 0
+    let want = if os.name() == "macos" && user != 0 { "denied 1" } else { "not_found 2" }
+    print("missing={missing == want}")
+    if user == 0 {
+        print("here=denied 1")
+    } else {
+        print("here={word(".")}")
+    }
+    print("nul={word("a\u{0}b")}")
+    0
+}

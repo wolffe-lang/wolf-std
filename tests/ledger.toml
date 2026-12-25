@@ -4618,6 +4618,43 @@ lupin-windows = "run"
 wolfc = "run"
 native = "run"
 
+# This process's root and nice value (`[os.proc.chroot]`,
+# `[os.proc.priority]`). lupin 0.1.64 refuses each builtin by name; on
+# windows the host's `unsupported` comes first and the rows run there.
+# No row changes a host's root: the change itself needs the super-user.
+[tests."process/chroot_rows.lu"]
+lupin = "unsupported"
+lupin-windows = "run"
+wolfc = "run"
+native = "run"
+
+[tests."process/adjust_priority_rows.lu"]
+lupin = "unsupported"
+lupin-windows = "run"
+wolfc = "run"
+native = "run"
+
+[tests."env/priority_read.lu"]
+lupin = "unsupported"
+lupin-windows = "run"
+wolfc = "run"
+native = "run"
+
+[tests."process/comptime_refuses_chroot.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."process/comptime_refuses_adjust_priority.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
+[tests."env/comptime_refuses_priority.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"
+
 # `process.set_priority`, an absolute nice value by process id
 # (`[os.proc.priority.pid]`, wolf 0.2.48). lupin 0.1.64 does not resolve
 # the builtin, on any host, so even the shape rows are `unsupported`

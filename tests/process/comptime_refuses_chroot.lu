@@ -1,0 +1,21 @@
+//! check: fail(E0701)
+//! phase: typecheck
+//! conforms: std.process, comptime.sandbox, comptime.sandbox.exec, os.proc.chroot
+//!
+//! **The comptime refusal of `process.chroot`, held one level down at
+//! `os_chroot`**: a compile may not change the root of the
+//! machine that compiles it. The row is handled locally, and a
+//! pure function of the module runs at run time to keep the import used.
+
+use std.process
+
+comptime fn probe() -> int {
+    os_chroot("no-such-directory") else |_| { return 1 }
+    0
+}
+
+fn main() -> !int {
+    const P = probe()
+    print("p: {P} {process.is_success(0)}")
+    0
+}
