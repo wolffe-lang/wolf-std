@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+**A program can set another process's priority.**
+`std.process.set_priority(pid, nice)` sets the nice value of the process
+`pid` to `nice`, -20 to 19, never clamped and never relative. `invalid`,
+`not_found` and `denied` keep a bad argument, a missing process and a
+refused one apart. On linux the id names one thread; PAX stores the
+value and does not schedule by it; windows answers `unsupported`.
+
+The compiler and data pins move from wolf 0.2.45 to 0.2.48, and lupin
+from 0.1.63 to 0.1.64. Programs that depend on this library meet what
+those compiler releases changed: a literal that does not fit its type
+(E0415) and a later argument that writes what an earlier one reads
+(E1002) are now refused, and a close can answer `io` when the host
+refuses it. No library source needed a change for them.
+
 **A program can read what a signal does to it.** `std.signal.action(m)`
 answers one meaning's action now and changes nothing: `ACTION_DEFAULT`
 (0), `ACTION_IGNORED` (1) or `ACTION_HANDLED` (2), three new constants.
