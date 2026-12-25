@@ -14,6 +14,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 WORK = 'ci/crypto/p256-public-verify-work.py'
 STREAM = ('ci/fs/stream/main.lu', 'ci/fs/stream/observe.py')
+# A package that declares one capability, and its manifest.
+CAPS = ('ci/caps/env/main.lu', 'ci/caps/env/wolf.pkg')
 # Hosts that answer `unsupported` for the directory stream. The release tier
 # targets Linux x86-64 and macOS arm64 only, so the stream subject is built in
 # release where the stream is served and its memory is measured, and in the
@@ -26,10 +28,12 @@ GROUPS = (
     ('ci/term/main.lu', 'ci/term/observe.py'),
     (WORK,),
     STREAM,
+    CAPS,
 )
 PROGRAMS = tuple(path for group in GROUPS for path in group)
 EXPECTED = {
     'stream': ['PASS stream-' + name for name in ('raw', 'vanish', 'deny', 'handles', 'sets', 'rss')],
+    CAPS[0]: ['env alone: true'],
     'stream-unsupported': ['PASS stream-unsupported'],
     'caps': [
         'P384 rejects-small=true accepts-roomy=true',
@@ -91,12 +95,42 @@ class ObserverFailure(Exception):
     """The subject built, but its observer failed or returned an invalid transcript."""
 
 
+def run_package(wolf, root, env):
+    """`env` alone must build and run; with nothing declared the same build must be refused."""
+    package = root / 'package'
+    package.mkdir()
+    shutil.copyfile(ROOT / CAPS[0], package / 'main.lu')
+    manifest = (ROOT / CAPS[1]).read_text(encoding='utf-8')
+    declared = 'capabilities: [env],'
+    require(manifest.count(declared) == 1, manifest)
+
+    def build(text, binary):
+        (package / 'wolf.pkg').write_text(text, encoding='utf-8')
+        command = [wolf, 'build', 'main.lu', '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary]
+        return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              cwd=package, env=env, timeout=180)
+
+    suffix = '.exe' if os.name == 'nt' else ''
+    binary = root / ('declared' + suffix)
+    result = build(manifest, binary)
+    require(result.returncode == 0, (result.returncode, result.stdout, result.stderr))
+    ran = subprocess.run([binary], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                         cwd=root, env=env, timeout=180)
+    transcript(CAPS[0], ran.returncode, ran.stdout)
+    # The control: the capability check itself is on.
+    result = build(manifest.replace(declared, 'capabilities: [],'), root / ('bare' + suffix))
+    require(result.returncode != 0 and 'E1504' in result.stderr and '`env` capability' in result.stderr,
+            ('an undeclared capability was not refused', result.returncode, result.stderr))
+
+
 def run_group(wolf, group):
     with tempfile.TemporaryDirectory(prefix='wolf-std-native-') as scratch:
         root = Path(scratch)
         home = root / 'home'
         home.mkdir()
         env = dict(os.environ, HOME=str(home), SHELL='/bin/sh', TMPDIR=scratch, TEMP=scratch, TMP=scratch)
+        if group == CAPS:
+            return run_package(wolf, root, env)
         build = root / 'build'
         build.mkdir()
         source = build / 'main.lu'
