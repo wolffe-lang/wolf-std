@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+**A program can change its root and its own priority.**
+`std.process.chroot(path)` changes the root and leaves the working
+directory where it is; call `env.set_cwd("/")` next.
+`std.process.adjust_priority(delta)` adds to this process's nice value,
+clamped to the host's range, and `std.env.priority()` reads it. The two
+changes are in `std.process` because they need `exec`: in `std.env` they
+would have made every package that imports it declare `exec`. No
+importer's capabilities change, and a gate now builds a package that
+declares `env` alone against `std.env`.
+
 **A program can set another process's priority.**
 `std.process.set_priority(pid, nice)` sets the nice value of the process
 `pid` to `nice`, -20 to 19, never clamped and never relative. `invalid`,
