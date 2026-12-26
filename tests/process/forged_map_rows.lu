@@ -1,0 +1,105 @@
+//! check: run(exit=0, stdout="good_file_reaches_the_program=true\nset_fd=true\nset_stdin=true\nset_stdout=true\nset_stderr=true\nbelow_minus_one=true\nstart_job=true\nexec=true\nreplaced_by_a_good_file=true")
+//! phase: run
+//! conforms: std.process, os.proc.fds, os.proc.job, os.proc.exec, err.row, err.else
+//!
+//! **#250: a forged file is `io` whatever its number, -1 included.** The
+//! builtins read a source of -1 as "closed in the child", which is
+//! `close_fd`'s word. A `File { fd: -1 }` given to `set_fd`, or to one of
+//! the three named after a stream, is a forged file like any other: the
+//! command answers `io` and starts nothing. Another negative number is
+//! `io` too, never `invalid`.
+//!
+//! The program is one no host has, and that is what tells the answers
+//! apart. A map's files are looked at before the program, so a map taken
+//! as a close goes on to `not_found`. The first line shows the other side:
+//! the same command with a good file does reach the program. A forged file
+//! replaced by a good one leaves nothing behind.
+//!
+//! windows places no map and says `unsupported` before it looks at a file,
+//! so there every line shows only that. The close itself is
+//! `close_fd_row.lu`'s. The calls lupin refuses by name are in
+//! `forged_foreground_rows.lu`.
+
+use std.fs
+use std.process
+
+fn ghost() -> process.Command {
+    process.command("wolf-sc250-no-such-program")
+}
+
+fn forged(fd: int) -> fs.File {
+    fs.File { fd: fd }
+}
+
+fn started(c: process.Command) -> str {
+    var ch = process.start(c) else |e| {
+        return match e {
+            unsupported => "unsupported",
+            invalid => "invalid",
+            not_found => "not_found",
+            denied => "denied",
+            io => "io",
+        }
+    }
+    let _code = process.wait(take ch) else 0
+    "started"
+}
+
+fn as_a_job(c: process.Command) -> str {
+    var ch = process.start_job(c, -1, 0) else |e| {
+        return match e {
+            unsupported => "unsupported",
+            invalid => "invalid",
+            not_found => "not_found",
+            denied => "denied",
+            io => "io",
+        }
+    }
+    let _code = process.wait(take ch) else 0
+    "started"
+}
+
+fn replacing(c: process.Command) -> str {
+    process.exec(c, ["A=1"]) else |e| {
+        return match e {
+            unsupported => "unsupported",
+            invalid => "invalid",
+            not_found => "not_found",
+            denied => "denied",
+            io => "io",
+        }
+    }
+    "returned"
+}
+
+fn main() -> !int {
+    var p = process.pipe()?
+    var good = ghost()
+    process.set_stdout(mut good, p.write)
+    let host = started(good)
+    print("good_file_reaches_the_program={host == "not_found" || host == "unsupported"}")
+    let want = if host == "unsupported" { "unsupported" } else { "io" }
+
+    var one = ghost()
+    process.set_fd(mut one, 1, forged(-1))
+    print("set_fd={started(one) == want}")
+    var input = ghost()
+    process.set_stdin(mut input, forged(-1))
+    print("set_stdin={started(input) == want}")
+    var output = ghost()
+    process.set_stdout(mut output, forged(-1))
+    print("set_stdout={started(output) == want}")
+    var errors = ghost()
+    process.set_stderr(mut errors, forged(-1))
+    print("set_stderr={started(errors) == want}")
+    var below = ghost()
+    process.set_stdout(mut below, forged(-2))
+    print("below_minus_one={started(below) == want}")
+    print("start_job={as_a_job(output) == want}")
+    print("exec={replacing(output) == want}")
+    process.set_stdout(mut output, p.write)
+    print("replaced_by_a_good_file={started(output) == host}")
+    fs.close(take p.read)?
+    fs.close(take p.write)?
+    0
+}

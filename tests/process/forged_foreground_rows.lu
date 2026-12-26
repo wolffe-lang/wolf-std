@@ -1,0 +1,87 @@
+//! check: run(exit=0, stdout="tty_minus_one=true\ntty_below_minus_one=true\ntty_never_opened=true\ntty_a_pipe=true\ntty_open_is_tried=true\nsession_map=true")
+//! phase: run
+//! conforms: std.process, os.proc.job, os.proc.session, err.row, err.else
+//!
+//! **#250: `start_foreground` never starts a job without its terminal.**
+//! The builtin reads a terminal of -1 as "none asked for", which is
+//! `start_job`. A caller of `start_foreground` asked for one, so a forged
+//! `tty` is `io` and starts nothing, -1 like any number no file has. The
+//! program is one no host has: a terminal taken as "none" goes on to
+//! `not_found`. A pipe is an open file and no terminal, `io` too.
+//!
+//! An open terminal is taken, and the host decides. The one here is a new
+//! pseudo-terminal, which is not this session's, so giving it to a job
+//! fails in the child: `io` again, but with the host's number in
+//! `os_error()`, where a file refused before any child leaves 0. The last
+//! line is the forged map of `forged_map_rows.lu` through `start_session`.
+//!
+//! Each call is compared with `start_session` of a good command, which
+//! windows answers `unsupported`, as it answers these. A job that gets its
+//! terminal is the toolchain's row. lupin refuses a terminal and a session
+//! by name.
+
+use std.fs
+use std.process
+use std.term
+
+fn ghost() -> process.Command {
+    process.command("wolf-sc250-no-such-program")
+}
+
+fn with_tty(fd: int) -> str {
+    var ch = process.start_foreground(ghost(), 0, fs.File { fd: fd }, 0) else |e| {
+        return match e {
+            unsupported => "unsupported",
+            invalid => "invalid",
+            not_found => "not_found",
+            denied => "denied",
+            io => "io",
+        }
+    }
+    let _code = process.wait(take ch) else 0
+    "started"
+}
+
+fn in_a_session(c: process.Command) -> str {
+    var ch = process.start_session(c, 0) else |e| {
+        return match e {
+            unsupported => "unsupported",
+            invalid => "invalid",
+            not_found => "not_found",
+            denied => "denied",
+            io => "io",
+        }
+    }
+    let _code = process.wait(take ch) else 0
+    "started"
+}
+
+// `io` and the host's number: the terminal was open and the child tried it.
+fn open_terminal_is_tried() -> bool {
+    var p = term.open_pty() else |_| { return false }
+    let answer = with_tty(p.slave.fd)
+    let number = os_error()
+    let forged = with_tty(4242)
+    let after = os_error()
+    fs.close(take p.slave) else |_| {}
+    fs.close(take p.master) else |_| {}
+    answer == "io" && number > 0 && forged == "io" && after == 0
+}
+
+fn main() -> !int {
+    let host = in_a_session(ghost())
+    let want = if host == "unsupported" { "unsupported" } else { "io" }
+    print("tty_minus_one={with_tty(-1) == want}")
+    print("tty_below_minus_one={with_tty(-2) == want}")
+    print("tty_never_opened={with_tty(4242) == want}")
+    var p = process.pipe()?
+    print("tty_a_pipe={with_tty(p.read.fd) == want}")
+    fs.close(take p.read)?
+    fs.close(take p.write)?
+    let tried = want == "unsupported" || open_terminal_is_tried()
+    print("tty_open_is_tried={tried}")
+    var c = ghost()
+    process.set_stdout(mut c, fs.File { fd: -1 })
+    print("session_map={in_a_session(c) == want}")
+    0
+}

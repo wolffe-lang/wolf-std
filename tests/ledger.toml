@@ -4123,6 +4123,21 @@ lupin-windows = "run"
 wolfc = "run"
 native = "run"
 
+# #250: a forged file is `io`, -1 included. lupin serves descriptors 0 to 2
+# of a map, so it runs the first row. In the second it refuses a session and
+# a terminal by name; on windows the host's `unsupported` comes first and
+# the row runs, as in `session_spawn.lu`.
+[tests."process/forged_map_rows.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."process/forged_foreground_rows.lu"]
+lupin = "unsupported"
+lupin-windows = "run"
+wolfc = "run"
+native = "run"
+
 [tests."process/comptime_refuses_pipe.lu"]
 lupin = "unsupported"
 wolfc = "run"
