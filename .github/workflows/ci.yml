@@ -473,18 +473,41 @@ jobs:
         # by about 1.8x from run to run: this step took 1574 s to 2801 s
         # over the nineteen windows logs #46 read. On the slow runners
         # the five rows land at 55-70 s, per-test, from the log's own
-        # timestamps (F-0139). Every other host keeps 60 s. std-test now
+        # timestamps (F-0139). Every other host kept 60 s then. std-test now
         # ends with its slowest invocations against the ceiling, so the
         # margin is printed on every run and not inferred from a green.
         # The marker stayed until that table had held on consecutive runs;
         # it held six, and 14f0ab2 dropped it.
+        #
+        # LINUX AND MACOS GO TO 120 s, for the reason windows went to 180.
+        # The ceiling exists to catch a hang. It is not a speed limit: the
+        # rows below are lupin's step-budget refusals, the same answer on
+        # every host, and only the runner decides when it comes. Seconds on
+        # hosted Linux, lupin 0.1.63 on every processor met in eight runs of
+        # each shard, and lupin 0.1.64 on an AMD EPYC 7763, the slowest:
+        #
+        #   row under tests/x/crypto/            0.1.63      0.1.64, 7763
+        #   scrypt/rfc7914_pbkdf2_c80000         31.0-42.9   cut at 60
+        #   passwd/ubuntu_strings                33.9-45.5   59.1-59.7
+        #   scrypt/rfc7914_scrypt_vectors_2_3    29.1-39.4   59.0
+        #   sha2/cavp_sha256_long                28.4-40.6   56.0
+        #   p256/sign_verify_smoke               34.2-45.4   52.9-55.7
+        #   p256/rfc6979_p256                    34.2-44.9   52.9-54.6
+        #
+        # (Runs 51880803454, 51880804084 and 51886748911, the last with the
+        # cut row.) No 0.1.63 run met that processor, so the table does not
+        # say how much is the runner and how much the interpreter. 0.1.64 is
+        # the slower of the two side by side: wolf-interp#470. macOS's
+        # longest was 46.6 s. 120 is twice the ceiling that cut the first
+        # row. Look at it again when wolf-interp#470 is fixed; wolf-std#97
+        # asks for a policy for these rows.
         #
         # `workflow::ADVISORY_STEPS` is empty since 14f0ab2: a
         # `continue-on-error` added here without blessing it there reds
         # `rig` on all three hosts.
         env:
           STD_TEST_SHARD: ${{ matrix.shard }}
-          STD_TEST_TIMEOUT_SECS: ${{ runner.os == 'Windows' && '180' || '60' }}
+          STD_TEST_TIMEOUT_SECS: ${{ runner.os == 'Windows' && '180' || '120' }}
         run: cargo xtask std-test
       - name: Report completed entries and elapsed time
         id: coverage

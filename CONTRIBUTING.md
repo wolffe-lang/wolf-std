@@ -218,7 +218,8 @@ Look for `BEGIN rig-shard` with the CPU model, `std-test timing` with
 the implementation and elapsed milliseconds, `END rig-shard`, and the
 `PASS rig-coverage` line at `tier`. The elapsed time for each job starts
 just after checkout. It includes acquiring the tools. The invocation
-limits remain 60 seconds on Linux and macOS and 180 on Windows.
+limits are 120 seconds on Linux and macOS and 180 on Windows. They catch
+a hang; they are not a speed limit.
 
 `ci/rig-weights.tsv` gives relative costs, not a selection of tests.
 To refresh it, use comparable completed runs on all three hosts, sum the

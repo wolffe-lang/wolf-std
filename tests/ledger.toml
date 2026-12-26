@@ -5747,18 +5747,8 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
-# lupin never finishes this row: it refuses at its 50,000,000 evaluation
-# steps, on every host, and the time it takes to get there is the runner's
-# speed. At lupin 0.1.63 that was 33.9 to 45.5 s over seven hosted Linux
-# runs; at 0.1.64 it was 59.7 s and 59.4 s (runs 51880803454 and
-# 51880804084, both on an AMD EPYC 7763) against the 60 s ceiling. A
-# red-on-timeout would record the runner, not the lane, so the word is
-# `slow`, as for `x/crypto/sha2/cavp_sha384_long.lu`. windows (180 s
-# ceiling) still observes the refusal, at 45 to 71 s. The native lane still
-# checks the strings on every host. Owed a re-measure at the next lupin pin.
 [tests."x/crypto/passwd/ubuntu_strings.lu"]
-lupin = "slow"
-lupin-windows = "unsupported"
+lupin = "unsupported"
 wolfc = "unsupported"
 native = "run"
 
