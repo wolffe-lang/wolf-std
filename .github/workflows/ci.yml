@@ -507,7 +507,7 @@ jobs:
         # `rig` on all three hosts.
         env:
           STD_TEST_SHARD: ${{ matrix.shard }}
-          STD_TEST_TIMEOUT_SECS: ${{ runner.os == 'Windows' && '180' || '120' }}
+          STD_TEST_TIMEOUT_SECS: ${{ runner.os == 'Windows' && '180' || '60' }}
         run: cargo xtask std-test
       - name: Report completed entries and elapsed time
         id: coverage
