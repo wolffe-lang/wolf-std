@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**A forged file of -1 is `io` when a command starts, like any other.**
+#250. `File { fd: -1 }` given to `set_fd`, `set_stdin`, `set_stdout` or
+`set_stderr` closed the descriptor in the child, and given to
+`start_foreground` as its terminal started the job without one. Each is
+now `io` and starts nothing, as is every negative number. A program that
+used such a file to close a descriptor calls `close_fd`, and one that
+wants a job with no terminal calls `start_job`.
+
 **A program can change its root and its own priority.**
 `std.process.chroot(path)` changes the root and leaves the working
 directory where it is; call `env.set_cwd("/")` next.
