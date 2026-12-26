@@ -477,7 +477,8 @@ pub fn pipe() -> Pipe ! {io} {
 /// again replaces the earlier entry, so the last builder call wins, as a
 /// shell's last redirection does. A `child` outside `0..255` is accepted
 /// here and is `start`'s `invalid` row; a closed or forged `f` is
-/// `start`'s `io`. Pure and comptime-safe — the map is data.
+/// `start`'s `io`, `File { fd: -1 }` included: only `close_fd` closes a
+/// descriptor. Pure and comptime-safe — the map is data.
 ///
 /// `f` is READ, not consumed: this program still owns its copy and must
 /// close it (see `pipe`). Descriptors above 2 are served by the compiler's
@@ -489,24 +490,24 @@ pub fn pipe() -> Pipe ! {io} {
 /// `process.command("cat")` plus the argument `/dev/fd/5` is
 /// `cat /dev/fd/5 5<&r`; wolf-lang's `proc_fd_lanes.rs` runs that shape.
 pub fn set_fd(mut c: Command, child: int, f: fs.File) {
-    place(mut c, child, f.fd)
+    place(mut c, child, held(f))
 }
 
 /// The child's standard input is `f` — `set_fd(mut c, 0, f)`.
 pub fn set_stdin(mut c: Command, f: fs.File) {
-    place(mut c, 0, f.fd)
+    place(mut c, 0, held(f))
 }
 
 /// The child's standard output is `f` — `set_fd(mut c, 1, f)`. With a
 /// pipe's `write` end this is how a caller captures what a child prints.
 pub fn set_stdout(mut c: Command, f: fs.File) {
-    place(mut c, 1, f.fd)
+    place(mut c, 1, held(f))
 }
 
 /// The child's standard error is `f` — `set_fd(mut c, 2, f)`. Given the
 /// same file as `set_stdout`, this is a shell's `2>&1`.
 pub fn set_stderr(mut c: Command, f: fs.File) {
-    place(mut c, 2, f.fd)
+    place(mut c, 2, held(f))
 }
 
 /// Descriptor `child` is CLOSED in the child — a shell's `N<&-`. Same
@@ -519,6 +520,16 @@ pub fn set_stderr(mut c: Command, f: fs.File) {
 /// ```
 pub fn close_fd(mut c: Command, child: int) {
     place(mut c, child, 0 - 1)
+}
+
+/// `f`'s handle, for a call that reads -1 as "none asked for": every
+/// negative number becomes one that no open file has, so a forged file is
+/// `io` there and never taken as an answer of its own (#250).
+fn held(f: fs.File) -> int {
+    if f.fd < 0 {
+        return 9223372036854775807
+    }
+    f.fd
 }
 
 /// One `(child, source)` pair into the map, replacing an earlier entry
@@ -771,6 +782,13 @@ pub fn start_job(c: Command, group: int, defaults: int) -> Child ! {
 /// foreground before the program runs (no race: the child does it before
 /// `exec`, the parent again after). Take the terminal back with
 /// `term.set_foreground(tty, term.group())` when the job ends.
+///
+/// A job started here always has the terminal. A `tty` that is closed,
+/// forged (`File { fd: -1 }` included) or no terminal is `io`, after the
+/// shape and windows' `unsupported` and before the program is looked for,
+/// and starts nothing. A terminal that is not this session's is `io` too,
+/// with the host's number in `os_error()`. `start_job` is the call for a
+/// job without one.
 pub fn start_foreground(c: Command, group: int, tty: fs.File, defaults: int) -> Child ! {
     unsupported,
     invalid,
@@ -780,7 +798,7 @@ pub fn start_foreground(c: Command, group: int, tty: fs.File, defaults: int) -> 
 } {
     let (exe, args, named) = split_argv(c)
     if !named { return not_found }
-    Child { slot: os_spawn_job(exe, args, c.fds, group, tty.fd, defaults)? }
+    Child { slot: os_spawn_job(exe, args, c.fds, group, held(tty), defaults)? }
 }
 
 /// **wolf-lang#1089 and wolf-lang#1102 (`[os.proc.session]`, #143): start `c` as the leader of a new
