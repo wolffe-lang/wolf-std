@@ -18,6 +18,7 @@ const REQUIRED: &[&str] = &[
     "ci/fs/stream/observe.py",
     "ci/caps/env/main.lu",
     "ci/caps/env/wolf.pkg",
+    "ci/os/host_name.lu",
 ];
 
 fn expected(os: &str, path: &str) -> String {
@@ -84,6 +85,7 @@ pub fn native_cases() -> Result<(), String> {
     cmd.arg("ci/fs/stream/observe.py");
     cmd.arg("ci/caps/env/main.lu");
     cmd.arg("ci/caps/env/wolf.pkg");
+    cmd.arg("ci/os/host_name.lu");
     let got = exec::run(cmd, Duration::from_secs(600))?;
     print!("{}", got.stdout);
     eprint!("{}", got.stderr);
@@ -117,7 +119,7 @@ mod tests {
     #[test]
     fn missing_duplicate_failed_or_unfinished_cases_are_red() {
         let all = report("linux");
-        assert_eq!(all.lines().count(), 12);
+        assert_eq!(all.lines().count(), 13);
         for line in all.lines() {
             for substitute in [
                 String::new(),

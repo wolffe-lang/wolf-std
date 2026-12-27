@@ -1,0 +1,13 @@
+//! What `std.os.host_name` answers, for the gate to compare with what the
+//! system itself says: a name in brackets, or the row.
+
+use std.os
+
+fn main() -> int {
+    let name = os.host_name() else |e| {
+        print("row {e}")
+        return 0
+    }
+    print("name [{name}]")
+    0
+}

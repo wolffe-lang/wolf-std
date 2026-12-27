@@ -864,7 +864,7 @@ case_paths = ["ci/crypto/retention.lu", "ci/term/main.lu", "ci/term/observe.py",
               "ci/tls/closure/main.lu", "ci/tls/closure/peer.py",
               "ci/crypto/p256-public-verify-work.py", "ci/crypto/p256-public.json",
               "ci/fs/stream/main.lu", "ci/fs/stream/observe.py", "ci/fs/stream/peak.c",
-              "ci/caps/env/main.lu", "ci/caps/env/wolf.pkg"]
+              "ci/caps/env/main.lu", "ci/caps/env/wolf.pkg", "ci/os/host_name.lu"]
 case_classes = classes(case_paths)
 say(all(case_classes.get(p) == "rig gates" for p in case_paths),
     "T13 every native case path selects rig and gates")

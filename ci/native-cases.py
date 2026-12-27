@@ -16,6 +16,8 @@ WORK = 'ci/crypto/p256-public-verify-work.py'
 STREAM = ('ci/fs/stream/main.lu', 'ci/fs/stream/observe.py')
 # A package that declares one capability, and its manifest.
 CAPS = ('ci/caps/env/main.lu', 'ci/caps/env/wolf.pkg')
+# The machine's name, compared with what the system says it is.
+HOST = ('ci/os/host_name.lu',)
 # Hosts that answer `unsupported` for the directory stream. The release tier
 # targets Linux x86-64 and macOS arm64 only, so the stream subject is built in
 # release where the stream is served and its memory is measured, and in the
@@ -29,6 +31,7 @@ GROUPS = (
     (WORK,),
     STREAM,
     CAPS,
+    HOST,
 )
 PROGRAMS = tuple(path for group in GROUPS for path in group)
 EXPECTED = {
@@ -95,6 +98,13 @@ class ObserverFailure(Exception):
     """The subject built, but its observer failed or returned an invalid transcript."""
 
 
+def host_name(platform, system, text):
+    """`system` is the kernel's node name, or None where the call is `unsupported`."""
+    require((system is None) == (platform == 'win32'), (platform, system))
+    require(text == ('row unsupported\n' if system is None else f'name [{system}]\n'),
+            'std.os.host_name does not answer what the system does')
+
+
 def run_package(wolf, root, env):
     """`env` alone must build and run; with nothing declared the same build must be refused."""
     package = root / 'package'
@@ -158,6 +168,9 @@ def run_group(wolf, group):
         if group == (WORK,):
             probe['check'](run([binary]))
             probe['check_module'](ROOT / 'std/x/crypto/p256')
+        elif group == HOST:
+            # Never printed: a runner's name is nobody's business.
+            host_name(sys.platform, os.uname().nodename if hasattr(os, 'uname') else None, run([binary]))
         elif len(group) == 1:
             for arm in ('noop', 'ambient', 'caps'):
                 retention(arm, 0, run([binary, arm]))

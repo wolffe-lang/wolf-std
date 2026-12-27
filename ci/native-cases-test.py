@@ -114,7 +114,7 @@ class NativeCases(unittest.TestCase):
     def test_exact_registrations(self):
         gate = load()
         paths = gate['PROGRAMS']
-        self.assertEqual(len(paths), 12)
+        self.assertEqual(len(paths), 13)
         for host in ('linux', 'darwin', 'win32'):
             for omitted in (None, *paths):
                 seen = []
@@ -124,7 +124,7 @@ class NativeCases(unittest.TestCase):
                 with contextlib.redirect_stdout(capture):
                     result = gate['dispatch']([p for p in paths if p != omitted], host, run)
                 lines = capture.getvalue().splitlines()
-                self.assertEqual(len(lines), 12)
+                self.assertEqual(len(lines), 13)
                 self.assertEqual(result, int(omitted is not None))
                 self.assertEqual([s for s in lines if s.startswith('FAIL ')],
                                  ['FAIL native-case ' + omitted + ': not wired'] if omitted else [])
@@ -260,6 +260,16 @@ class NativeCases(unittest.TestCase):
             self.assertEqual(len(builds), 1, platform)
             self.assertEqual('--release' in builds[0], platform not in unserved, platform)
 
+    def test_host_name_is_the_system_s(self):
+        check = load()['host_name']
+        check('linux', 'a.b', 'name [a.b]\n')
+        check('darwin', '', 'name []\n')
+        check('win32', None, 'row unsupported\n')
+        for wrong in (('linux', 'a.b', 'name [a]\n'), ('linux', 'a', 'row io\n'), ('linux', 'a', 'row unsupported\n'),
+                      ('linux', 'a', ''), ('win32', None, 'name [a]\n'), ('linux', None, 'row unsupported\n')):
+            with self.assertRaises(ValueError):
+                check(*wrong)
+
     def test_env_package_needs_env_alone(self):
         import subprocess
 
@@ -324,7 +334,7 @@ class NativeCases(unittest.TestCase):
         capture = io.StringIO()
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(gate['dispatch'](gate['PROGRAMS'], 'linux', run), 1)
-        self.assertEqual(capture.getvalue().count('PASS native-case '), 11)
+        self.assertEqual(capture.getvalue().count('PASS native-case '), 12)
         self.assertEqual(capture.getvalue().count('FAIL native-case '), 1)
 
 
