@@ -2083,20 +2083,23 @@ pub fn block(key: List[byte], counter: int, nonce: List[byte]) -> List[byte] {
 /// chacha20.to_hex(ct) == "3c750027558feb7f8993a60b0c10"
 /// chacha20.to_hex(chacha20.stream_xor(key, 1, nonce, ct)) == "61747461636b206174206461776e"
 /// ```
-pub fn stream_xor(
+/// Shared ChaCha20 XOR over `data[0..len]` starting at `counter`,
+/// allocating one output slice of length `len`.
+fn stream_xor_prefix(
     key: List[byte],
     counter: int,
     nonce: List[byte],
     data: List[byte],
+    len: int,
 ) -> List[byte] {
     require_chacha_inputs(key, counter, nonce)
-    let blocks = data.len + 63 >> 6
+    let blocks = len + 63 >> 6
     if blocks > 0 {
         if counter + blocks - 1 > 4294967295 {
             assert(false, "chacha20: message spans past the 32-bit block counter (RFC 8439 s2.4)")
         }
     }
-    var out = data[0..data.len]
+    var out = data[0..len]
     let total = out.len
     if total == 0 || key.len != 32 || nonce.len != 12 {
         return out
@@ -2149,6 +2152,15 @@ pub fn stream_xor(
         xor_word_partial(mut out, off + 60, total, bw.wf)
     }
     out
+}
+
+pub fn stream_xor(
+    key: List[byte],
+    counter: int,
+    nonce: List[byte],
+    data: List[byte],
+) -> List[byte] {
+    stream_xor_prefix(key, counter, nonce, data, data.len)
 }
 
 // ---------------------------------------------------------------------
@@ -2774,40 +2786,68 @@ pub fn poly_key(key: List[byte], nonce: List[byte]) -> List[byte] {
     out
 }
 
-/// §2.8's MAC transcript: aad, zero-padded to 16; ciphertext,
-/// zero-padded to 16; then the two lengths as 64-bit little-endian
-/// words. The pad-AAD-pad-lengths layout is the construction — a
-/// transcript ambiguity here is a forgery, which is what the
-/// Wycheproof invalid set patrols.
-fn mac_data(aad: List[byte], ct: List[byte]) -> List[byte] {
-    var out = List[byte]()
-    for b in aad {
-        (mut out).push(b)
+/// Byte `i` of a zero-padded 16-byte AEAD transcript tail (`1 <= n <= 15`,
+/// RFC 8439 §2.8 `pad16`). Branches compare only public `i` and `n`.
+fn pad_byte(msg: List[byte], off: int, n: int, i: int) -> wrapping[u64] {
+    if i < n {
+        return msg[off + i] as int as wrapping[u64]
     }
-    while !(out.len & 15 == 0) {
-        (mut out).push(0 as byte)
-    }
-    for b in ct {
-        (mut out).push(b)
-    }
-    while !(out.len & 15 == 0) {
-        (mut out).push(0 as byte)
-    }
-    push_len64_le(mut out, aad.len)
-    push_len64_le(mut out, ct.len)
-    out
+    let zero: wrapping[u64] = 0
+    zero
 }
 
-/// Eight little-endian bytes of a non-negative length (§2.8's length
-/// words; a wolf `List` length always fits).
-fn push_len64_le(mut out: List[byte], n: int) {
-    var v = n
-    var k: int = 0
-    while k < 8 {
-        (mut out).push((v & 255) as byte)
-        v = v >> 8
-        k = k + 1
+/// Eight zero-padded tail bytes at `at..at + 8` as a little-endian u64.
+fn pad_word64(msg: List[byte], off: int, n: int, at: int) -> wrapping[u64] {
+    pad_byte(msg, off, n, at) |
+        pad_byte(msg, off, n, at + 1) << 8 |
+        pad_byte(msg, off, n, at + 2) << 16 |
+        pad_byte(msg, off, n, at + 3) << 24 |
+        pad_byte(msg, off, n, at + 4) << 32 |
+        pad_byte(msg, off, n, at + 5) << 40 |
+        pad_byte(msg, off, n, at + 6) << 48 |
+        pad_byte(msg, off, n, at + 7) << 56
+}
+
+/// Absorb `data[0..end]` followed by `pad16` zero bytes (RFC 8439 §2.8)
+/// directly into `st` without building a transcript buffer.
+fn poly_update_padded(mut st: Poly, data: List[byte], end: int) {
+    let off = poly_update_prefix(mut st, data, end)
+    if off < end {
+        let m26: wrapping[u64] = 0x3ffffff
+        let rem = end - off
+        let t0 = pad_word64(data, off, rem, 0)
+        let t1 = pad_word64(data, off, rem, 8)
+        let n0 = t0 & m26
+        let n1 = t0 >> 26 & m26
+        let n2 = (t0 >> 52 | t1 << 12) & m26
+        let n3 = t1 >> 14 & m26
+        let n4 = t1 >> 40 | 0x1000000
+        absorb(mut st, n0, n1, n2, n3, n4)
     }
+}
+
+/// Absorb the final 16-byte AEAD lengths block `len64(aad) || len64(ct)`
+/// (RFC 8439 §2.8) directly into `st`.
+fn absorb_lengths(mut st: Poly, aad_len: int, ct_len: int) {
+    let m26: wrapping[u64] = 0x3ffffff
+    let t0 = aad_len as wrapping[u64]
+    let t1 = ct_len as wrapping[u64]
+    let n0 = t0 & m26
+    let n1 = t0 >> 26 & m26
+    let n2 = (t0 >> 52 | t1 << 12) & m26
+    let n3 = t1 >> 14 & m26
+    let n4 = t1 >> 40 | 0x1000000
+    absorb(mut st, n0, n1, n2, n3, n4)
+}
+
+/// RFC 8439 §2.8 AEAD tag over `aad` and `ct[0..ct_len]` streamed
+/// directly through Poly1305 with zero transcript allocation.
+fn aead_tag(otk: List[byte], aad: List[byte], ct: List[byte], ct_len: int) -> List[byte] {
+    var st = poly_init(otk)
+    poly_update_padded(mut st, aad, aad.len)
+    poly_update_padded(mut st, ct, ct_len)
+    absorb_lengths(mut st, aad.len, ct_len)
+    poly_finish(st)
 }
 
 /// AEAD_CHACHA20_POLY1305 seal (RFC 8439 §2.8): encrypts `plaintext`
@@ -2839,12 +2879,9 @@ pub fn seal(
     plaintext: List[byte],
 ) -> List[byte] {
     let otk = poly_key(key, nonce)
-    let ct = stream_xor(key, 1, nonce, plaintext)
-    let t = poly1305(otk, mac_data(aad, ct))
-    var out = List[byte]()
-    for b in ct {
-        (mut out).push(b)
-    }
+    var out = stream_xor(key, 1, nonce, plaintext)
+    let t = aead_tag(otk, aad, out, out.len)
+    (mut out).reserve(out.len + 16)
     for b in t {
         (mut out).push(b)
     }
@@ -2885,24 +2922,14 @@ pub fn open(
         return tag
     }
     let split = boxed.len - 16
-    var ct = List[byte]()
-    var got = List[byte]()
-    var pos: int = 0
-    for b in boxed {
-        if pos < split {
-            (mut ct).push(b)
-        } else {
-            (mut got).push(b)
-        }
-        pos = pos + 1
-    }
     let otk = poly_key(key, nonce)
-    let want = poly1305(otk, mac_data(aad, ct))
+    let want = aead_tag(otk, aad, boxed, split)
+    let got = boxed[split..boxed.len]
     let ok = bytes.is_equal_fixed_work(want, got)
     if !ok {
         return tag
     }
-    stream_xor(key, 1, nonce, ct)
+    stream_xor_prefix(key, 1, nonce, boxed, split)
 }
 
 // ---------------------------------------------------------------------
