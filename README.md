@@ -138,7 +138,7 @@ the name a program was invoked by and every argument as bytes.
 `std.strbuf` builds over a growable byte list, so a long build is linear
 in time and memory. Before them, wolf 0.2.35's: `std.fs`'s advisory locks, fifos, handle records,
 non-blocking writes and reads into a caller's buffer; `std.process`'s
-core limits; `std.os`'s `name` and `arch`. `std.list`'s mutators work in
+core limits; `std.os`'s `name` and `arch`, and since wolf 0.2.42 `host_name`. `std.list`'s mutators work in
 place. `std.x.crypto.sha2` reuses its message schedules and block
 buffers, so incremental SHA-256 and SHA-512 hold bounded working storage.
 `std.x.crypto.curve25519.verify_strict` is `verify` plus the refusal of a

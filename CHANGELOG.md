@@ -10,6 +10,14 @@ now `io` and starts nothing, as is every negative number. A program that
 used such a file to close a descriptor calls `close_fd`, and one that
 wants a job with no terminal calls `start_job`.
 
+**A program can ask for the name of its machine.** #254.
+`std.os.host_name()` answers the kernel's node name, on Linux, macOS and
+PAX. It is read at every call, so a machine that was renamed answers its
+new name; nothing is looked up, and a name that was never set is an empty
+answer. `io`, `unsupported` (windows) and `utf8` (a name that is not text)
+are the rows of the call it hands through. It needs `env`, like the rest
+of `std.os`, so no importer's capabilities change.
+
 **A program can change its root and its own priority.**
 `std.process.chroot(path)` changes the root and leaves the working
 directory where it is; call `env.set_cwd("/")` next.
