@@ -28,16 +28,13 @@
 //! `chacha20_poly1305_test.json`) catch transcription errors; the
 //! document is the authority.
 //!
-//! **The ChaCha word currency is `wrapping[u64]`, masked to 32 bits**
-//! (the sha2 discipline, chosen when F-0089 kept the narrowing
-//! `int as wrapping[u32]` off the native rung; that refusal CLOSED at
-//! the `22c9021` pin — wolf-lang `21b129e` / wolf-lang#131 — and the respell is sha2's
-//! recorded follow-on, shared by this module, never a bump side-effect).
-//! Every value entering a round is 32-bit-clean and every sum or
-//! rotation is masked before it is stored. Unlike SHA-2, ChaCha20 is
-//! LITTLE-endian at state load and keystream serialization (§2.3) —
-//! the `word32_le`/`push_word32_le` helpers are this module's own,
-//! not sha2's big-endian pair.
+//! **The ChaCha word currency is `wrapping[u32]`**, matching RFC 8439's
+//! 32-bit state words directly without 64-bit masking. Unlike SHA-2,
+//! ChaCha20 is LITTLE-endian at state load and keystream serialization
+//! (§2.3). For inputs of at least 256 bytes, `stream_xor` batches four
+//! independent blocks across a stack-allocated 64-word state (`State64`)
+//! and XORs in place on one copy of the input so region charge stays at
+//! one output buffer with no per-block allocation.
 //!
 //! **Poly1305 is CHECKED `int` arithmetic, all the way down** — the
 //! `9f8f042` probe delta's finding. Five 26-bit limbs in 64-bit
@@ -122,33 +119,17 @@
 use std.bytes
 
 // ---------------------------------------------------------------------
-// Byte <-> word helpers (the endianness seam, written and tested first:
-// RFC 8439 §2.3 — little-endian words at state load and serialization,
-// the deliberate flip from sha2's big-endian pair).
+// Byte <-> word helpers (the endianness seam: RFC 8439 §2.3 —
+// little-endian words at state load and serialization, the deliberate
+// flip from sha2's big-endian pair).
 // ---------------------------------------------------------------------
 
-/// The low-32-bit mask, as a total zero-argument function (a module
-/// `const` costs an execution lane at these pins, F-0025/F-0026).
-fn mask32() -> wrapping[u64] {
-    0xffffffff
-}
-
-/// One little-endian 32-bit word from four bytes (RFC 8439 §2.3),
-/// carried in the low half of a `wrapping[u64]`.
-fn word32_le(b0: int, b1: int, b2: int, b3: int) -> wrapping[u64] {
-    b0 as wrapping[u64] |
-        b1 as wrapping[u64] << 8 |
-        b2 as wrapping[u64] << 16 |
-        b3 as wrapping[u64] << 24
-}
-
-/// Append the low 32 bits of `w` to `out`, little-endian (RFC 8439
-/// §2.3's serialization order).
-fn push_word32_le(mut out: List[byte], w: wrapping[u64]) {
-    (mut out).push((w & 0xff) as int as byte)
-    (mut out).push((w >> 8 & 0xff) as int as byte)
-    (mut out).push((w >> 16 & 0xff) as int as byte)
-    (mut out).push((w >> 24 & 0xff) as int as byte)
+/// One little-endian 32-bit word from `b[off..off + 4]` (RFC 8439 §2.3).
+fn load32_le(b: List[byte], off: int) -> wrapping[u32] {
+    b[off] as int as wrapping[u32] |
+        b[off + 1] as int as wrapping[u32] << 8 |
+        b[off + 2] as int as wrapping[u32] << 16 |
+        b[off + 3] as int as wrapping[u32] << 24
 }
 
 /// One little-endian 32-bit read in the plain-int domain — Poly1305's
@@ -158,198 +139,1579 @@ fn le32i(b0: int, b1: int, b2: int, b3: int) -> int {
     b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
 }
 
-/// One byte XOR in the `wrapping[u64]` domain (bitwise `^` on plain
-/// `int` costs the checked lane, F-0026).
-fn xor_byte(a: int, b: int) -> int {
-    ((a as wrapping[u64] ^ b as wrapping[u64]) & 0xff) as int
-}
-
 // ---------------------------------------------------------------------
-// RFC 8439 §2.1 — the quarter round: a += b; d ^= a; d <<<= 16; then
-// the 12, 8, 7 lines. Left-rotation is spelled (x << n | x >> (32 - n))
-// with literal shift amounts, masked back to 32 bits (a shift by a
-// plain-int BINDING is refused natively — `1d7f630`'s measurement).
+// RFC 8439 §2.1 & §2.3 — the ChaCha20 block function and 4-block
+// batched core. State: the four "expand 32-byte k" constants, eight
+// key words, the block counter, three nonce words — all little-endian;
+// 10 double rounds (4 column + 4 diagonal quarter rounds each); the
+// initial state added back; the result serialized little-endian.
 // ---------------------------------------------------------------------
 
-fn rotl16(x: wrapping[u64]) -> wrapping[u64] {
-    (x << 16 | x >> 16) & mask32()
+/// Sixteen 32-bit keystream words produced by one ChaCha20 block.
+struct BlockWords {
+    w0: wrapping[u32],
+    w1: wrapping[u32],
+    w2: wrapping[u32],
+    w3: wrapping[u32],
+    w4: wrapping[u32],
+    w5: wrapping[u32],
+    w6: wrapping[u32],
+    w7: wrapping[u32],
+    w8: wrapping[u32],
+    w9: wrapping[u32],
+    wa: wrapping[u32],
+    wb: wrapping[u32],
+    wc: wrapping[u32],
+    wd: wrapping[u32],
+    we: wrapping[u32],
+    wf: wrapping[u32],
 }
 
-fn rotl12(x: wrapping[u64]) -> wrapping[u64] {
-    (x << 12 | x >> 20) & mask32()
+/// Four ChaCha20 block states transposed across word positions: `wXY`
+/// is state word `X` (`0..f`) of block `Y` (`0..3`). Contiguous 4-word
+/// groups per state word let the compiler vectorize each column and
+/// diagonal round into 128-bit lane operations without heap allocation.
+struct State64 {
+    w00: wrapping[u32],
+    w01: wrapping[u32],
+    w02: wrapping[u32],
+    w03: wrapping[u32],
+    w10: wrapping[u32],
+    w11: wrapping[u32],
+    w12: wrapping[u32],
+    w13: wrapping[u32],
+    w20: wrapping[u32],
+    w21: wrapping[u32],
+    w22: wrapping[u32],
+    w23: wrapping[u32],
+    w30: wrapping[u32],
+    w31: wrapping[u32],
+    w32: wrapping[u32],
+    w33: wrapping[u32],
+    w40: wrapping[u32],
+    w41: wrapping[u32],
+    w42: wrapping[u32],
+    w43: wrapping[u32],
+    w50: wrapping[u32],
+    w51: wrapping[u32],
+    w52: wrapping[u32],
+    w53: wrapping[u32],
+    w60: wrapping[u32],
+    w61: wrapping[u32],
+    w62: wrapping[u32],
+    w63: wrapping[u32],
+    w70: wrapping[u32],
+    w71: wrapping[u32],
+    w72: wrapping[u32],
+    w73: wrapping[u32],
+    w80: wrapping[u32],
+    w81: wrapping[u32],
+    w82: wrapping[u32],
+    w83: wrapping[u32],
+    w90: wrapping[u32],
+    w91: wrapping[u32],
+    w92: wrapping[u32],
+    w93: wrapping[u32],
+    wa0: wrapping[u32],
+    wa1: wrapping[u32],
+    wa2: wrapping[u32],
+    wa3: wrapping[u32],
+    wb0: wrapping[u32],
+    wb1: wrapping[u32],
+    wb2: wrapping[u32],
+    wb3: wrapping[u32],
+    wc0: wrapping[u32],
+    wc1: wrapping[u32],
+    wc2: wrapping[u32],
+    wc3: wrapping[u32],
+    wd0: wrapping[u32],
+    wd1: wrapping[u32],
+    wd2: wrapping[u32],
+    wd3: wrapping[u32],
+    we0: wrapping[u32],
+    we1: wrapping[u32],
+    we2: wrapping[u32],
+    we3: wrapping[u32],
+    wf0: wrapping[u32],
+    wf1: wrapping[u32],
+    wf2: wrapping[u32],
+    wf3: wrapping[u32],
 }
 
-fn rotl8(x: wrapping[u64]) -> wrapping[u64] {
-    (x << 8 | x >> 24) & mask32()
-}
-
-fn rotl7(x: wrapping[u64]) -> wrapping[u64] {
-    (x << 7 | x >> 25) & mask32()
-}
-
-/// The four cells a quarter round returns — wolf has no tuple of
-/// wrapping values that crosses every lane, so the QR hands back a
-/// one-shot struct the caller unpacks.
-struct Quad {
-    a: wrapping[u64],
-    b: wrapping[u64],
-    c: wrapping[u64],
-    d: wrapping[u64],
-}
-
-/// The ChaCha quarter round (RFC 8439 §2.1), on four 32-bit-clean
-/// words; §2.1.1's test vector drives the block-function vectors that
-/// pin this body (a wrong rotation fails every one of them).
-/// ct: add-rotate-xor only — no branch, no memory access at all.
-fn qr(a0: wrapping[u64], b0: wrapping[u64], c0: wrapping[u64], d0: wrapping[u64]) -> Quad {
-    var a = a0
-    var b = b0
-    var c = c0
-    var d = d0
-    a = a + b & mask32()
-    d = rotl16(d ^ a)
-    c = c + d & mask32()
-    b = rotl12(b ^ c)
-    a = a + b & mask32()
-    d = rotl8(d ^ a)
-    c = c + d & mask32()
-    b = rotl7(b ^ c)
-    Quad { a: a, b: b, c: c, d: d }
-}
-
-// ---------------------------------------------------------------------
-// RFC 8439 §2.3 — the ChaCha20 block function. State: the four
-// "expand 32-byte k" constants, eight key words, the block counter,
-// three nonce words — all little-endian; 10 double rounds (4 column +
-// 4 diagonal quarter rounds each); the initial state added back; the
-// result serialized little-endian.
-// ---------------------------------------------------------------------
-
-/// The eight key words, little-endian (§2.3 state words 4-11).
-/// Requires `key.len == 32` with byte elements (the pub entries
-/// guard).
-fn key_words(key: List[byte]) -> List[int] {
-    var kw = List[int]()
-    var i: int = 0
-    while i < 32 {
-        (mut kw).push(
-            word32_le(
-                key[i] as int,
-                key[i + 1] as int,
-                key[i + 2] as int,
-                key[i + 3] as int,
-            ) as int,
-        )
-        i = i + 4
+fn zero_state64() -> State64 {
+    State64 {
+        w00: 0,
+        w01: 0,
+        w02: 0,
+        w03: 0,
+        w10: 0,
+        w11: 0,
+        w12: 0,
+        w13: 0,
+        w20: 0,
+        w21: 0,
+        w22: 0,
+        w23: 0,
+        w30: 0,
+        w31: 0,
+        w32: 0,
+        w33: 0,
+        w40: 0,
+        w41: 0,
+        w42: 0,
+        w43: 0,
+        w50: 0,
+        w51: 0,
+        w52: 0,
+        w53: 0,
+        w60: 0,
+        w61: 0,
+        w62: 0,
+        w63: 0,
+        w70: 0,
+        w71: 0,
+        w72: 0,
+        w73: 0,
+        w80: 0,
+        w81: 0,
+        w82: 0,
+        w83: 0,
+        w90: 0,
+        w91: 0,
+        w92: 0,
+        w93: 0,
+        wa0: 0,
+        wa1: 0,
+        wa2: 0,
+        wa3: 0,
+        wb0: 0,
+        wb1: 0,
+        wb2: 0,
+        wb3: 0,
+        wc0: 0,
+        wc1: 0,
+        wc2: 0,
+        wc3: 0,
+        wd0: 0,
+        wd1: 0,
+        wd2: 0,
+        wd3: 0,
+        we0: 0,
+        we1: 0,
+        we2: 0,
+        we3: 0,
+        wf0: 0,
+        wf1: 0,
+        wf2: 0,
+        wf3: 0,
     }
-    kw
 }
 
-/// The three nonce words, little-endian (§2.3 state words 13-15).
-fn nonce_words(nonce: List[byte]) -> List[int] {
-    var nw = List[int]()
-    var i: int = 0
-    while i < 12 {
-        (mut nw).push(
-            word32_le(
-                nonce[i] as int,
-                nonce[i + 1] as int,
-                nonce[i + 2] as int,
-                nonce[i + 3] as int,
-            ) as int,
-        )
-        i = i + 4
+/// Column quarter rounds (RFC 8439 §2.1 & §2.3) across four blocks in
+/// parallel on `st`: (0,4,8,12), (1,5,9,13), (2,6,10,14), (3,7,11,15).
+/// Kept separate from `diag_round4` so each round stays within the
+/// backend's SLP vectorization tree depth.
+/// ct: add-rotate-xor only — no branch, no secret-dependent address.
+fn col_round4(mut st: State64) {
+    var a0 = st.w00
+    var a1 = st.w01
+    var a2 = st.w02
+    var a3 = st.w03
+    var b0 = st.w40
+    var b1 = st.w41
+    var b2 = st.w42
+    var b3 = st.w43
+    var c0 = st.w80
+    var c1 = st.w81
+    var c2 = st.w82
+    var c3 = st.w83
+    var d0 = st.wc0
+    var d1 = st.wc1
+    var d2 = st.wc2
+    var d3 = st.wc3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w00 = a0
+    st.w01 = a1
+    st.w02 = a2
+    st.w03 = a3
+    st.w40 = b0
+    st.w41 = b1
+    st.w42 = b2
+    st.w43 = b3
+    st.w80 = c0
+    st.w81 = c1
+    st.w82 = c2
+    st.w83 = c3
+    st.wc0 = d0
+    st.wc1 = d1
+    st.wc2 = d2
+    st.wc3 = d3
+
+    a0 = st.w10
+    a1 = st.w11
+    a2 = st.w12
+    a3 = st.w13
+    b0 = st.w50
+    b1 = st.w51
+    b2 = st.w52
+    b3 = st.w53
+    c0 = st.w90
+    c1 = st.w91
+    c2 = st.w92
+    c3 = st.w93
+    d0 = st.wd0
+    d1 = st.wd1
+    d2 = st.wd2
+    d3 = st.wd3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w10 = a0
+    st.w11 = a1
+    st.w12 = a2
+    st.w13 = a3
+    st.w50 = b0
+    st.w51 = b1
+    st.w52 = b2
+    st.w53 = b3
+    st.w90 = c0
+    st.w91 = c1
+    st.w92 = c2
+    st.w93 = c3
+    st.wd0 = d0
+    st.wd1 = d1
+    st.wd2 = d2
+    st.wd3 = d3
+
+    a0 = st.w20
+    a1 = st.w21
+    a2 = st.w22
+    a3 = st.w23
+    b0 = st.w60
+    b1 = st.w61
+    b2 = st.w62
+    b3 = st.w63
+    c0 = st.wa0
+    c1 = st.wa1
+    c2 = st.wa2
+    c3 = st.wa3
+    d0 = st.we0
+    d1 = st.we1
+    d2 = st.we2
+    d3 = st.we3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w20 = a0
+    st.w21 = a1
+    st.w22 = a2
+    st.w23 = a3
+    st.w60 = b0
+    st.w61 = b1
+    st.w62 = b2
+    st.w63 = b3
+    st.wa0 = c0
+    st.wa1 = c1
+    st.wa2 = c2
+    st.wa3 = c3
+    st.we0 = d0
+    st.we1 = d1
+    st.we2 = d2
+    st.we3 = d3
+
+    a0 = st.w30
+    a1 = st.w31
+    a2 = st.w32
+    a3 = st.w33
+    b0 = st.w70
+    b1 = st.w71
+    b2 = st.w72
+    b3 = st.w73
+    c0 = st.wb0
+    c1 = st.wb1
+    c2 = st.wb2
+    c3 = st.wb3
+    d0 = st.wf0
+    d1 = st.wf1
+    d2 = st.wf2
+    d3 = st.wf3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w30 = a0
+    st.w31 = a1
+    st.w32 = a2
+    st.w33 = a3
+    st.w70 = b0
+    st.w71 = b1
+    st.w72 = b2
+    st.w73 = b3
+    st.wb0 = c0
+    st.wb1 = c1
+    st.wb2 = c2
+    st.wb3 = c3
+    st.wf0 = d0
+    st.wf1 = d1
+    st.wf2 = d2
+    st.wf3 = d3
+}
+
+/// Diagonal quarter rounds (RFC 8439 §2.1 & §2.3) across four blocks in
+/// parallel on `st`: (0,5,10,15), (1,6,11,12), (2,7,8,13), (3,4,9,14).
+/// ct: add-rotate-xor only — no branch, no secret-dependent address.
+fn diag_round4(mut st: State64) {
+    var a0 = st.w00
+    var a1 = st.w01
+    var a2 = st.w02
+    var a3 = st.w03
+    var b0 = st.w50
+    var b1 = st.w51
+    var b2 = st.w52
+    var b3 = st.w53
+    var c0 = st.wa0
+    var c1 = st.wa1
+    var c2 = st.wa2
+    var c3 = st.wa3
+    var d0 = st.wf0
+    var d1 = st.wf1
+    var d2 = st.wf2
+    var d3 = st.wf3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w00 = a0
+    st.w01 = a1
+    st.w02 = a2
+    st.w03 = a3
+    st.w50 = b0
+    st.w51 = b1
+    st.w52 = b2
+    st.w53 = b3
+    st.wa0 = c0
+    st.wa1 = c1
+    st.wa2 = c2
+    st.wa3 = c3
+    st.wf0 = d0
+    st.wf1 = d1
+    st.wf2 = d2
+    st.wf3 = d3
+
+    a0 = st.w10
+    a1 = st.w11
+    a2 = st.w12
+    a3 = st.w13
+    b0 = st.w60
+    b1 = st.w61
+    b2 = st.w62
+    b3 = st.w63
+    c0 = st.wb0
+    c1 = st.wb1
+    c2 = st.wb2
+    c3 = st.wb3
+    d0 = st.wc0
+    d1 = st.wc1
+    d2 = st.wc2
+    d3 = st.wc3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w10 = a0
+    st.w11 = a1
+    st.w12 = a2
+    st.w13 = a3
+    st.w60 = b0
+    st.w61 = b1
+    st.w62 = b2
+    st.w63 = b3
+    st.wb0 = c0
+    st.wb1 = c1
+    st.wb2 = c2
+    st.wb3 = c3
+    st.wc0 = d0
+    st.wc1 = d1
+    st.wc2 = d2
+    st.wc3 = d3
+
+    a0 = st.w20
+    a1 = st.w21
+    a2 = st.w22
+    a3 = st.w23
+    b0 = st.w70
+    b1 = st.w71
+    b2 = st.w72
+    b3 = st.w73
+    c0 = st.w80
+    c1 = st.w81
+    c2 = st.w82
+    c3 = st.w83
+    d0 = st.wd0
+    d1 = st.wd1
+    d2 = st.wd2
+    d3 = st.wd3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w20 = a0
+    st.w21 = a1
+    st.w22 = a2
+    st.w23 = a3
+    st.w70 = b0
+    st.w71 = b1
+    st.w72 = b2
+    st.w73 = b3
+    st.w80 = c0
+    st.w81 = c1
+    st.w82 = c2
+    st.w83 = c3
+    st.wd0 = d0
+    st.wd1 = d1
+    st.wd2 = d2
+    st.wd3 = d3
+
+    a0 = st.w30
+    a1 = st.w31
+    a2 = st.w32
+    a3 = st.w33
+    b0 = st.w40
+    b1 = st.w41
+    b2 = st.w42
+    b3 = st.w43
+    c0 = st.w90
+    c1 = st.w91
+    c2 = st.w92
+    c3 = st.w93
+    d0 = st.we0
+    d1 = st.we1
+    d2 = st.we2
+    d3 = st.we3
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 16 | d0 >> 16
+    d1 = d1 << 16 | d1 >> 16
+    d2 = d2 << 16 | d2 >> 16
+    d3 = d3 << 16 | d3 >> 16
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 12 | b0 >> 20
+    b1 = b1 << 12 | b1 >> 20
+    b2 = b2 << 12 | b2 >> 20
+    b3 = b3 << 12 | b3 >> 20
+    a0 = a0 + b0
+    a1 = a1 + b1
+    a2 = a2 + b2
+    a3 = a3 + b3
+    d0 = d0 ^ a0
+    d1 = d1 ^ a1
+    d2 = d2 ^ a2
+    d3 = d3 ^ a3
+    d0 = d0 << 8 | d0 >> 24
+    d1 = d1 << 8 | d1 >> 24
+    d2 = d2 << 8 | d2 >> 24
+    d3 = d3 << 8 | d3 >> 24
+    c0 = c0 + d0
+    c1 = c1 + d1
+    c2 = c2 + d2
+    c3 = c3 + d3
+    b0 = b0 ^ c0
+    b1 = b1 ^ c1
+    b2 = b2 ^ c2
+    b3 = b3 ^ c3
+    b0 = b0 << 7 | b0 >> 25
+    b1 = b1 << 7 | b1 >> 25
+    b2 = b2 << 7 | b2 >> 25
+    b3 = b3 << 7 | b3 >> 25
+    st.w30 = a0
+    st.w31 = a1
+    st.w32 = a2
+    st.w33 = a3
+    st.w40 = b0
+    st.w41 = b1
+    st.w42 = b2
+    st.w43 = b3
+    st.w90 = c0
+    st.w91 = c1
+    st.w92 = c2
+    st.w93 = c3
+    st.we0 = d0
+    st.we1 = d1
+    st.we2 = d2
+    st.we3 = d3
+}
+
+/// Compute four consecutive ChaCha20 keystream blocks (`ctr..ctr + 3`)
+/// in `st` and XOR them in place into `out[off..off + 256]`.
+fn core4_and_xor(
+    mut st: State64,
+    mut out: List[byte],
+    off: int,
+    k0: wrapping[u32],
+    k1: wrapping[u32],
+    k2: wrapping[u32],
+    k3: wrapping[u32],
+    k4: wrapping[u32],
+    k5: wrapping[u32],
+    k6: wrapping[u32],
+    k7: wrapping[u32],
+    ctr: wrapping[u32],
+    n0: wrapping[u32],
+    n1: wrapping[u32],
+    n2: wrapping[u32],
+) {
+    let s0: wrapping[u32] = 0x61707865
+    let s1: wrapping[u32] = 0x3320646e
+    let s2: wrapping[u32] = 0x79622d32
+    let s3: wrapping[u32] = 0x6b206574
+    st.w00 = s0
+    st.w01 = s0
+    st.w02 = s0
+    st.w03 = s0
+    st.w10 = s1
+    st.w11 = s1
+    st.w12 = s1
+    st.w13 = s1
+    st.w20 = s2
+    st.w21 = s2
+    st.w22 = s2
+    st.w23 = s2
+    st.w30 = s3
+    st.w31 = s3
+    st.w32 = s3
+    st.w33 = s3
+    st.w40 = k0
+    st.w41 = k0
+    st.w42 = k0
+    st.w43 = k0
+    st.w50 = k1
+    st.w51 = k1
+    st.w52 = k1
+    st.w53 = k1
+    st.w60 = k2
+    st.w61 = k2
+    st.w62 = k2
+    st.w63 = k2
+    st.w70 = k3
+    st.w71 = k3
+    st.w72 = k3
+    st.w73 = k3
+    st.w80 = k4
+    st.w81 = k4
+    st.w82 = k4
+    st.w83 = k4
+    st.w90 = k5
+    st.w91 = k5
+    st.w92 = k5
+    st.w93 = k5
+    st.wa0 = k6
+    st.wa1 = k6
+    st.wa2 = k6
+    st.wa3 = k6
+    st.wb0 = k7
+    st.wb1 = k7
+    st.wb2 = k7
+    st.wb3 = k7
+    st.wc0 = ctr
+    st.wc1 = ctr + 1
+    st.wc2 = ctr + 2
+    st.wc3 = ctr + 3
+    st.wd0 = n0
+    st.wd1 = n0
+    st.wd2 = n0
+    st.wd3 = n0
+    st.we0 = n1
+    st.we1 = n1
+    st.we2 = n1
+    st.we3 = n1
+    st.wf0 = n2
+    st.wf1 = n2
+    st.wf2 = n2
+    st.wf3 = n2
+    var r: int = 0
+    while r < 10 {
+        col_round4(mut st)
+        diag_round4(mut st)
+        r = r + 1
     }
-    nw
+    st.w00 = st.w00 + s0
+    st.w01 = st.w01 + s0
+    st.w02 = st.w02 + s0
+    st.w03 = st.w03 + s0
+    st.w10 = st.w10 + s1
+    st.w11 = st.w11 + s1
+    st.w12 = st.w12 + s1
+    st.w13 = st.w13 + s1
+    st.w20 = st.w20 + s2
+    st.w21 = st.w21 + s2
+    st.w22 = st.w22 + s2
+    st.w23 = st.w23 + s2
+    st.w30 = st.w30 + s3
+    st.w31 = st.w31 + s3
+    st.w32 = st.w32 + s3
+    st.w33 = st.w33 + s3
+    st.w40 = st.w40 + k0
+    st.w41 = st.w41 + k0
+    st.w42 = st.w42 + k0
+    st.w43 = st.w43 + k0
+    st.w50 = st.w50 + k1
+    st.w51 = st.w51 + k1
+    st.w52 = st.w52 + k1
+    st.w53 = st.w53 + k1
+    st.w60 = st.w60 + k2
+    st.w61 = st.w61 + k2
+    st.w62 = st.w62 + k2
+    st.w63 = st.w63 + k2
+    st.w70 = st.w70 + k3
+    st.w71 = st.w71 + k3
+    st.w72 = st.w72 + k3
+    st.w73 = st.w73 + k3
+    st.w80 = st.w80 + k4
+    st.w81 = st.w81 + k4
+    st.w82 = st.w82 + k4
+    st.w83 = st.w83 + k4
+    st.w90 = st.w90 + k5
+    st.w91 = st.w91 + k5
+    st.w92 = st.w92 + k5
+    st.w93 = st.w93 + k5
+    st.wa0 = st.wa0 + k6
+    st.wa1 = st.wa1 + k6
+    st.wa2 = st.wa2 + k6
+    st.wa3 = st.wa3 + k6
+    st.wb0 = st.wb0 + k7
+    st.wb1 = st.wb1 + k7
+    st.wb2 = st.wb2 + k7
+    st.wb3 = st.wb3 + k7
+    st.wc0 = st.wc0 + ctr
+    st.wc1 = st.wc1 + ctr + 1
+    st.wc2 = st.wc2 + ctr + 2
+    st.wc3 = st.wc3 + ctr + 3
+    st.wd0 = st.wd0 + n0
+    st.wd1 = st.wd1 + n0
+    st.wd2 = st.wd2 + n0
+    st.wd3 = st.wd3 + n0
+    st.we0 = st.we0 + n1
+    st.we1 = st.we1 + n1
+    st.we2 = st.we2 + n1
+    st.we3 = st.we3 + n1
+    st.wf0 = st.wf0 + n2
+    st.wf1 = st.wf1 + n2
+    st.wf2 = st.wf2 + n2
+    st.wf3 = st.wf3 + n2
+
+    if off < 0 || off + 256 > out.len {
+        return
+    }
+    let d15 = load32_le(out, off + 252) ^ st.wf3
+    out[off + 255] = (d15 >> 24 & 0xff) as int as byte
+    out[off + 254] = (d15 >> 16 & 0xff) as int as byte
+    out[off + 253] = (d15 >> 8 & 0xff) as int as byte
+    out[off + 252] = (d15 & 0xff) as int as byte
+
+    var m = load32_le(out, off) ^ st.w00
+    out[off] = (m & 0xff) as int as byte
+    out[off + 1] = (m >> 8 & 0xff) as int as byte
+    out[off + 2] = (m >> 16 & 0xff) as int as byte
+    out[off + 3] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 4) ^ st.w10
+    out[off + 4] = (m & 0xff) as int as byte
+    out[off + 5] = (m >> 8 & 0xff) as int as byte
+    out[off + 6] = (m >> 16 & 0xff) as int as byte
+    out[off + 7] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 8) ^ st.w20
+    out[off + 8] = (m & 0xff) as int as byte
+    out[off + 9] = (m >> 8 & 0xff) as int as byte
+    out[off + 10] = (m >> 16 & 0xff) as int as byte
+    out[off + 11] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 12) ^ st.w30
+    out[off + 12] = (m & 0xff) as int as byte
+    out[off + 13] = (m >> 8 & 0xff) as int as byte
+    out[off + 14] = (m >> 16 & 0xff) as int as byte
+    out[off + 15] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 16) ^ st.w40
+    out[off + 16] = (m & 0xff) as int as byte
+    out[off + 17] = (m >> 8 & 0xff) as int as byte
+    out[off + 18] = (m >> 16 & 0xff) as int as byte
+    out[off + 19] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 20) ^ st.w50
+    out[off + 20] = (m & 0xff) as int as byte
+    out[off + 21] = (m >> 8 & 0xff) as int as byte
+    out[off + 22] = (m >> 16 & 0xff) as int as byte
+    out[off + 23] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 24) ^ st.w60
+    out[off + 24] = (m & 0xff) as int as byte
+    out[off + 25] = (m >> 8 & 0xff) as int as byte
+    out[off + 26] = (m >> 16 & 0xff) as int as byte
+    out[off + 27] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 28) ^ st.w70
+    out[off + 28] = (m & 0xff) as int as byte
+    out[off + 29] = (m >> 8 & 0xff) as int as byte
+    out[off + 30] = (m >> 16 & 0xff) as int as byte
+    out[off + 31] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 32) ^ st.w80
+    out[off + 32] = (m & 0xff) as int as byte
+    out[off + 33] = (m >> 8 & 0xff) as int as byte
+    out[off + 34] = (m >> 16 & 0xff) as int as byte
+    out[off + 35] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 36) ^ st.w90
+    out[off + 36] = (m & 0xff) as int as byte
+    out[off + 37] = (m >> 8 & 0xff) as int as byte
+    out[off + 38] = (m >> 16 & 0xff) as int as byte
+    out[off + 39] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 40) ^ st.wa0
+    out[off + 40] = (m & 0xff) as int as byte
+    out[off + 41] = (m >> 8 & 0xff) as int as byte
+    out[off + 42] = (m >> 16 & 0xff) as int as byte
+    out[off + 43] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 44) ^ st.wb0
+    out[off + 44] = (m & 0xff) as int as byte
+    out[off + 45] = (m >> 8 & 0xff) as int as byte
+    out[off + 46] = (m >> 16 & 0xff) as int as byte
+    out[off + 47] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 48) ^ st.wc0
+    out[off + 48] = (m & 0xff) as int as byte
+    out[off + 49] = (m >> 8 & 0xff) as int as byte
+    out[off + 50] = (m >> 16 & 0xff) as int as byte
+    out[off + 51] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 52) ^ st.wd0
+    out[off + 52] = (m & 0xff) as int as byte
+    out[off + 53] = (m >> 8 & 0xff) as int as byte
+    out[off + 54] = (m >> 16 & 0xff) as int as byte
+    out[off + 55] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 56) ^ st.we0
+    out[off + 56] = (m & 0xff) as int as byte
+    out[off + 57] = (m >> 8 & 0xff) as int as byte
+    out[off + 58] = (m >> 16 & 0xff) as int as byte
+    out[off + 59] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 60) ^ st.wf0
+    out[off + 60] = (m & 0xff) as int as byte
+    out[off + 61] = (m >> 8 & 0xff) as int as byte
+    out[off + 62] = (m >> 16 & 0xff) as int as byte
+    out[off + 63] = (m >> 24 & 0xff) as int as byte
+
+    m = load32_le(out, off + 64) ^ st.w01
+    out[off + 64] = (m & 0xff) as int as byte
+    out[off + 65] = (m >> 8 & 0xff) as int as byte
+    out[off + 66] = (m >> 16 & 0xff) as int as byte
+    out[off + 67] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 68) ^ st.w11
+    out[off + 68] = (m & 0xff) as int as byte
+    out[off + 69] = (m >> 8 & 0xff) as int as byte
+    out[off + 70] = (m >> 16 & 0xff) as int as byte
+    out[off + 71] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 72) ^ st.w21
+    out[off + 72] = (m & 0xff) as int as byte
+    out[off + 73] = (m >> 8 & 0xff) as int as byte
+    out[off + 74] = (m >> 16 & 0xff) as int as byte
+    out[off + 75] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 76) ^ st.w31
+    out[off + 76] = (m & 0xff) as int as byte
+    out[off + 77] = (m >> 8 & 0xff) as int as byte
+    out[off + 78] = (m >> 16 & 0xff) as int as byte
+    out[off + 79] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 80) ^ st.w41
+    out[off + 80] = (m & 0xff) as int as byte
+    out[off + 81] = (m >> 8 & 0xff) as int as byte
+    out[off + 82] = (m >> 16 & 0xff) as int as byte
+    out[off + 83] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 84) ^ st.w51
+    out[off + 84] = (m & 0xff) as int as byte
+    out[off + 85] = (m >> 8 & 0xff) as int as byte
+    out[off + 86] = (m >> 16 & 0xff) as int as byte
+    out[off + 87] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 88) ^ st.w61
+    out[off + 88] = (m & 0xff) as int as byte
+    out[off + 89] = (m >> 8 & 0xff) as int as byte
+    out[off + 90] = (m >> 16 & 0xff) as int as byte
+    out[off + 91] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 92) ^ st.w71
+    out[off + 92] = (m & 0xff) as int as byte
+    out[off + 93] = (m >> 8 & 0xff) as int as byte
+    out[off + 94] = (m >> 16 & 0xff) as int as byte
+    out[off + 95] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 96) ^ st.w81
+    out[off + 96] = (m & 0xff) as int as byte
+    out[off + 97] = (m >> 8 & 0xff) as int as byte
+    out[off + 98] = (m >> 16 & 0xff) as int as byte
+    out[off + 99] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 100) ^ st.w91
+    out[off + 100] = (m & 0xff) as int as byte
+    out[off + 101] = (m >> 8 & 0xff) as int as byte
+    out[off + 102] = (m >> 16 & 0xff) as int as byte
+    out[off + 103] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 104) ^ st.wa1
+    out[off + 104] = (m & 0xff) as int as byte
+    out[off + 105] = (m >> 8 & 0xff) as int as byte
+    out[off + 106] = (m >> 16 & 0xff) as int as byte
+    out[off + 107] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 108) ^ st.wb1
+    out[off + 108] = (m & 0xff) as int as byte
+    out[off + 109] = (m >> 8 & 0xff) as int as byte
+    out[off + 110] = (m >> 16 & 0xff) as int as byte
+    out[off + 111] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 112) ^ st.wc1
+    out[off + 112] = (m & 0xff) as int as byte
+    out[off + 113] = (m >> 8 & 0xff) as int as byte
+    out[off + 114] = (m >> 16 & 0xff) as int as byte
+    out[off + 115] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 116) ^ st.wd1
+    out[off + 116] = (m & 0xff) as int as byte
+    out[off + 117] = (m >> 8 & 0xff) as int as byte
+    out[off + 118] = (m >> 16 & 0xff) as int as byte
+    out[off + 119] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 120) ^ st.we1
+    out[off + 120] = (m & 0xff) as int as byte
+    out[off + 121] = (m >> 8 & 0xff) as int as byte
+    out[off + 122] = (m >> 16 & 0xff) as int as byte
+    out[off + 123] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 124) ^ st.wf1
+    out[off + 124] = (m & 0xff) as int as byte
+    out[off + 125] = (m >> 8 & 0xff) as int as byte
+    out[off + 126] = (m >> 16 & 0xff) as int as byte
+    out[off + 127] = (m >> 24 & 0xff) as int as byte
+
+    m = load32_le(out, off + 128) ^ st.w02
+    out[off + 128] = (m & 0xff) as int as byte
+    out[off + 129] = (m >> 8 & 0xff) as int as byte
+    out[off + 130] = (m >> 16 & 0xff) as int as byte
+    out[off + 131] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 132) ^ st.w12
+    out[off + 132] = (m & 0xff) as int as byte
+    out[off + 133] = (m >> 8 & 0xff) as int as byte
+    out[off + 134] = (m >> 16 & 0xff) as int as byte
+    out[off + 135] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 136) ^ st.w22
+    out[off + 136] = (m & 0xff) as int as byte
+    out[off + 137] = (m >> 8 & 0xff) as int as byte
+    out[off + 138] = (m >> 16 & 0xff) as int as byte
+    out[off + 139] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 140) ^ st.w32
+    out[off + 140] = (m & 0xff) as int as byte
+    out[off + 141] = (m >> 8 & 0xff) as int as byte
+    out[off + 142] = (m >> 16 & 0xff) as int as byte
+    out[off + 143] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 144) ^ st.w42
+    out[off + 144] = (m & 0xff) as int as byte
+    out[off + 145] = (m >> 8 & 0xff) as int as byte
+    out[off + 146] = (m >> 16 & 0xff) as int as byte
+    out[off + 147] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 148) ^ st.w52
+    out[off + 148] = (m & 0xff) as int as byte
+    out[off + 149] = (m >> 8 & 0xff) as int as byte
+    out[off + 150] = (m >> 16 & 0xff) as int as byte
+    out[off + 151] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 152) ^ st.w62
+    out[off + 152] = (m & 0xff) as int as byte
+    out[off + 153] = (m >> 8 & 0xff) as int as byte
+    out[off + 154] = (m >> 16 & 0xff) as int as byte
+    out[off + 155] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 156) ^ st.w72
+    out[off + 156] = (m & 0xff) as int as byte
+    out[off + 157] = (m >> 8 & 0xff) as int as byte
+    out[off + 158] = (m >> 16 & 0xff) as int as byte
+    out[off + 159] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 160) ^ st.w82
+    out[off + 160] = (m & 0xff) as int as byte
+    out[off + 161] = (m >> 8 & 0xff) as int as byte
+    out[off + 162] = (m >> 16 & 0xff) as int as byte
+    out[off + 163] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 164) ^ st.w92
+    out[off + 164] = (m & 0xff) as int as byte
+    out[off + 165] = (m >> 8 & 0xff) as int as byte
+    out[off + 166] = (m >> 16 & 0xff) as int as byte
+    out[off + 167] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 168) ^ st.wa2
+    out[off + 168] = (m & 0xff) as int as byte
+    out[off + 169] = (m >> 8 & 0xff) as int as byte
+    out[off + 170] = (m >> 16 & 0xff) as int as byte
+    out[off + 171] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 172) ^ st.wb2
+    out[off + 172] = (m & 0xff) as int as byte
+    out[off + 173] = (m >> 8 & 0xff) as int as byte
+    out[off + 174] = (m >> 16 & 0xff) as int as byte
+    out[off + 175] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 176) ^ st.wc2
+    out[off + 176] = (m & 0xff) as int as byte
+    out[off + 177] = (m >> 8 & 0xff) as int as byte
+    out[off + 178] = (m >> 16 & 0xff) as int as byte
+    out[off + 179] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 180) ^ st.wd2
+    out[off + 180] = (m & 0xff) as int as byte
+    out[off + 181] = (m >> 8 & 0xff) as int as byte
+    out[off + 182] = (m >> 16 & 0xff) as int as byte
+    out[off + 183] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 184) ^ st.we2
+    out[off + 184] = (m & 0xff) as int as byte
+    out[off + 185] = (m >> 8 & 0xff) as int as byte
+    out[off + 186] = (m >> 16 & 0xff) as int as byte
+    out[off + 187] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 188) ^ st.wf2
+    out[off + 188] = (m & 0xff) as int as byte
+    out[off + 189] = (m >> 8 & 0xff) as int as byte
+    out[off + 190] = (m >> 16 & 0xff) as int as byte
+    out[off + 191] = (m >> 24 & 0xff) as int as byte
+
+    m = load32_le(out, off + 192) ^ st.w03
+    out[off + 192] = (m & 0xff) as int as byte
+    out[off + 193] = (m >> 8 & 0xff) as int as byte
+    out[off + 194] = (m >> 16 & 0xff) as int as byte
+    out[off + 195] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 196) ^ st.w13
+    out[off + 196] = (m & 0xff) as int as byte
+    out[off + 197] = (m >> 8 & 0xff) as int as byte
+    out[off + 198] = (m >> 16 & 0xff) as int as byte
+    out[off + 199] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 200) ^ st.w23
+    out[off + 200] = (m & 0xff) as int as byte
+    out[off + 201] = (m >> 8 & 0xff) as int as byte
+    out[off + 202] = (m >> 16 & 0xff) as int as byte
+    out[off + 203] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 204) ^ st.w33
+    out[off + 204] = (m & 0xff) as int as byte
+    out[off + 205] = (m >> 8 & 0xff) as int as byte
+    out[off + 206] = (m >> 16 & 0xff) as int as byte
+    out[off + 207] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 208) ^ st.w43
+    out[off + 208] = (m & 0xff) as int as byte
+    out[off + 209] = (m >> 8 & 0xff) as int as byte
+    out[off + 210] = (m >> 16 & 0xff) as int as byte
+    out[off + 211] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 212) ^ st.w53
+    out[off + 212] = (m & 0xff) as int as byte
+    out[off + 213] = (m >> 8 & 0xff) as int as byte
+    out[off + 214] = (m >> 16 & 0xff) as int as byte
+    out[off + 215] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 216) ^ st.w63
+    out[off + 216] = (m & 0xff) as int as byte
+    out[off + 217] = (m >> 8 & 0xff) as int as byte
+    out[off + 218] = (m >> 16 & 0xff) as int as byte
+    out[off + 219] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 220) ^ st.w73
+    out[off + 220] = (m & 0xff) as int as byte
+    out[off + 221] = (m >> 8 & 0xff) as int as byte
+    out[off + 222] = (m >> 16 & 0xff) as int as byte
+    out[off + 223] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 224) ^ st.w83
+    out[off + 224] = (m & 0xff) as int as byte
+    out[off + 225] = (m >> 8 & 0xff) as int as byte
+    out[off + 226] = (m >> 16 & 0xff) as int as byte
+    out[off + 227] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 228) ^ st.w93
+    out[off + 228] = (m & 0xff) as int as byte
+    out[off + 229] = (m >> 8 & 0xff) as int as byte
+    out[off + 230] = (m >> 16 & 0xff) as int as byte
+    out[off + 231] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 232) ^ st.wa3
+    out[off + 232] = (m & 0xff) as int as byte
+    out[off + 233] = (m >> 8 & 0xff) as int as byte
+    out[off + 234] = (m >> 16 & 0xff) as int as byte
+    out[off + 235] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 236) ^ st.wb3
+    out[off + 236] = (m & 0xff) as int as byte
+    out[off + 237] = (m >> 8 & 0xff) as int as byte
+    out[off + 238] = (m >> 16 & 0xff) as int as byte
+    out[off + 239] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 240) ^ st.wc3
+    out[off + 240] = (m & 0xff) as int as byte
+    out[off + 241] = (m >> 8 & 0xff) as int as byte
+    out[off + 242] = (m >> 16 & 0xff) as int as byte
+    out[off + 243] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 244) ^ st.wd3
+    out[off + 244] = (m & 0xff) as int as byte
+    out[off + 245] = (m >> 8 & 0xff) as int as byte
+    out[off + 246] = (m >> 16 & 0xff) as int as byte
+    out[off + 247] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 248) ^ st.we3
+    out[off + 248] = (m & 0xff) as int as byte
+    out[off + 249] = (m >> 8 & 0xff) as int as byte
+    out[off + 250] = (m >> 16 & 0xff) as int as byte
+    out[off + 251] = (m >> 24 & 0xff) as int as byte
 }
 
-/// One 64-byte keystream block over prepared key/nonce words —
-/// RFC 8439 §2.3.1: state setup, 10 double rounds, the add-back, the
-/// little-endian serialization. §2.3's constants are the ASCII of
-/// "expand 32-byte k".
-fn keystream_block(kw: List[int], counter: int, nw: List[int]) -> List[byte] {
-    let s0: wrapping[u64] = 0x61707865
-    let s1: wrapping[u64] = 0x3320646e
-    let s2: wrapping[u64] = 0x79622d32
-    let s3: wrapping[u64] = 0x6b206574
+/// One 64-byte ChaCha20 block (RFC 8439 §2.3.1) as sixteen 32-bit
+/// words, used for single-block tails and `poly_key`.
+fn chacha_block_words(
+    k0: wrapping[u32],
+    k1: wrapping[u32],
+    k2: wrapping[u32],
+    k3: wrapping[u32],
+    k4: wrapping[u32],
+    k5: wrapping[u32],
+    k6: wrapping[u32],
+    k7: wrapping[u32],
+    ctr: wrapping[u32],
+    n0: wrapping[u32],
+    n1: wrapping[u32],
+    n2: wrapping[u32],
+) -> BlockWords {
+    let s0: wrapping[u32] = 0x61707865
+    let s1: wrapping[u32] = 0x3320646e
+    let s2: wrapping[u32] = 0x79622d32
+    let s3: wrapping[u32] = 0x6b206574
     var x0 = s0
     var x1 = s1
     var x2 = s2
     var x3 = s3
-    var x4 = kw[0] as wrapping[u64]
-    var x5 = kw[1] as wrapping[u64]
-    var x6 = kw[2] as wrapping[u64]
-    var x7 = kw[3] as wrapping[u64]
-    var x8 = kw[4] as wrapping[u64]
-    var x9 = kw[5] as wrapping[u64]
-    var x10 = kw[6] as wrapping[u64]
-    var x11 = kw[7] as wrapping[u64]
-    var x12 = counter as wrapping[u64]
-    var x13 = nw[0] as wrapping[u64]
-    var x14 = nw[1] as wrapping[u64]
-    var x15 = nw[2] as wrapping[u64]
-    var round: int = 0
-    while round < 10 {
-        let c1 = qr(x0, x4, x8, x12)
-        x0 = c1.a
-        x4 = c1.b
-        x8 = c1.c
-        x12 = c1.d
-        let c2 = qr(x1, x5, x9, x13)
-        x1 = c2.a
-        x5 = c2.b
-        x9 = c2.c
-        x13 = c2.d
-        let c3 = qr(x2, x6, x10, x14)
-        x2 = c3.a
-        x6 = c3.b
-        x10 = c3.c
-        x14 = c3.d
-        let c4 = qr(x3, x7, x11, x15)
-        x3 = c4.a
-        x7 = c4.b
-        x11 = c4.c
-        x15 = c4.d
-        let d1 = qr(x0, x5, x10, x15)
-        x0 = d1.a
-        x5 = d1.b
-        x10 = d1.c
-        x15 = d1.d
-        let d2 = qr(x1, x6, x11, x12)
-        x1 = d2.a
-        x6 = d2.b
-        x11 = d2.c
-        x12 = d2.d
-        let d3 = qr(x2, x7, x8, x13)
-        x2 = d3.a
-        x7 = d3.b
-        x8 = d3.c
-        x13 = d3.d
-        let d4 = qr(x3, x4, x9, x14)
-        x3 = d4.a
-        x4 = d4.b
-        x9 = d4.c
-        x14 = d4.d
-        round = round + 1
+    var x4 = k0
+    var x5 = k1
+    var x6 = k2
+    var x7 = k3
+    var x8 = k4
+    var x9 = k5
+    var x10 = k6
+    var x11 = k7
+    var x12 = ctr
+    var x13 = n0
+    var x14 = n1
+    var x15 = n2
+    var r: int = 0
+    while r < 10 {
+        x0 = x0 + x4
+        x1 = x1 + x5
+        x2 = x2 + x6
+        x3 = x3 + x7
+        x12 = x12 ^ x0
+        x13 = x13 ^ x1
+        x14 = x14 ^ x2
+        x15 = x15 ^ x3
+        x12 = x12 << 16 | x12 >> 16
+        x13 = x13 << 16 | x13 >> 16
+        x14 = x14 << 16 | x14 >> 16
+        x15 = x15 << 16 | x15 >> 16
+        x8 = x8 + x12
+        x9 = x9 + x13
+        x10 = x10 + x14
+        x11 = x11 + x15
+        x4 = x4 ^ x8
+        x5 = x5 ^ x9
+        x6 = x6 ^ x10
+        x7 = x7 ^ x11
+        x4 = x4 << 12 | x4 >> 20
+        x5 = x5 << 12 | x5 >> 20
+        x6 = x6 << 12 | x6 >> 20
+        x7 = x7 << 12 | x7 >> 20
+        x0 = x0 + x4
+        x1 = x1 + x5
+        x2 = x2 + x6
+        x3 = x3 + x7
+        x12 = x12 ^ x0
+        x13 = x13 ^ x1
+        x14 = x14 ^ x2
+        x15 = x15 ^ x3
+        x12 = x12 << 8 | x12 >> 24
+        x13 = x13 << 8 | x13 >> 24
+        x14 = x14 << 8 | x14 >> 24
+        x15 = x15 << 8 | x15 >> 24
+        x8 = x8 + x12
+        x9 = x9 + x13
+        x10 = x10 + x14
+        x11 = x11 + x15
+        x4 = x4 ^ x8
+        x5 = x5 ^ x9
+        x6 = x6 ^ x10
+        x7 = x7 ^ x11
+        x4 = x4 << 7 | x4 >> 25
+        x5 = x5 << 7 | x5 >> 25
+        x6 = x6 << 7 | x6 >> 25
+        x7 = x7 << 7 | x7 >> 25
+        x0 = x0 + x5
+        x1 = x1 + x6
+        x2 = x2 + x7
+        x3 = x3 + x4
+        x15 = x15 ^ x0
+        x12 = x12 ^ x1
+        x13 = x13 ^ x2
+        x14 = x14 ^ x3
+        x15 = x15 << 16 | x15 >> 16
+        x12 = x12 << 16 | x12 >> 16
+        x13 = x13 << 16 | x13 >> 16
+        x14 = x14 << 16 | x14 >> 16
+        x10 = x10 + x15
+        x11 = x11 + x12
+        x8 = x8 + x13
+        x9 = x9 + x14
+        x5 = x5 ^ x10
+        x6 = x6 ^ x11
+        x7 = x7 ^ x8
+        x4 = x4 ^ x9
+        x5 = x5 << 12 | x5 >> 20
+        x6 = x6 << 12 | x6 >> 20
+        x7 = x7 << 12 | x7 >> 20
+        x4 = x4 << 12 | x4 >> 20
+        x0 = x0 + x5
+        x1 = x1 + x6
+        x2 = x2 + x7
+        x3 = x3 + x4
+        x15 = x15 ^ x0
+        x12 = x12 ^ x1
+        x13 = x13 ^ x2
+        x14 = x14 ^ x3
+        x15 = x15 << 8 | x15 >> 24
+        x12 = x12 << 8 | x12 >> 24
+        x13 = x13 << 8 | x13 >> 24
+        x14 = x14 << 8 | x14 >> 24
+        x10 = x10 + x15
+        x11 = x11 + x12
+        x8 = x8 + x13
+        x9 = x9 + x14
+        x5 = x5 ^ x10
+        x6 = x6 ^ x11
+        x7 = x7 ^ x8
+        x4 = x4 ^ x9
+        x5 = x5 << 7 | x5 >> 25
+        x6 = x6 << 7 | x6 >> 25
+        x7 = x7 << 7 | x7 >> 25
+        x4 = x4 << 7 | x4 >> 25
+        r = r + 1
     }
-    var out = List[byte]()
-    push_word32_le(mut out, x0 + s0 & mask32())
-    push_word32_le(mut out, x1 + s1 & mask32())
-    push_word32_le(mut out, x2 + s2 & mask32())
-    push_word32_le(mut out, x3 + s3 & mask32())
-    push_word32_le(mut out, x4 + kw[0] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x5 + kw[1] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x6 + kw[2] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x7 + kw[3] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x8 + kw[4] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x9 + kw[5] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x10 + kw[6] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x11 + kw[7] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x12 + counter as wrapping[u64] & mask32())
-    push_word32_le(mut out, x13 + nw[0] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x14 + nw[1] as wrapping[u64] & mask32())
-    push_word32_le(mut out, x15 + nw[2] as wrapping[u64] & mask32())
-    out
+    BlockWords {
+        w0: x0 + s0,
+        w1: x1 + s1,
+        w2: x2 + s2,
+        w3: x3 + s3,
+        w4: x4 + k0,
+        w5: x5 + k1,
+        w6: x6 + k2,
+        w7: x7 + k3,
+        w8: x8 + k4,
+        w9: x9 + k5,
+        wa: x10 + k6,
+        wb: x11 + k7,
+        wc: x12 + ctr,
+        wd: x13 + n0,
+        we: x14 + n1,
+        wf: x15 + n2,
+    }
+}
+
+/// XOR up to 4 bytes of one little-endian word into `out[pos..total]`.
+/// Branches compare only public lengths (`pos`, `total`).
+fn xor_word_partial(mut out: List[byte], pos: int, total: int, w: wrapping[u32]) {
+    if pos < total {
+        out[pos] = (out[pos] as int as wrapping[u32] ^ w & 0xff) as int as byte
+    }
+    if pos + 1 < total {
+        out[pos + 1] = (out[pos + 1] as int as wrapping[u32] ^ w >> 8 & 0xff) as int as byte
+    }
+    if pos + 2 < total {
+        out[pos + 2] = (out[pos + 2] as int as wrapping[u32] ^ w >> 16 & 0xff) as int as byte
+    }
+    if pos + 3 < total {
+        out[pos + 3] = (out[pos + 3] as int as wrapping[u32] ^ w >> 24 & 0xff) as int as byte
+    }
+}
+
+/// XOR one full 64-byte keystream block into `out[off..off + 64]`.
+fn xor_block_full(mut out: List[byte], off: int, bw: BlockWords) {
+    if off < 0 || off + 64 > out.len {
+        return
+    }
+    var m = load32_le(out, off + 60) ^ bw.wf
+    out[off + 63] = (m >> 24 & 0xff) as int as byte
+    out[off + 62] = (m >> 16 & 0xff) as int as byte
+    out[off + 61] = (m >> 8 & 0xff) as int as byte
+    out[off + 60] = (m & 0xff) as int as byte
+    m = load32_le(out, off) ^ bw.w0
+    out[off] = (m & 0xff) as int as byte
+    out[off + 1] = (m >> 8 & 0xff) as int as byte
+    out[off + 2] = (m >> 16 & 0xff) as int as byte
+    out[off + 3] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 4) ^ bw.w1
+    out[off + 4] = (m & 0xff) as int as byte
+    out[off + 5] = (m >> 8 & 0xff) as int as byte
+    out[off + 6] = (m >> 16 & 0xff) as int as byte
+    out[off + 7] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 8) ^ bw.w2
+    out[off + 8] = (m & 0xff) as int as byte
+    out[off + 9] = (m >> 8 & 0xff) as int as byte
+    out[off + 10] = (m >> 16 & 0xff) as int as byte
+    out[off + 11] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 12) ^ bw.w3
+    out[off + 12] = (m & 0xff) as int as byte
+    out[off + 13] = (m >> 8 & 0xff) as int as byte
+    out[off + 14] = (m >> 16 & 0xff) as int as byte
+    out[off + 15] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 16) ^ bw.w4
+    out[off + 16] = (m & 0xff) as int as byte
+    out[off + 17] = (m >> 8 & 0xff) as int as byte
+    out[off + 18] = (m >> 16 & 0xff) as int as byte
+    out[off + 19] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 20) ^ bw.w5
+    out[off + 20] = (m & 0xff) as int as byte
+    out[off + 21] = (m >> 8 & 0xff) as int as byte
+    out[off + 22] = (m >> 16 & 0xff) as int as byte
+    out[off + 23] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 24) ^ bw.w6
+    out[off + 24] = (m & 0xff) as int as byte
+    out[off + 25] = (m >> 8 & 0xff) as int as byte
+    out[off + 26] = (m >> 16 & 0xff) as int as byte
+    out[off + 27] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 28) ^ bw.w7
+    out[off + 28] = (m & 0xff) as int as byte
+    out[off + 29] = (m >> 8 & 0xff) as int as byte
+    out[off + 30] = (m >> 16 & 0xff) as int as byte
+    out[off + 31] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 32) ^ bw.w8
+    out[off + 32] = (m & 0xff) as int as byte
+    out[off + 33] = (m >> 8 & 0xff) as int as byte
+    out[off + 34] = (m >> 16 & 0xff) as int as byte
+    out[off + 35] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 36) ^ bw.w9
+    out[off + 36] = (m & 0xff) as int as byte
+    out[off + 37] = (m >> 8 & 0xff) as int as byte
+    out[off + 38] = (m >> 16 & 0xff) as int as byte
+    out[off + 39] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 40) ^ bw.wa
+    out[off + 40] = (m & 0xff) as int as byte
+    out[off + 41] = (m >> 8 & 0xff) as int as byte
+    out[off + 42] = (m >> 16 & 0xff) as int as byte
+    out[off + 43] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 44) ^ bw.wb
+    out[off + 44] = (m & 0xff) as int as byte
+    out[off + 45] = (m >> 8 & 0xff) as int as byte
+    out[off + 46] = (m >> 16 & 0xff) as int as byte
+    out[off + 47] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 48) ^ bw.wc
+    out[off + 48] = (m & 0xff) as int as byte
+    out[off + 49] = (m >> 8 & 0xff) as int as byte
+    out[off + 50] = (m >> 16 & 0xff) as int as byte
+    out[off + 51] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 52) ^ bw.wd
+    out[off + 52] = (m & 0xff) as int as byte
+    out[off + 53] = (m >> 8 & 0xff) as int as byte
+    out[off + 54] = (m >> 16 & 0xff) as int as byte
+    out[off + 55] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 56) ^ bw.we
+    out[off + 56] = (m & 0xff) as int as byte
+    out[off + 57] = (m >> 8 & 0xff) as int as byte
+    out[off + 58] = (m >> 16 & 0xff) as int as byte
+    out[off + 59] = (m >> 24 & 0xff) as int as byte
 }
 
 /// The key/nonce/counter contract shared by every ChaCha entry point:
@@ -390,7 +1752,323 @@ fn require_chacha_inputs(key: List[byte], counter: int, nonce: List[byte]) {
 /// ```
 pub fn block(key: List[byte], counter: int, nonce: List[byte]) -> List[byte] {
     require_chacha_inputs(key, counter, nonce)
-    keystream_block(key_words(key), counter, nonce_words(nonce))
+    if key.len != 32 || nonce.len != 12 {
+        return List[byte]()
+    }
+    let s0: wrapping[u32] = 0x61707865
+    let s1: wrapping[u32] = 0x3320646e
+    let s2: wrapping[u32] = 0x79622d32
+    let s3: wrapping[u32] = 0x6b206574
+    let k0 = load32_le(key, 0)
+    let k1 = load32_le(key, 4)
+    let k2 = load32_le(key, 8)
+    let k3 = load32_le(key, 12)
+    let k4 = load32_le(key, 16)
+    let k5 = load32_le(key, 20)
+    let k6 = load32_le(key, 24)
+    let k7 = load32_le(key, 28)
+    let ctr = counter as wrapping[u32]
+    let n0 = load32_le(nonce, 0)
+    let n1 = load32_le(nonce, 4)
+    let n2 = load32_le(nonce, 8)
+    var x0 = s0
+    var x1 = s1
+    var x2 = s2
+    var x3 = s3
+    var x4 = k0
+    var x5 = k1
+    var x6 = k2
+    var x7 = k3
+    var x8 = k4
+    var x9 = k5
+    var x10 = k6
+    var x11 = k7
+    var x12 = ctr
+    var x13 = n0
+    var x14 = n1
+    var x15 = n2
+    var r: int = 0
+    while r < 5 {
+        x0 = x0 + x4
+        x1 = x1 + x5
+        x2 = x2 + x6
+        x3 = x3 + x7
+        x12 = x12 ^ x0
+        x13 = x13 ^ x1
+        x14 = x14 ^ x2
+        x15 = x15 ^ x3
+        x12 = x12 << 16 | x12 >> 16
+        x13 = x13 << 16 | x13 >> 16
+        x14 = x14 << 16 | x14 >> 16
+        x15 = x15 << 16 | x15 >> 16
+        x8 = x8 + x12
+        x9 = x9 + x13
+        x10 = x10 + x14
+        x11 = x11 + x15
+        x4 = x4 ^ x8
+        x5 = x5 ^ x9
+        x6 = x6 ^ x10
+        x7 = x7 ^ x11
+        x4 = x4 << 12 | x4 >> 20
+        x5 = x5 << 12 | x5 >> 20
+        x6 = x6 << 12 | x6 >> 20
+        x7 = x7 << 12 | x7 >> 20
+        x0 = x0 + x4
+        x1 = x1 + x5
+        x2 = x2 + x6
+        x3 = x3 + x7
+        x12 = x12 ^ x0
+        x13 = x13 ^ x1
+        x14 = x14 ^ x2
+        x15 = x15 ^ x3
+        x12 = x12 << 8 | x12 >> 24
+        x13 = x13 << 8 | x13 >> 24
+        x14 = x14 << 8 | x14 >> 24
+        x15 = x15 << 8 | x15 >> 24
+        x8 = x8 + x12
+        x9 = x9 + x13
+        x10 = x10 + x14
+        x11 = x11 + x15
+        x4 = x4 ^ x8
+        x5 = x5 ^ x9
+        x6 = x6 ^ x10
+        x7 = x7 ^ x11
+        x4 = x4 << 7 | x4 >> 25
+        x5 = x5 << 7 | x5 >> 25
+        x6 = x6 << 7 | x6 >> 25
+        x7 = x7 << 7 | x7 >> 25
+        x0 = x0 + x5
+        x1 = x1 + x6
+        x2 = x2 + x7
+        x3 = x3 + x4
+        x15 = x15 ^ x0
+        x12 = x12 ^ x1
+        x13 = x13 ^ x2
+        x14 = x14 ^ x3
+        x15 = x15 << 16 | x15 >> 16
+        x12 = x12 << 16 | x12 >> 16
+        x13 = x13 << 16 | x13 >> 16
+        x14 = x14 << 16 | x14 >> 16
+        x10 = x10 + x15
+        x11 = x11 + x12
+        x8 = x8 + x13
+        x9 = x9 + x14
+        x5 = x5 ^ x10
+        x6 = x6 ^ x11
+        x7 = x7 ^ x8
+        x4 = x4 ^ x9
+        x5 = x5 << 12 | x5 >> 20
+        x6 = x6 << 12 | x6 >> 20
+        x7 = x7 << 12 | x7 >> 20
+        x4 = x4 << 12 | x4 >> 20
+        x0 = x0 + x5
+        x1 = x1 + x6
+        x2 = x2 + x7
+        x3 = x3 + x4
+        x15 = x15 ^ x0
+        x12 = x12 ^ x1
+        x13 = x13 ^ x2
+        x14 = x14 ^ x3
+        x15 = x15 << 8 | x15 >> 24
+        x12 = x12 << 8 | x12 >> 24
+        x13 = x13 << 8 | x13 >> 24
+        x14 = x14 << 8 | x14 >> 24
+        x10 = x10 + x15
+        x11 = x11 + x12
+        x8 = x8 + x13
+        x9 = x9 + x14
+        x5 = x5 ^ x10
+        x6 = x6 ^ x11
+        x7 = x7 ^ x8
+        x4 = x4 ^ x9
+        x5 = x5 << 7 | x5 >> 25
+        x6 = x6 << 7 | x6 >> 25
+        x7 = x7 << 7 | x7 >> 25
+        x4 = x4 << 7 | x4 >> 25
+
+        x0 = x0 + x4
+        x1 = x1 + x5
+        x2 = x2 + x6
+        x3 = x3 + x7
+        x12 = x12 ^ x0
+        x13 = x13 ^ x1
+        x14 = x14 ^ x2
+        x15 = x15 ^ x3
+        x12 = x12 << 16 | x12 >> 16
+        x13 = x13 << 16 | x13 >> 16
+        x14 = x14 << 16 | x14 >> 16
+        x15 = x15 << 16 | x15 >> 16
+        x8 = x8 + x12
+        x9 = x9 + x13
+        x10 = x10 + x14
+        x11 = x11 + x15
+        x4 = x4 ^ x8
+        x5 = x5 ^ x9
+        x6 = x6 ^ x10
+        x7 = x7 ^ x11
+        x4 = x4 << 12 | x4 >> 20
+        x5 = x5 << 12 | x5 >> 20
+        x6 = x6 << 12 | x6 >> 20
+        x7 = x7 << 12 | x7 >> 20
+        x0 = x0 + x4
+        x1 = x1 + x5
+        x2 = x2 + x6
+        x3 = x3 + x7
+        x12 = x12 ^ x0
+        x13 = x13 ^ x1
+        x14 = x14 ^ x2
+        x15 = x15 ^ x3
+        x12 = x12 << 8 | x12 >> 24
+        x13 = x13 << 8 | x13 >> 24
+        x14 = x14 << 8 | x14 >> 24
+        x15 = x15 << 8 | x15 >> 24
+        x8 = x8 + x12
+        x9 = x9 + x13
+        x10 = x10 + x14
+        x11 = x11 + x15
+        x4 = x4 ^ x8
+        x5 = x5 ^ x9
+        x6 = x6 ^ x10
+        x7 = x7 ^ x11
+        x4 = x4 << 7 | x4 >> 25
+        x5 = x5 << 7 | x5 >> 25
+        x6 = x6 << 7 | x6 >> 25
+        x7 = x7 << 7 | x7 >> 25
+        x0 = x0 + x5
+        x1 = x1 + x6
+        x2 = x2 + x7
+        x3 = x3 + x4
+        x15 = x15 ^ x0
+        x12 = x12 ^ x1
+        x13 = x13 ^ x2
+        x14 = x14 ^ x3
+        x15 = x15 << 16 | x15 >> 16
+        x12 = x12 << 16 | x12 >> 16
+        x13 = x13 << 16 | x13 >> 16
+        x14 = x14 << 16 | x14 >> 16
+        x10 = x10 + x15
+        x11 = x11 + x12
+        x8 = x8 + x13
+        x9 = x9 + x14
+        x5 = x5 ^ x10
+        x6 = x6 ^ x11
+        x7 = x7 ^ x8
+        x4 = x4 ^ x9
+        x5 = x5 << 12 | x5 >> 20
+        x6 = x6 << 12 | x6 >> 20
+        x7 = x7 << 12 | x7 >> 20
+        x4 = x4 << 12 | x4 >> 20
+        x0 = x0 + x5
+        x1 = x1 + x6
+        x2 = x2 + x7
+        x3 = x3 + x4
+        x15 = x15 ^ x0
+        x12 = x12 ^ x1
+        x13 = x13 ^ x2
+        x14 = x14 ^ x3
+        x15 = x15 << 8 | x15 >> 24
+        x12 = x12 << 8 | x12 >> 24
+        x13 = x13 << 8 | x13 >> 24
+        x14 = x14 << 8 | x14 >> 24
+        x10 = x10 + x15
+        x11 = x11 + x12
+        x8 = x8 + x13
+        x9 = x9 + x14
+        x5 = x5 ^ x10
+        x6 = x6 ^ x11
+        x7 = x7 ^ x8
+        x4 = x4 ^ x9
+        x5 = x5 << 7 | x5 >> 25
+        x6 = x6 << 7 | x6 >> 25
+        x7 = x7 << 7 | x7 >> 25
+        x4 = x4 << 7 | x4 >> 25
+        r = r + 1
+    }
+    let m0 = x0 + s0
+    let m1 = x1 + s1
+    let m2 = x2 + s2
+    let m3 = x3 + s3
+    let m4 = x4 + k0
+    let m5 = x5 + k1
+    let m6 = x6 + k2
+    let m7 = x7 + k3
+    let m8 = x8 + k4
+    let m9 = x9 + k5
+    let m10 = x10 + k6
+    let m11 = x11 + k7
+    let m12 = x12 + ctr
+    let m13 = x13 + n0
+    let m14 = x14 + n1
+    let m15 = x15 + n2
+    var out = "0000000000000000000000000000000000000000000000000000000000000000".bytes()
+    if out.len < 64 {
+        return out
+    }
+    out[0] = (m0 & 0xff) as int as byte
+    out[1] = (m0 >> 8 & 0xff) as int as byte
+    out[2] = (m0 >> 16 & 0xff) as int as byte
+    out[3] = (m0 >> 24 & 0xff) as int as byte
+    out[4] = (m1 & 0xff) as int as byte
+    out[5] = (m1 >> 8 & 0xff) as int as byte
+    out[6] = (m1 >> 16 & 0xff) as int as byte
+    out[7] = (m1 >> 24 & 0xff) as int as byte
+    out[8] = (m2 & 0xff) as int as byte
+    out[9] = (m2 >> 8 & 0xff) as int as byte
+    out[10] = (m2 >> 16 & 0xff) as int as byte
+    out[11] = (m2 >> 24 & 0xff) as int as byte
+    out[12] = (m3 & 0xff) as int as byte
+    out[13] = (m3 >> 8 & 0xff) as int as byte
+    out[14] = (m3 >> 16 & 0xff) as int as byte
+    out[15] = (m3 >> 24 & 0xff) as int as byte
+    out[16] = (m4 & 0xff) as int as byte
+    out[17] = (m4 >> 8 & 0xff) as int as byte
+    out[18] = (m4 >> 16 & 0xff) as int as byte
+    out[19] = (m4 >> 24 & 0xff) as int as byte
+    out[20] = (m5 & 0xff) as int as byte
+    out[21] = (m5 >> 8 & 0xff) as int as byte
+    out[22] = (m5 >> 16 & 0xff) as int as byte
+    out[23] = (m5 >> 24 & 0xff) as int as byte
+    out[24] = (m6 & 0xff) as int as byte
+    out[25] = (m6 >> 8 & 0xff) as int as byte
+    out[26] = (m6 >> 16 & 0xff) as int as byte
+    out[27] = (m6 >> 24 & 0xff) as int as byte
+    out[28] = (m7 & 0xff) as int as byte
+    out[29] = (m7 >> 8 & 0xff) as int as byte
+    out[30] = (m7 >> 16 & 0xff) as int as byte
+    out[31] = (m7 >> 24 & 0xff) as int as byte
+    out[32] = (m8 & 0xff) as int as byte
+    out[33] = (m8 >> 8 & 0xff) as int as byte
+    out[34] = (m8 >> 16 & 0xff) as int as byte
+    out[35] = (m8 >> 24 & 0xff) as int as byte
+    out[36] = (m9 & 0xff) as int as byte
+    out[37] = (m9 >> 8 & 0xff) as int as byte
+    out[38] = (m9 >> 16 & 0xff) as int as byte
+    out[39] = (m9 >> 24 & 0xff) as int as byte
+    out[40] = (m10 & 0xff) as int as byte
+    out[41] = (m10 >> 8 & 0xff) as int as byte
+    out[42] = (m10 >> 16 & 0xff) as int as byte
+    out[43] = (m10 >> 24 & 0xff) as int as byte
+    out[44] = (m11 & 0xff) as int as byte
+    out[45] = (m11 >> 8 & 0xff) as int as byte
+    out[46] = (m11 >> 16 & 0xff) as int as byte
+    out[47] = (m11 >> 24 & 0xff) as int as byte
+    out[48] = (m12 & 0xff) as int as byte
+    out[49] = (m12 >> 8 & 0xff) as int as byte
+    out[50] = (m12 >> 16 & 0xff) as int as byte
+    out[51] = (m12 >> 24 & 0xff) as int as byte
+    out[52] = (m13 & 0xff) as int as byte
+    out[53] = (m13 >> 8 & 0xff) as int as byte
+    out[54] = (m13 >> 16 & 0xff) as int as byte
+    out[55] = (m13 >> 24 & 0xff) as int as byte
+    out[56] = (m14 & 0xff) as int as byte
+    out[57] = (m14 >> 8 & 0xff) as int as byte
+    out[58] = (m14 >> 16 & 0xff) as int as byte
+    out[59] = (m14 >> 24 & 0xff) as int as byte
+    out[60] = (m15 & 0xff) as int as byte
+    out[61] = (m15 >> 8 & 0xff) as int as byte
+    out[62] = (m15 >> 16 & 0xff) as int as byte
+    out[63] = (m15 >> 24 & 0xff) as int as byte
+    out
 }
 
 /// The ChaCha20 stream cipher (RFC 8439 §2.4): XORs `data` with the
@@ -400,9 +2078,8 @@ pub fn block(key: List[byte], counter: int, nonce: List[byte]) -> List[byte] {
 /// block counter would wrap — §2.4's note: the cipher is defined for
 /// at most 2^32 blocks from the starting counter (with counter 1
 /// that is ~256 GiB, theoretical; the guard is one comparison).
-/// ct: as `block` — the per-byte XOR touches every element
-/// unconditionally, the keystream index is `pos % 64` (public), and
-/// block boundaries depend on the LENGTH alone.
+/// ct: as `block` — every element is XORed unconditionally and block
+/// boundaries depend on the LENGTH alone.
 ///
 /// ```wolf-doc-example
 /// let key = "wolf demo: a 32-byte chacha key!".bytes()
@@ -424,17 +2101,57 @@ pub fn stream_xor(
             assert(false, "chacha20: message spans past the 32-bit block counter (RFC 8439 s2.4)")
         }
     }
-    let kw = key_words(key)
-    let nw = nonce_words(nonce)
-    var out = List[byte]()
-    var ks = List[byte]()
-    var pos: int = 0
-    for m in data {
-        if pos & 63 == 0 {
-            ks = keystream_block(kw, counter + (pos >> 6), nw)
+    var out = data[0..data.len]
+    let total = out.len
+    if total == 0 || key.len != 32 || nonce.len != 12 {
+        return out
+    }
+    let k0 = load32_le(key, 0)
+    let k1 = load32_le(key, 4)
+    let k2 = load32_le(key, 8)
+    let k3 = load32_le(key, 12)
+    let k4 = load32_le(key, 16)
+    let k5 = load32_le(key, 20)
+    let k6 = load32_le(key, 24)
+    let k7 = load32_le(key, 28)
+    let n0 = load32_le(nonce, 0)
+    let n1 = load32_le(nonce, 4)
+    let n2 = load32_le(nonce, 8)
+    var ctr = counter as wrapping[u32]
+    var off: int = 0
+    if total >= 256 {
+        var st = zero_state64()
+        let limit4 = total - 255
+        while off < limit4 {
+            core4_and_xor(mut st, mut out, off, k0, k1, k2, k3, k4, k5, k6, k7, ctr, n0, n1, n2)
+            ctr = ctr + 4
+            off = off + 256
         }
-        (mut out).push(xor_byte(m as int, ks[pos & 63] as int) as byte)
-        pos = pos + 1
+    }
+    while off + 64 <= total {
+        let bw = chacha_block_words(k0, k1, k2, k3, k4, k5, k6, k7, ctr, n0, n1, n2)
+        xor_block_full(mut out, off, bw)
+        ctr = ctr + 1
+        off = off + 64
+    }
+    if off < total {
+        let bw = chacha_block_words(k0, k1, k2, k3, k4, k5, k6, k7, ctr, n0, n1, n2)
+        xor_word_partial(mut out, off, total, bw.w0)
+        xor_word_partial(mut out, off + 4, total, bw.w1)
+        xor_word_partial(mut out, off + 8, total, bw.w2)
+        xor_word_partial(mut out, off + 12, total, bw.w3)
+        xor_word_partial(mut out, off + 16, total, bw.w4)
+        xor_word_partial(mut out, off + 20, total, bw.w5)
+        xor_word_partial(mut out, off + 24, total, bw.w6)
+        xor_word_partial(mut out, off + 28, total, bw.w7)
+        xor_word_partial(mut out, off + 32, total, bw.w8)
+        xor_word_partial(mut out, off + 36, total, bw.w9)
+        xor_word_partial(mut out, off + 40, total, bw.wa)
+        xor_word_partial(mut out, off + 44, total, bw.wb)
+        xor_word_partial(mut out, off + 48, total, bw.wc)
+        xor_word_partial(mut out, off + 52, total, bw.wd)
+        xor_word_partial(mut out, off + 56, total, bw.we)
+        xor_word_partial(mut out, off + 60, total, bw.wf)
     }
     out
 }
@@ -742,8 +2459,61 @@ fn push_tag_word(mut out: List[byte], w: int) {
 /// chacha20.poly_key(key, "twelve bytes".bytes()).len == 32
 /// ```
 pub fn poly_key(key: List[byte], nonce: List[byte]) -> List[byte] {
-    let ks = block(key, 0, nonce)
-    ks[0..32]
+    require_chacha_inputs(key, 0, nonce)
+    if key.len != 32 || nonce.len != 12 {
+        return List[byte]()
+    }
+    let bw = chacha_block_words(
+        load32_le(key, 0),
+        load32_le(key, 4),
+        load32_le(key, 8),
+        load32_le(key, 12),
+        load32_le(key, 16),
+        load32_le(key, 20),
+        load32_le(key, 24),
+        load32_le(key, 28),
+        0,
+        load32_le(nonce, 0),
+        load32_le(nonce, 4),
+        load32_le(nonce, 8),
+    )
+    var out = "00000000000000000000000000000000".bytes()
+    if out.len < 32 {
+        return out
+    }
+    out[0] = (bw.w0 & 0xff) as int as byte
+    out[1] = (bw.w0 >> 8 & 0xff) as int as byte
+    out[2] = (bw.w0 >> 16 & 0xff) as int as byte
+    out[3] = (bw.w0 >> 24 & 0xff) as int as byte
+    out[4] = (bw.w1 & 0xff) as int as byte
+    out[5] = (bw.w1 >> 8 & 0xff) as int as byte
+    out[6] = (bw.w1 >> 16 & 0xff) as int as byte
+    out[7] = (bw.w1 >> 24 & 0xff) as int as byte
+    out[8] = (bw.w2 & 0xff) as int as byte
+    out[9] = (bw.w2 >> 8 & 0xff) as int as byte
+    out[10] = (bw.w2 >> 16 & 0xff) as int as byte
+    out[11] = (bw.w2 >> 24 & 0xff) as int as byte
+    out[12] = (bw.w3 & 0xff) as int as byte
+    out[13] = (bw.w3 >> 8 & 0xff) as int as byte
+    out[14] = (bw.w3 >> 16 & 0xff) as int as byte
+    out[15] = (bw.w3 >> 24 & 0xff) as int as byte
+    out[16] = (bw.w4 & 0xff) as int as byte
+    out[17] = (bw.w4 >> 8 & 0xff) as int as byte
+    out[18] = (bw.w4 >> 16 & 0xff) as int as byte
+    out[19] = (bw.w4 >> 24 & 0xff) as int as byte
+    out[20] = (bw.w5 & 0xff) as int as byte
+    out[21] = (bw.w5 >> 8 & 0xff) as int as byte
+    out[22] = (bw.w5 >> 16 & 0xff) as int as byte
+    out[23] = (bw.w5 >> 24 & 0xff) as int as byte
+    out[24] = (bw.w6 & 0xff) as int as byte
+    out[25] = (bw.w6 >> 8 & 0xff) as int as byte
+    out[26] = (bw.w6 >> 16 & 0xff) as int as byte
+    out[27] = (bw.w6 >> 24 & 0xff) as int as byte
+    out[28] = (bw.w7 & 0xff) as int as byte
+    out[29] = (bw.w7 >> 8 & 0xff) as int as byte
+    out[30] = (bw.w7 >> 16 & 0xff) as int as byte
+    out[31] = (bw.w7 >> 24 & 0xff) as int as byte
+    out
 }
 
 /// §2.8's MAC transcript: aad, zero-padded to 16; ciphertext,
