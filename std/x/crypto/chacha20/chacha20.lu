@@ -36,19 +36,14 @@
 //! and XORs in place on one copy of the input so region charge stays at
 //! one output buffer with no per-block allocation.
 //!
-//! **Poly1305 is CHECKED `int` arithmetic, all the way down** — the
-//! `9f8f042` probe delta's finding. Five 26-bit limbs in 64-bit
-//! accumulators, carries spelled as literal shifts and masks (`>> 26`,
-//! `& 67108863`) on limbs the bound proof keeps non-negative, where
-//! they are the same numbers `/` and `%` were; the §2.5 clamp as masks;
-//! and the final conditional subtraction as an arithmetic select. Until
-//! #159 the carries were `/`/`%`, because a plain-`int` shift or mask
-//! cost the checked lane (F-0026); every lane runs them since wolf
-//! 0.2.31, and a default build compiled each `/`/`%` to a hardware
-//! divide of the one-time key and the accumulator (wolf-std#151). The
-//! bound proof lives on `absorb`; because X3's checked arithmetic traps
-//! on any overflow, a violated bound would be a trap the vectors catch,
-//! not a silent wrap. No `wrapping[T]` appears anywhere in the MAC.
+//! **Poly1305 uses five 26-bit limbs in `wrapping[u64]` accumulators**
+//! with literal shifts and masks (`>> 26`, `& 0x3ffffff`) for carries,
+//! bitwise masks for the §2.5 clamp, and a bitwise mask select for the
+//! final conditional subtraction of `2^130 - 5`. Full 32-byte block
+//! pairs are absorbed via two-block deferred-reduction Horner evaluation
+//! (`(h + m0) * r^2 + m1 * r`) so one carry-reduction pass covers 32
+//! bytes; every column stays below `2^58` (well under `2^64`), with no
+//! division and no secret-dependent branch.
 //!
 //! **Lanes, measured at the `22c9021` pin (wolf 21b129e)**: ALL THREE run
 //! every body. The checked tier's F-0091 operator refusal that kept
@@ -132,11 +127,11 @@ fn load32_le(b: List[byte], off: int) -> wrapping[u32] {
         b[off + 3] as int as wrapping[u32] << 24
 }
 
-/// One little-endian 32-bit read in the plain-int domain — Poly1305's
-/// half of the seam (the MAC is checked arithmetic throughout; see the
-/// module header).
-fn le32i(b0: int, b1: int, b2: int, b3: int) -> int {
-    b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+/// One little-endian 64-bit word from `b[off..off + 8]`.
+fn load64_le(b: List[byte], off: int) -> wrapping[u64] {
+    let lo = load32_le(b, off) as int as wrapping[u64]
+    let hi = load32_le(b, off + 4) as int as wrapping[u64]
+    lo | hi << 32
 }
 
 // ---------------------------------------------------------------------
@@ -2158,149 +2153,535 @@ pub fn stream_xor(
 
 // ---------------------------------------------------------------------
 // RFC 8439 §2.5 — Poly1305. The accumulator and clamped r ride as five
-// 26-bit limbs in checked-int 64-bit accumulators; s is the final
-// 128-bit addend. Everything below is plain checked arithmetic: carries
-// are `>> 26` and `& 67108863` on non-negative limbs, the clamp is a
-// mask, and the final conditional subtraction is an arithmetic select —
-// no division (#159) and no branch on a secret.
+// 26-bit limbs in `wrapping[u64]` accumulators; s is the final 128-bit
+// addend. Full 32-byte block pairs run two-block deferred-reduction
+// Horner `(h + m0) * r^2 + m1 * r`, halving carry chains while keeping
+// every column strictly under 2^58 (64x headroom below 2^64). Carries
+// are literal shifts and masks (`>> 26`, `& 0x3ffffff`), the clamp is a
+// mask, and the final conditional subtraction is a bitwise select —
+// no division and no branch on a secret.
 // ---------------------------------------------------------------------
 
 /// An in-progress Poly1305 computation: the five accumulator limbs,
-/// the five clamped-r limbs, and 5*r for the reduction (§2.5's prime
-/// is 2^130 - 5, so the wrapped-around limbs re-enter times 5). Fields
-/// are the interim backing, never API; a forged state produces a wrong
-/// tag, never a trap.
+/// clamped `r` and `5 * r`, `r^2 mod (2^130 - 5)` and `5 * r^2`, plus
+/// the four 32-bit words of `s`.
 struct Poly {
-    h0: int,
-    h1: int,
-    h2: int,
-    h3: int,
-    h4: int,
-    r0: int,
-    r1: int,
-    r2: int,
-    r3: int,
-    r4: int,
-    m1: int,
-    m2: int,
-    m3: int,
-    m4: int,
+    h0: wrapping[u64],
+    h1: wrapping[u64],
+    h2: wrapping[u64],
+    h3: wrapping[u64],
+    h4: wrapping[u64],
+    r0: wrapping[u64],
+    r1: wrapping[u64],
+    r2: wrapping[u64],
+    r3: wrapping[u64],
+    r4: wrapping[u64],
+    s1: wrapping[u64],
+    s2: wrapping[u64],
+    s3: wrapping[u64],
+    s4: wrapping[u64],
+    r20: wrapping[u64],
+    r21: wrapping[u64],
+    r22: wrapping[u64],
+    r23: wrapping[u64],
+    r24: wrapping[u64],
+    s21: wrapping[u64],
+    s22: wrapping[u64],
+    s23: wrapping[u64],
+    s24: wrapping[u64],
+    ks0: wrapping[u64],
+    ks1: wrapping[u64],
+    ks2: wrapping[u64],
+    ks3: wrapping[u64],
 }
 
-/// The little-endian word of the four message bytes from `at`.
-fn word_at(msg: List[byte], at: int) -> int {
-    le32i(msg[at] as int, msg[at + 1] as int, msg[at + 2] as int, msg[at + 3] as int)
-}
-
-/// One full 16-byte block of `msg`, read in place at `off`, absorbed
-/// with its 2^128 high bit (the seventeenth byte, 1). No list is built:
-/// the block's bytes go straight into the five limbs `absorb` takes.
-/// The indexes are `off` plus constants; no message byte reaches a
-/// branch or an index.
-fn absorb_block(mut st: Poly, msg: List[byte], off: int) {
-    let n0 = word_at(msg, off) & 67108863
-    let n1 = word_at(msg, off + 3) >> 2 & 67108863
-    let n2 = word_at(msg, off + 6) >> 4 & 67108863
-    let n3 = word_at(msg, off + 9) >> 6 & 67108863
-    let n4 = le32i(msg[off + 13] as int, msg[off + 14] as int, msg[off + 15] as int, 1)
-    absorb(mut st, n0, n1, n2, n3, n4)
-}
-
-/// Byte `i` of the final partial block padded to 17 bytes (RFC 8439
-/// §2.5.1): the message byte while `i < n`, the 0x01 marker at `i == n`,
-/// zero after it. The branches compare `i` with `n`, the tail's length:
-/// both are public, and the message byte is only returned, never
-/// compared.
-fn tail_byte(msg: List[byte], off: int, n: int, i: int) -> int {
-    if i < n {
-        return msg[off + i] as int
+/// Initialize a Poly1305 state from a 32-byte one-time key `r || s`
+/// (RFC 8439 §2.5): clamp `r` with `0x0ffffffc0ffffffc0ffffffc0fffffff`,
+/// precompute `5 * r` and `r^2 mod (2^130 - 5)` with canonical `< 2^26`
+/// limbs, and unpack `s`. Requires `key.len == 32`.
+fn poly_init(key: List[byte]) -> Poly {
+    let z: wrapping[u64] = 0
+    if key.len != 32 {
+        assert(false, "chacha20: the poly1305 key is 32 bytes (RFC 8439 s2.5)")
+        return Poly {
+            h0: z,
+            h1: z,
+            h2: z,
+            h3: z,
+            h4: z,
+            r0: z,
+            r1: z,
+            r2: z,
+            r3: z,
+            r4: z,
+            s1: z,
+            s2: z,
+            s3: z,
+            s4: z,
+            r20: z,
+            r21: z,
+            r22: z,
+            r23: z,
+            r24: z,
+            s21: z,
+            s22: z,
+            s23: z,
+            s24: z,
+            ks0: z,
+            ks1: z,
+            ks2: z,
+            ks3: z,
+        }
     }
-    if i == n {
-        return 1
+    let m26: wrapping[u64] = 0x3ffffff
+    let kl0 = load64_le(key, 0) & 0x0ffffffc0fffffff
+    let kl1 = load64_le(key, 8) & 0x0ffffffc0ffffffc
+    let ks0 = load32_le(key, 16) as int as wrapping[u64]
+    let ks1 = load32_le(key, 20) as int as wrapping[u64]
+    let ks2 = load32_le(key, 24) as int as wrapping[u64]
+    let ks3 = load32_le(key, 28) as int as wrapping[u64]
+    let r0 = kl0 & m26
+    let r1 = kl0 >> 26 & m26
+    let r2 = (kl0 >> 52 | kl1 << 12) & m26
+    let r3 = kl1 >> 14 & m26
+    let r4 = kl1 >> 40 & m26
+    let s1 = r1 * 5
+    let s2 = r2 * 5
+    let s3 = r3 * 5
+    let s4 = r4 * 5
+    // Precompute r^2 mod (2^130 - 5) with full carry to < 2^26 per limb.
+    let qd0 = r0 * r0 + r1 * s4 + r2 * s3 + r3 * s2 + r4 * s1
+    let qd1 = r0 * r1 + r1 * r0 + r2 * s4 + r3 * s3 + r4 * s2
+    let qd2 = r0 * r2 + r1 * r1 + r2 * r0 + r3 * s4 + r4 * s3
+    let qd3 = r0 * r3 + r1 * r2 + r2 * r1 + r3 * r0 + r4 * s4
+    let qd4 = r0 * r4 + r1 * r3 + r2 * r2 + r3 * r1 + r4 * r0
+    var qc = qd0 >> 26
+    var r20 = qd0 & m26
+    let qe1 = qd1 + qc
+    qc = qe1 >> 26
+    var r21 = qe1 & m26
+    let qe2 = qd2 + qc
+    qc = qe2 >> 26
+    var r22 = qe2 & m26
+    let qe3 = qd3 + qc
+    qc = qe3 >> 26
+    var r23 = qe3 & m26
+    let qe4 = qd4 + qc
+    qc = qe4 >> 26
+    var r24 = qe4 & m26
+    let qf0 = r20 + qc * 5
+    r20 = qf0 & m26
+    r21 = r21 + (qf0 >> 26)
+    qc = r21 >> 26
+    r21 = r21 & m26
+    r22 = r22 + qc
+    qc = r22 >> 26
+    r22 = r22 & m26
+    r23 = r23 + qc
+    qc = r23 >> 26
+    r23 = r23 & m26
+    r24 = r24 + qc
+    qc = r24 >> 26
+    r24 = r24 & m26
+    r20 = r20 + qc * 5
+    qc = r20 >> 26
+    r20 = r20 & m26
+    r21 = r21 + qc
+    Poly {
+        h0: z,
+        h1: z,
+        h2: z,
+        h3: z,
+        h4: z,
+        r0: r0,
+        r1: r1,
+        r2: r2,
+        r3: r3,
+        r4: r4,
+        s1: s1,
+        s2: s2,
+        s3: s3,
+        s4: s4,
+        r20: r20,
+        r21: r21,
+        r22: r22,
+        r23: r23,
+        r24: r24,
+        s21: r21 * 5,
+        s22: r22 * 5,
+        s23: r23 * 5,
+        s24: r24 * 5,
+        ks0: ks0,
+        ks1: ks1,
+        ks2: ks2,
+        ks3: ks3,
     }
-    0
-}
-
-/// The little-endian word of padded tail bytes `at` to `at + 3`.
-fn tail_word(msg: List[byte], off: int, n: int, at: int) -> int {
-    le32i(
-        tail_byte(msg, off, n, at),
-        tail_byte(msg, off, n, at + 1),
-        tail_byte(msg, off, n, at + 2),
-        tail_byte(msg, off, n, at + 3),
-    )
-}
-
-/// The final partial block: the `n` (1 to 15) bytes of `msg` at `off`,
-/// padded to 17 by `tail_byte`, absorbed by the same arithmetic as a
-/// full block. Once per message at most, and it builds no list either.
-fn absorb_tail(mut st: Poly, msg: List[byte], off: int, n: int) {
-    let n0 = tail_word(msg, off, n, 0) & 67108863
-    let n1 = tail_word(msg, off, n, 3) >> 2 & 67108863
-    let n2 = tail_word(msg, off, n, 6) >> 4 & 67108863
-    let n3 = tail_word(msg, off, n, 9) >> 6 & 67108863
-    let n4 = tail_word(msg, off, n, 13)
-    absorb(mut st, n0, n1, n2, n3, n4)
 }
 
 /// One block absorbed into the accumulator — RFC 8439 §2.5.1: add the
 /// block plus its high bit, multiply by r, reduce mod 2^130 - 5. The
 /// block arrives as its five 26-bit limbs `n0`..`n4`, with the
-/// 2^(8*len) bit already in `n4`; `absorb_block` and `absorb_tail` read
-/// them from the message, so full and partial blocks share this
-/// arithmetic.
+/// 2^(8*len) bit already set.
 ///
-/// THE BOUND PROOF (why checked arithmetic cannot trap here): h limbs
-/// are < 2^26 after every carry chain and n limbs are < 2^26 (n4 <
-/// 2^25), so h+n limbs are < 2^27. Clamped r limbs are < 2^26, so
-/// 5*r limbs are < 2^29 (they are < 2^28.4; call it 2^29). One
-/// product is then < 2^27 * 2^29 = 2^56, one column is at most five
-/// products plus a carry-in — under 21 * (2^27)(2^26) + 2^32 <
-/// 2^57.9 — and int_max is 2^63 - 1: 34x headroom, measured at
-/// 2^57.00 worst-case over the RFC vectors and 3000 random cases in
-/// the `9f8f042` probe delta. X3 enforces the proof at every operation.
-fn absorb(mut st: Poly, n0: int, n1: int, n2: int, n3: int, n4: int) {
+/// BOUND PROOF: after every reduction h0,h2,h3,h4 < 2^26 and h1 < 2^26
+/// + 512; n0..n3 < 2^26 and n4 < 2^25. With clamped r limbs < 2^26 and
+/// 5*r limbs < 5*2^26, every column sum d0..d4 is < 21 * (2^27 + 512)
+/// * 2^26 < 2^57.5, well below 2^64.
+fn absorb(
+    mut st: Poly,
+    n0: wrapping[u64],
+    n1: wrapping[u64],
+    n2: wrapping[u64],
+    n3: wrapping[u64],
+    n4: wrapping[u64],
+) {
+    let m26: wrapping[u64] = 0x3ffffff
     let h0 = st.h0 + n0
     let h1 = st.h1 + n1
     let h2 = st.h2 + n2
     let h3 = st.h3 + n3
     let h4 = st.h4 + n4
-    let d0 = h0 * st.r0 + h1 * st.m4 + h2 * st.m3 + h3 * st.m2 + h4 * st.m1
-    let d1 = h0 * st.r1 + h1 * st.r0 + h2 * st.m4 + h3 * st.m3 + h4 * st.m2
-    let d2 = h0 * st.r2 + h1 * st.r1 + h2 * st.r0 + h3 * st.m4 + h4 * st.m3
-    let d3 = h0 * st.r3 + h1 * st.r2 + h2 * st.r1 + h3 * st.r0 + h4 * st.m4
+    let d0 = h0 * st.r0 + h1 * st.s4 + h2 * st.s3 + h3 * st.s2 + h4 * st.s1
+    let d1 = h0 * st.r1 + h1 * st.r0 + h2 * st.s4 + h3 * st.s3 + h4 * st.s2
+    let d2 = h0 * st.r2 + h1 * st.r1 + h2 * st.r0 + h3 * st.s4 + h4 * st.s3
+    let d3 = h0 * st.r3 + h1 * st.r2 + h2 * st.r1 + h3 * st.r0 + h4 * st.s4
     let d4 = h0 * st.r4 + h1 * st.r3 + h2 * st.r2 + h3 * st.r1 + h4 * st.r0
     var c = d0 >> 26
-    st.h0 = d0 & 67108863
+    st.h0 = d0 & m26
     let e1 = d1 + c
     c = e1 >> 26
-    st.h1 = e1 & 67108863
+    st.h1 = e1 & m26
     let e2 = d2 + c
     c = e2 >> 26
-    st.h2 = e2 & 67108863
+    st.h2 = e2 & m26
     let e3 = d3 + c
     c = e3 >> 26
-    st.h3 = e3 & 67108863
+    st.h3 = e3 & m26
     let e4 = d4 + c
     c = e4 >> 26
-    st.h4 = e4 & 67108863
+    st.h4 = e4 & m26
     let f0 = st.h0 + c * 5
-    st.h0 = f0 & 67108863
+    st.h0 = f0 & m26
     st.h1 = st.h1 + (f0 >> 26)
+}
+
+/// One full 16-byte block of `msg` at `off`, absorbed with its 2^128
+/// high bit (RFC 8439 §2.5.1).
+fn absorb_block(mut st: Poly, msg: List[byte], off: int) {
+    let m26: wrapping[u64] = 0x3ffffff
+    let t0 = load64_le(msg, off)
+    let t1 = load64_le(msg, off + 8)
+    let n0 = t0 & m26
+    let n1 = t0 >> 26 & m26
+    let n2 = (t0 >> 52 | t1 << 12) & m26
+    let n3 = t1 >> 14 & m26
+    let n4 = t1 >> 40 | 0x1000000
+    absorb(mut st, n0, n1, n2, n3, n4)
+}
+
+/// Byte `i` of a partial block `msg[off..off + n]` (`1 <= n <= 15`)
+/// padded with the 0x01 marker at index `n` (RFC 8439 §2.5.1).
+/// Branches compare only public indices and lengths (`i`, `n`).
+fn tail_byte(msg: List[byte], off: int, n: int, i: int) -> wrapping[u64] {
+    if i < n {
+        return msg[off + i] as int as wrapping[u64]
+    }
+    if i == n {
+        let one: wrapping[u64] = 1
+        return one
+    }
+    let zero: wrapping[u64] = 0
+    zero
+}
+
+/// Eight padded tail bytes at `at..at + 8` as a little-endian 64-bit word.
+fn tail_word64(msg: List[byte], off: int, n: int, at: int) -> wrapping[u64] {
+    tail_byte(msg, off, n, at) |
+        tail_byte(msg, off, n, at + 1) << 8 |
+        tail_byte(msg, off, n, at + 2) << 16 |
+        tail_byte(msg, off, n, at + 3) << 24 |
+        tail_byte(msg, off, n, at + 4) << 32 |
+        tail_byte(msg, off, n, at + 5) << 40 |
+        tail_byte(msg, off, n, at + 6) << 48 |
+        tail_byte(msg, off, n, at + 7) << 56
+}
+
+/// Absorb a final partial block `msg[off..off + n]` (`1 <= n <= 15`)
+/// with its `0x01` byte at index `n`.
+fn absorb_tail(mut st: Poly, msg: List[byte], off: int, n: int) {
+    let m26: wrapping[u64] = 0x3ffffff
+    let t0 = tail_word64(msg, off, n, 0)
+    let t1 = tail_word64(msg, off, n, 8)
+    let n0 = t0 & m26
+    let n1 = t0 >> 26 & m26
+    let n2 = (t0 >> 52 | t1 << 12) & m26
+    let n3 = t1 >> 14 & m26
+    let n4 = t1 >> 40
+    absorb(mut st, n0, n1, n2, n3, n4)
+}
+
+/// Absorb all full 16-byte blocks in `msg[0..end]`, processing
+/// 32-byte pairs with two-block deferred-reduction Horner
+/// `(h + m0) * r^2 + m1 * r` in register locals (max column sum
+/// < 63.01 * 2^52 < 2^58 << 2^64), then at most one leftover 16-byte
+/// block via `absorb_block`. Returns the first unabsorbed offset.
+fn poly_update_prefix(mut st: Poly, msg: List[byte], end: int) -> int {
+    let total = if end < msg.len { end } else { msg.len }
+    if total <= 0 {
+        return 0
+    }
+    var off: int = 0
+    if total >= 32 {
+        let m26: wrapping[u64] = 0x3ffffff
+        let r0 = st.r0
+        let r1 = st.r1
+        let r2 = st.r2
+        let r3 = st.r3
+        let r4 = st.r4
+        let s1 = st.s1
+        let s2 = st.s2
+        let s3 = st.s3
+        let s4 = st.s4
+        let r20 = st.r20
+        let r21 = st.r21
+        let r22 = st.r22
+        let r23 = st.r23
+        let r24 = st.r24
+        let s21 = st.s21
+        let s22 = st.s22
+        let s23 = st.s23
+        let s24 = st.s24
+        var h0 = st.h0
+        var h1 = st.h1
+        var h2 = st.h2
+        var h3 = st.h3
+        var h4 = st.h4
+        let limit32 = total - 31
+        while off < limit32 {
+            let b31 = msg[off + 31] as int as wrapping[u64]
+            let a0 = msg[off] as int as wrapping[u64] |
+                msg[off + 1] as int as wrapping[u64] << 8 |
+                msg[off + 2] as int as wrapping[u64] << 16 |
+                msg[off + 3] as int as wrapping[u64] << 24 |
+                msg[off + 4] as int as wrapping[u64] << 32 |
+                msg[off + 5] as int as wrapping[u64] << 40 |
+                msg[off + 6] as int as wrapping[u64] << 48 |
+                msg[off + 7] as int as wrapping[u64] << 56
+            let a1 = msg[off + 8] as int as wrapping[u64] |
+                msg[off + 9] as int as wrapping[u64] << 8 |
+                msg[off + 10] as int as wrapping[u64] << 16 |
+                msg[off + 11] as int as wrapping[u64] << 24 |
+                msg[off + 12] as int as wrapping[u64] << 32 |
+                msg[off + 13] as int as wrapping[u64] << 40 |
+                msg[off + 14] as int as wrapping[u64] << 48 |
+                msg[off + 15] as int as wrapping[u64] << 56
+            let b0 = msg[off + 16] as int as wrapping[u64] |
+                msg[off + 17] as int as wrapping[u64] << 8 |
+                msg[off + 18] as int as wrapping[u64] << 16 |
+                msg[off + 19] as int as wrapping[u64] << 24 |
+                msg[off + 20] as int as wrapping[u64] << 32 |
+                msg[off + 21] as int as wrapping[u64] << 40 |
+                msg[off + 22] as int as wrapping[u64] << 48 |
+                msg[off + 23] as int as wrapping[u64] << 56
+            let b1 = msg[off + 24] as int as wrapping[u64] |
+                msg[off + 25] as int as wrapping[u64] << 8 |
+                msg[off + 26] as int as wrapping[u64] << 16 |
+                msg[off + 27] as int as wrapping[u64] << 24 |
+                msg[off + 28] as int as wrapping[u64] << 32 |
+                msg[off + 29] as int as wrapping[u64] << 40 |
+                msg[off + 30] as int as wrapping[u64] << 48 |
+                b31 << 56
+            let u0 = h0 + (a0 & m26)
+            let u1 = h1 + (a0 >> 26 & m26)
+            let u2 = h2 + ((a0 >> 52 | a1 << 12) & m26)
+            let u3 = h3 + (a1 >> 14 & m26)
+            let u4 = h4 + (a1 >> 40 | 0x1000000)
+            let v0 = b0 & m26
+            let v1 = b0 >> 26 & m26
+            let v2 = (b0 >> 52 | b1 << 12) & m26
+            let v3 = b1 >> 14 & m26
+            let v4 = b1 >> 40 | 0x1000000
+            let d0 = u0 * r20 +
+                u1 * s24 +
+                u2 * s23 +
+                u3 * s22 +
+                u4 * s21 +
+                v0 * r0 +
+                v1 * s4 +
+                v2 * s3 +
+                v3 * s2 +
+                v4 * s1
+            let d1 = u0 * r21 +
+                u1 * r20 +
+                u2 * s24 +
+                u3 * s23 +
+                u4 * s22 +
+                v0 * r1 +
+                v1 * r0 +
+                v2 * s4 +
+                v3 * s3 +
+                v4 * s2
+            let d2 = u0 * r22 +
+                u1 * r21 +
+                u2 * r20 +
+                u3 * s24 +
+                u4 * s23 +
+                v0 * r2 +
+                v1 * r1 +
+                v2 * r0 +
+                v3 * s4 +
+                v4 * s3
+            let d3 = u0 * r23 +
+                u1 * r22 +
+                u2 * r21 +
+                u3 * r20 +
+                u4 * s24 +
+                v0 * r3 +
+                v1 * r2 +
+                v2 * r1 +
+                v3 * r0 +
+                v4 * s4
+            let d4 = u0 * r24 +
+                u1 * r23 +
+                u2 * r22 +
+                u3 * r21 +
+                u4 * r20 +
+                v0 * r4 +
+                v1 * r3 +
+                v2 * r2 +
+                v3 * r1 +
+                v4 * r0
+            var c = d0 >> 26
+            h0 = d0 & m26
+            let e1 = d1 + c
+            c = e1 >> 26
+            h1 = e1 & m26
+            let e2 = d2 + c
+            c = e2 >> 26
+            h2 = e2 & m26
+            let e3 = d3 + c
+            c = e3 >> 26
+            h3 = e3 & m26
+            let e4 = d4 + c
+            c = e4 >> 26
+            h4 = e4 & m26
+            let f0 = h0 + c * 5
+            h0 = f0 & m26
+            h1 = h1 + (f0 >> 26)
+            off = off + 32
+        }
+        st.h0 = h0
+        st.h1 = h1
+        st.h2 = h2
+        st.h3 = h3
+        st.h4 = h4
+    }
+    if off + 16 <= total {
+        absorb_block(mut st, msg, off)
+        off = off + 16
+    }
+    off
+}
+
+/// Finalize a Poly1305 state into its 16-byte tag (RFC 8439 §2.5.1):
+/// full carry, constant-time bitwise conditional subtraction of
+/// `2^130 - 5`, and addition of `s` modulo `2^128`.
+fn poly_finish(st: Poly) -> List[byte] {
+    let m26: wrapping[u64] = 0x3ffffff
+    var h0 = st.h0
+    var h1 = st.h1
+    var h2 = st.h2
+    var h3 = st.h3
+    var h4 = st.h4
+    var c = h1 >> 26
+    h1 = h1 & m26
+    h2 = h2 + c
+    c = h2 >> 26
+    h2 = h2 & m26
+    h3 = h3 + c
+    c = h3 >> 26
+    h3 = h3 & m26
+    h4 = h4 + c
+    c = h4 >> 26
+    h4 = h4 & m26
+    h0 = h0 + c * 5
+    c = h0 >> 26
+    h0 = h0 & m26
+    h1 = h1 + c
+    // Constant-time conditional subtraction of p = 2^130 - 5:
+    // compute g = h + 5, then select g iff g >= 2^130 via a bitwise mask.
+    var g0 = h0 + 5
+    c = g0 >> 26
+    g0 = g0 & m26
+    var g1 = h1 + c
+    c = g1 >> 26
+    g1 = g1 & m26
+    var g2 = h2 + c
+    c = g2 >> 26
+    g2 = g2 & m26
+    var g3 = h3 + c
+    c = g3 >> 26
+    g3 = g3 & m26
+    var g4 = h4 + c
+    let over = g4 >> 26
+    g4 = g4 & m26
+    let zero: wrapping[u64] = 0
+    let mask = zero - over
+    let nmask = mask ^ 0xffffffffffffffff
+    h0 = h0 & nmask | g0 & mask
+    h1 = h1 & nmask | g1 & mask
+    h2 = h2 & nmask | g2 & mask
+    h3 = h3 & nmask | g3 & mask
+    h4 = h4 & nmask | g4 & mask
+    // h mod 2^128 as four 32-bit words (limb seams at 26/52/78/104).
+    let m32: wrapping[u64] = 0xffffffff
+    let w0 = (h0 | h1 << 26) & m32
+    let w1 = (h1 >> 6 | h2 << 20) & m32
+    let w2 = (h2 >> 12 | h3 << 14) & m32
+    let w3 = (h3 >> 18 | h4 << 8) & m32
+    // tag = (h + s) mod 2^128, little-endian.
+    var out = "0000000000000000".bytes()
+    if out.len < 16 {
+        return out
+    }
+    var t: wrapping[u64] = w0 + st.ks0
+    c = t >> 32
+    out[0] = (t & 0xff) as int as byte
+    out[1] = (t >> 8 & 0xff) as int as byte
+    out[2] = (t >> 16 & 0xff) as int as byte
+    out[3] = (t >> 24 & 0xff) as int as byte
+    t = w1 + st.ks1 + c
+    c = t >> 32
+    out[4] = (t & 0xff) as int as byte
+    out[5] = (t >> 8 & 0xff) as int as byte
+    out[6] = (t >> 16 & 0xff) as int as byte
+    out[7] = (t >> 24 & 0xff) as int as byte
+    t = w2 + st.ks2 + c
+    c = t >> 32
+    out[8] = (t & 0xff) as int as byte
+    out[9] = (t >> 8 & 0xff) as int as byte
+    out[10] = (t >> 16 & 0xff) as int as byte
+    out[11] = (t >> 24 & 0xff) as int as byte
+    t = w3 + st.ks3 + c
+    out[12] = (t & 0xff) as int as byte
+    out[13] = (t >> 8 & 0xff) as int as byte
+    out[14] = (t >> 16 & 0xff) as int as byte
+    out[15] = (t >> 24 & 0xff) as int as byte
+    out
 }
 
 /// The Poly1305 one-time authenticator (RFC 8439 §2.5): a 16-byte tag
 /// over `msg` under a 32-byte one-time key (r || s). The r half is
 /// clamped with §2.5's exact mask `0x0ffffffc0ffffffc0ffffffc0fffffff`
-/// — spelled byte-wise as arithmetic, and applied BEFORE the limb
-/// split, so no unclamped bit ever enters the schedule. Traps `assert`
-/// on a key that is not 32 bytes; total otherwise (`b0df3f3`). THE KEY IS ONE-TIME (§2.5): authenticating two messages
+/// before the limb split, so no unclamped bit ever enters the schedule.
+/// Traps `assert` on a key that is not 32 bytes; total otherwise
+/// (`b0df3f3`). THE KEY IS ONE-TIME (§2.5): authenticating two messages
 /// under one r,s pair forfeits the MAC; the AEAD below derives a fresh
 /// key per nonce.
 /// ct: the limb schedule is fixed and data-independent — every block
 /// runs the same adds, multiplies and shift-and-mask carries; block
 /// boundaries depend on the LENGTH alone; the final conditional
-/// subtraction of p is an arithmetic select, not a branch — with no
+/// subtraction of p is a bitwise mask select, not a branch — with no
 /// recorded exception left since `b0df3f3`.
 ///
 /// ```wolf-doc-example
@@ -2313,135 +2694,12 @@ pub fn poly1305(key: List[byte], msg: List[byte]) -> List[byte] {
     if !(key.len == 32) {
         assert(false, "chacha20: the poly1305 key is 32 bytes (RFC 8439 s2.5)")
     }
-    // §2.5 clamp, before limb-splitting: the top four bits of bytes
-    // 3, 7, 11, 15 clear (`% 16`) and the bottom two bits of bytes
-    // 4, 8, 12 clear (`- % 4`) — the mask 0x0ffffffc0ffffffc0ffffffc0fffffff
-    // read little-endian, byte by byte.
-    var rb = List[int]()
-    (mut rb).push(key[0] as int)
-    (mut rb).push(key[1] as int)
-    (mut rb).push(key[2] as int)
-    (mut rb).push(key[3] as int & 15)
-    (mut rb).push(key[4] as int - (key[4] as int & 3))
-    (mut rb).push(key[5] as int)
-    (mut rb).push(key[6] as int)
-    (mut rb).push(key[7] as int & 15)
-    (mut rb).push(key[8] as int - (key[8] as int & 3))
-    (mut rb).push(key[9] as int)
-    (mut rb).push(key[10] as int)
-    (mut rb).push(key[11] as int & 15)
-    (mut rb).push(key[12] as int - (key[12] as int & 3))
-    (mut rb).push(key[13] as int)
-    (mut rb).push(key[14] as int)
-    (mut rb).push(key[15] as int & 15)
-    let r0 = le32i(rb[0], rb[1], rb[2], rb[3]) & 67108863
-    let r1 = le32i(rb[3], rb[4], rb[5], rb[6]) >> 2 & 67108863
-    let r2 = le32i(rb[6], rb[7], rb[8], rb[9]) >> 4 & 67108863
-    let r3 = le32i(rb[9], rb[10], rb[11], rb[12]) >> 6 & 67108863
-    let r4 = le32i(rb[12], rb[13], rb[14], rb[15]) >> 8 & 67108863
-    var st = Poly {
-        h0: 0,
-        h1: 0,
-        h2: 0,
-        h3: 0,
-        h4: 0,
-        r0: r0,
-        r1: r1,
-        r2: r2,
-        r3: r3,
-        r4: r4,
-        m1: 5 * r1,
-        m2: 5 * r2,
-        m3: 5 * r3,
-        m4: 5 * r4,
-    }
-    // Each block is read in place: the loop and the tail test depend on
-    // the length alone, and nothing here allocates per block.
-    var off = 0
-    while off + 16 <= msg.len {
-        absorb_block(mut st, msg, off)
-        off = off + 16
-    }
+    var st = poly_init(key)
+    let off = poly_update_prefix(mut st, msg, msg.len)
     if off < msg.len {
         absorb_tail(mut st, msg, off, msg.len - off)
     }
-    // Full carry to canonical limb form (each < 2^26).
-    var h0 = st.h0
-    var h1 = st.h1
-    var h2 = st.h2
-    var h3 = st.h3
-    var h4 = st.h4
-    var c = h1 >> 26
-    h1 = h1 & 67108863
-    h2 = h2 + c
-    c = h2 >> 26
-    h2 = h2 & 67108863
-    h3 = h3 + c
-    c = h3 >> 26
-    h3 = h3 & 67108863
-    h4 = h4 + c
-    c = h4 >> 26
-    h4 = h4 & 67108863
-    h0 = h0 + c * 5
-    c = h0 >> 26
-    h0 = h0 & 67108863
-    h1 = h1 + c
-    // If h >= 2^130 - 5, subtract p — computed as g = h + 5 with the
-    // carry out of limb 4 as the select bit, applied ARITHMETICALLY
-    // (over is 0 or 1; no branch reads the accumulator).
-    var g0 = h0 + 5
-    c = g0 >> 26
-    g0 = g0 & 67108863
-    var g1 = h1 + c
-    c = g1 >> 26
-    g1 = g1 & 67108863
-    var g2 = h2 + c
-    c = g2 >> 26
-    g2 = g2 & 67108863
-    var g3 = h3 + c
-    c = g3 >> 26
-    g3 = g3 & 67108863
-    var g4 = h4 + c
-    let over = g4 >> 26
-    g4 = g4 & 67108863
-    h0 = h0 + over * (g0 - h0)
-    h1 = h1 + over * (g1 - h1)
-    h2 = h2 + over * (g2 - h2)
-    h3 = h3 + over * (g3 - h3)
-    h4 = h4 + over * (g4 - h4)
-    // h mod 2^128 as four 32-bit words (limb seams at 26/52/78/104).
-    let w0 = h0 + (h1 & 63) * 67108864
-    let w1 = (h1 >> 6) + (h2 & 4095) * 1048576
-    let w2 = (h2 >> 12) + (h3 & 262143) * 16384
-    let w3 = (h3 >> 18) + (h4 & 16777215) * 256
-    // tag = (h + s) mod 2^128, little-endian (§2.5.1's "add s" step;
-    // s is the key's second half, an ordinary 128-bit LE number).
-    let s0 = le32i(key[16] as int, key[17] as int, key[18] as int, key[19] as int)
-    let s1 = le32i(key[20] as int, key[21] as int, key[22] as int, key[23] as int)
-    let s2 = le32i(key[24] as int, key[25] as int, key[26] as int, key[27] as int)
-    let s3 = le32i(key[28] as int, key[29] as int, key[30] as int, key[31] as int)
-    var out = List[byte]()
-    var t = w0 + s0
-    c = t >> 32
-    push_tag_word(mut out, t & 4294967295)
-    t = w1 + s1 + c
-    c = t >> 32
-    push_tag_word(mut out, t & 4294967295)
-    t = w2 + s2 + c
-    c = t >> 32
-    push_tag_word(mut out, t & 4294967295)
-    t = w3 + s3 + c
-    push_tag_word(mut out, t & 4294967295)
-    out
-}
-
-/// Four little-endian bytes of a 32-bit word, in the plain-int domain
-/// (Poly1305's serialization half of the endianness seam).
-fn push_tag_word(mut out: List[byte], w: int) {
-    (mut out).push((w & 255) as byte)
-    (mut out).push((w >> 8 & 255) as byte)
-    (mut out).push((w >> 16 & 255) as byte)
-    (mut out).push((w >> 24 & 255) as byte)
+    poly_finish(st)
 }
 
 // ---------------------------------------------------------------------
