@@ -2750,6 +2750,14 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
+# stream_xor's region charge stays at or below 33,000 bytes for 32 KiB
+# of output (one output buffer, no per-block keystream lists or push
+# growth).
+[tests."x/crypto/chacha20/stream_xor_charge_flat.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 [tests."x/crypto/chacha20/rfc8439_a4_poly_key.lu"]
 lupin = "run"
 wolfc = "run"

@@ -1,0 +1,43 @@
+//! check: run(exit=0, stdout="whole true | tail true")
+//! phase: run
+//! conforms: std.x.crypto.chacha20, mem.region.account.1
+//!
+//! `stream_xor` charges at most 33,000 region bytes per 32 KiB of
+//! output: one output buffer of the input's length, with no per-block
+//! keystream lists and no geometric push growth. Tested on a full
+//! 32,768-byte message and a 32,765-byte message with a partial final
+//! block.
+
+use std.mem.budget
+use std.x.crypto.chacha20
+
+fn message(len: int) -> List[byte] {
+    var m = List[byte]()
+    (mut m).reserve(len)
+    for i in 0..len {
+        (mut m).push((i * 7 + 3 & 255) as byte)
+    }
+    m
+}
+
+fn charge(key: List[byte], nonce: List[byte], msg: List[byte]) -> int {
+    let r = region()
+    var ok = false
+    in r {
+        let ct = chacha20.stream_xor(key, 1, nonce, msg)
+        ok = ct.len == msg.len
+    }
+    assert(ok, "the ciphertext has the message length")
+    budget.charged(r)
+}
+
+fn main() -> int {
+    let key = "wolf demo: a 32-byte chacha key!".bytes()
+    let nonce = "twelve bytes".bytes()
+    let whole = charge(key, nonce, message(32768)) <= 33000
+    let tail = charge(key, nonce, message(32765)) <= 33000
+    print("whole {whole} | tail {tail}")
+    if !whole { return 1 }
+    if !tail { return 2 }
+    0
+}
