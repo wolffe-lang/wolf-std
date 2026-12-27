@@ -6279,3 +6279,15 @@ native = "run"
 lupin = "unsupported"
 wolfc = "unsupported"
 native = "run"
+
+# #254: `os.host_name` hands through the builtin's name or row. lupin
+# resolves it from 0.1.64 (wolf-interp#406) and has no comptime tier.
+[tests."os/host_name_rows.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."os/comptime_refuses_host_name.lu"]
+lupin = "unsupported"
+wolfc = "run"
+native = "run"

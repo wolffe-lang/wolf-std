@@ -1,0 +1,40 @@
+//! check: run(exit=0, stdout="same=true\nstable=true\nserved=true\nbounded=true\nwhole=true")
+//! phase: run
+//! conforms: std.os, os.hostname, err.row
+//!
+//! **#254: `os.host_name`** (wolf 0.2.42's wolf-lang#1193, `[os.hostname]`).
+//! The answer is the builtin's own, name or row; the same twice on a host
+//! that nobody renames; `unsupported` on windows and nowhere else that
+//! this repository's CI runs; at most 255 bytes; and it holds no NUL, at
+//! which the kernel's field ends. The row asserts these relations and
+//! never the name, which is the runner's. That it is the name the system
+//! gives is `ci/os/host_name.lu`'s to show.
+//!
+//! **lupin** resolves the builtin from 0.1.64 (wolf-interp#406).
+
+use std.os
+
+fn main() -> !int {
+    var row = ""
+    let name = os.host_name() else |e| {
+        row = "{e}"
+        ""
+    }
+    var builtin_row = ""
+    let builtin = os_hostname() else |e| {
+        builtin_row = "{e}"
+        ""
+    }
+    print("same={name == builtin && row == builtin_row}")
+    print("stable={(os.host_name() else "") == name}")
+    print(
+        "served={(row == "unsupported") == (os.name() == "windows") && (row == "" || row == "unsupported")}",
+    )
+    print("bounded={name.len <= 255}")
+    var whole = true
+    for b in name.bytes() {
+        if b as int == 0 { whole = false }
+    }
+    print("whole={whole}")
+    0
+}
