@@ -3,11 +3,13 @@
 //! std.os — what this program can learn about the MACHINE it is running
 //! on. Stability tier: core.
 //!
-//! **Three functions.** `cpus()` answers how many cores this process may
+//! **Four functions.** `cpus()` answers how many cores this process may
 //! actually be scheduled on (`[os.cpus]`); `name()` and `arch()` (#96,
 //! wolf 0.2.35's wolf-lang#847, `[os.uname]`) which OS and which architecture the
-//! program runs on, as the kernel answers. Until #96 `cpus` was the
-//! whole module, and the reasoning it was placed by holds for all three:
+//! program runs on, as the kernel answers; and `host_name()` (#254, wolf
+//! 0.2.42's wolf-lang#1193, `[os.hostname]`) the name that somebody gave the
+//! machine. Until #96 `cpus` was the
+//! whole module, and the reasoning it was placed by holds for all four:
 //! it is a module rather than a function in
 //! `std.env` because `std.env` is the program's ARGUMENTS and the host's
 //! ENVIRONMENT — things the program was handed — and the core count is
@@ -19,7 +21,7 @@
 //! `Command`, and answering it there would have made `std.process` the
 //! module you import to learn a number while starting nothing.
 //!
-//! **Errors are rows, never traps** (§2, §14). One tag:
+//! **Errors are rows, never traps** (§2, §14). Three tags:
 //!
 //! - `io` — the host cannot answer. It is a ROW and not a silent `1` on
 //!   purpose, and the clause is unusually explicit about why: a program
@@ -27,7 +29,11 @@
 //!   number, instead of quietly running one worker and looking healthy.
 //!   **This module will never default to 1 for you.** If you want that
 //!   fallback you write it, and it is then in your source where a reader
-//!   can see it — `let n = os.cpus() else 1`.
+//!   can see it — `let n = os.cpus() else 1`. `host_name` answers it when
+//!   the kernel refuses the read, with the host's number in `os_error()`.
+//! - `unsupported` — `host_name` alone, on windows.
+//! - `utf8` — `host_name` alone: the machine has a name, and it is not
+//!   text. It is never decoded with a loss.
 //!
 //! **Capability: `env` (I13)** — the same capability `os_cwd` and
 //! `os_exe` carry, and for the clause's own reason: the number is
@@ -124,4 +130,34 @@ pub fn name() -> str {
 /// ```
 pub fn arch() -> str {
     os_arch()
+}
+
+/// **#254 (`[os.hostname]`, wolf 0.2.42): the name of the machine this
+/// program runs on**, as the kernel holds it (`uname(2)`'s `nodename`).
+/// Nothing is looked up and nothing added: it has a domain in it if it was
+/// set with one. PAX answers `pax`.
+///
+/// **It is read at every call and never kept**, so a machine that is
+/// renamed while a server runs answers its new name. A name that was never
+/// set is an empty answer and not a row. At most 64 bytes on linux and PAX
+/// and 255 on macOS, never cut.
+///
+/// To ask whether another name means this machine, compare without regard
+/// to large and small ASCII letters (RFC 4343); this call answers the
+/// letters as they were set. A name proves nothing about who is asking: any
+/// machine can be given any name.
+///
+/// Rows: `io` when the kernel refuses the read, `utf8` when the name is not
+/// text, `unsupported` on windows. Never traps. The checked machine
+/// answers the host's; lupin resolves the call from 0.1.64
+/// (wolf-interp#406).
+///
+/// Capability `env`; refused at comptime. Delegates to `os_hostname`.
+///
+/// ```wolf-doc-example
+/// let name = os.host_name() else |e| "{e}"
+/// name.len <= 255
+/// ```
+pub fn host_name() -> str ! {io, unsupported, utf8} {
+    os_hostname()
 }
