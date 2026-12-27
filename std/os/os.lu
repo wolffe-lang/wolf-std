@@ -159,5 +159,5 @@ pub fn arch() -> str {
 /// name.len <= 255
 /// ```
 pub fn host_name() -> str ! {io, unsupported, utf8} {
-    os_hostname()
+    os_hostname() else |_| ""
 }
