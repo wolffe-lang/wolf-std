@@ -2812,8 +2812,8 @@ pub fn poly_key(key: List[byte], nonce: List[byte]) -> List[byte] {
     out
 }
 
-/// Byte `i` of a zero-padded 16-byte AEAD transcript tail (`1 <= n <= 15`,
-/// RFC 8439 §2.8 `pad16`). Branches compare only public `i` and `n`.
+/// Byte `i` of a 16-byte AEAD transcript tail padded with zeros (RFC 8439 §2.8).
+/// Branches compare only public `i` and `n`, where `1 <= n <= 15`.
 fn pad_byte(msg: List[byte], off: int, n: int, i: int) -> wrapping[u64] {
     if i < n {
         return msg[off + i] as int as wrapping[u64]
@@ -2834,8 +2834,8 @@ fn pad_word64(msg: List[byte], off: int, n: int, at: int) -> wrapping[u64] {
         pad_byte(msg, off, n, at + 7) << 56
 }
 
-/// Absorb `data[0..end]` followed by `pad16` zero bytes (RFC 8439 §2.8)
-/// directly into `st` without building a transcript buffer.
+/// Absorb `data[0..end]`, padded with zeros to a 16-byte boundary (RFC 8439
+/// §2.8), directly into `st` without building a transcript buffer.
 fn poly_update_padded(mut st: Poly, data: List[byte], end: int) {
     let off = poly_update_prefix(mut st, data, end)
     if off < end {
@@ -2852,8 +2852,8 @@ fn poly_update_padded(mut st: Poly, data: List[byte], end: int) {
     }
 }
 
-/// Absorb the final 16-byte AEAD lengths block `len64(aad) || len64(ct)`
-/// (RFC 8439 §2.8) directly into `st`.
+/// Absorb the associated-data and ciphertext lengths, in that order, as two
+/// 64-bit little-endian values (RFC 8439 §2.8) directly into `st`.
 fn absorb_lengths(mut st: Poly, aad_len: int, ct_len: int) {
     let m26: wrapping[u64] = 0x3ffffff
     let t0 = aad_len as wrapping[u64]
