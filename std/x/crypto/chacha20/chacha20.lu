@@ -963,11 +963,9 @@ fn diag_round4(mut st: State64) {
 }
 
 /// Compute four consecutive ChaCha20 keystream blocks (`ctr..ctr + 3`)
-/// in `st` and XOR them in place into `out[off..off + 256]`.
-fn core4_and_xor(
+/// into `st` so the add-back vectorizes cleanly without aliasing `out`.
+fn core4(
     mut st: State64,
-    mut out: List[byte],
-    off: int,
     k0: wrapping[u32],
     k1: wrapping[u32],
     k2: wrapping[u32],
@@ -1119,17 +1117,19 @@ fn core4_and_xor(
     st.wf1 = st.wf1 + n2
     st.wf2 = st.wf2 + n2
     st.wf3 = st.wf3 + n2
+}
 
-    if off < 0 || off + 256 > out.len {
+/// XOR block 0 of `st` into `out[off..off + 64]` and clear `st.wf0`.
+fn xor64_b0(mut st: State64, mut out: List[byte], off: int) {
+    if off < 0 || off + 64 > out.len {
         return
     }
-    let d15 = load32_le(out, off + 252) ^ st.wf3
-    out[off + 255] = (d15 >> 24 & 0xff) as int as byte
-    out[off + 254] = (d15 >> 16 & 0xff) as int as byte
-    out[off + 253] = (d15 >> 8 & 0xff) as int as byte
-    out[off + 252] = (d15 & 0xff) as int as byte
-
-    var m = load32_le(out, off) ^ st.w00
+    var m = load32_le(out, off + 60) ^ st.wf0
+    out[off + 63] = (m >> 24 & 0xff) as int as byte
+    out[off + 62] = (m >> 16 & 0xff) as int as byte
+    out[off + 61] = (m >> 8 & 0xff) as int as byte
+    out[off + 60] = (m & 0xff) as int as byte
+    m = load32_le(out, off) ^ st.w00
     out[off] = (m & 0xff) as int as byte
     out[off + 1] = (m >> 8 & 0xff) as int as byte
     out[off + 2] = (m >> 16 & 0xff) as int as byte
@@ -1204,249 +1204,271 @@ fn core4_and_xor(
     out[off + 57] = (m >> 8 & 0xff) as int as byte
     out[off + 58] = (m >> 16 & 0xff) as int as byte
     out[off + 59] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 60) ^ st.wf0
-    out[off + 60] = (m & 0xff) as int as byte
-    out[off + 61] = (m >> 8 & 0xff) as int as byte
-    out[off + 62] = (m >> 16 & 0xff) as int as byte
+    st.wf0 = 0
+}
+
+/// XOR block 1 of `st` into `out[off..off + 64]` and clear `st.wf1`.
+fn xor64_b1(mut st: State64, mut out: List[byte], off: int) {
+    if off < 0 || off + 64 > out.len {
+        return
+    }
+    var m = load32_le(out, off + 60) ^ st.wf1
     out[off + 63] = (m >> 24 & 0xff) as int as byte
+    out[off + 62] = (m >> 16 & 0xff) as int as byte
+    out[off + 61] = (m >> 8 & 0xff) as int as byte
+    out[off + 60] = (m & 0xff) as int as byte
+    m = load32_le(out, off) ^ st.w01
+    out[off] = (m & 0xff) as int as byte
+    out[off + 1] = (m >> 8 & 0xff) as int as byte
+    out[off + 2] = (m >> 16 & 0xff) as int as byte
+    out[off + 3] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 4) ^ st.w11
+    out[off + 4] = (m & 0xff) as int as byte
+    out[off + 5] = (m >> 8 & 0xff) as int as byte
+    out[off + 6] = (m >> 16 & 0xff) as int as byte
+    out[off + 7] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 8) ^ st.w21
+    out[off + 8] = (m & 0xff) as int as byte
+    out[off + 9] = (m >> 8 & 0xff) as int as byte
+    out[off + 10] = (m >> 16 & 0xff) as int as byte
+    out[off + 11] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 12) ^ st.w31
+    out[off + 12] = (m & 0xff) as int as byte
+    out[off + 13] = (m >> 8 & 0xff) as int as byte
+    out[off + 14] = (m >> 16 & 0xff) as int as byte
+    out[off + 15] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 16) ^ st.w41
+    out[off + 16] = (m & 0xff) as int as byte
+    out[off + 17] = (m >> 8 & 0xff) as int as byte
+    out[off + 18] = (m >> 16 & 0xff) as int as byte
+    out[off + 19] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 20) ^ st.w51
+    out[off + 20] = (m & 0xff) as int as byte
+    out[off + 21] = (m >> 8 & 0xff) as int as byte
+    out[off + 22] = (m >> 16 & 0xff) as int as byte
+    out[off + 23] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 24) ^ st.w61
+    out[off + 24] = (m & 0xff) as int as byte
+    out[off + 25] = (m >> 8 & 0xff) as int as byte
+    out[off + 26] = (m >> 16 & 0xff) as int as byte
+    out[off + 27] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 28) ^ st.w71
+    out[off + 28] = (m & 0xff) as int as byte
+    out[off + 29] = (m >> 8 & 0xff) as int as byte
+    out[off + 30] = (m >> 16 & 0xff) as int as byte
+    out[off + 31] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 32) ^ st.w81
+    out[off + 32] = (m & 0xff) as int as byte
+    out[off + 33] = (m >> 8 & 0xff) as int as byte
+    out[off + 34] = (m >> 16 & 0xff) as int as byte
+    out[off + 35] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 36) ^ st.w91
+    out[off + 36] = (m & 0xff) as int as byte
+    out[off + 37] = (m >> 8 & 0xff) as int as byte
+    out[off + 38] = (m >> 16 & 0xff) as int as byte
+    out[off + 39] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 40) ^ st.wa1
+    out[off + 40] = (m & 0xff) as int as byte
+    out[off + 41] = (m >> 8 & 0xff) as int as byte
+    out[off + 42] = (m >> 16 & 0xff) as int as byte
+    out[off + 43] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 44) ^ st.wb1
+    out[off + 44] = (m & 0xff) as int as byte
+    out[off + 45] = (m >> 8 & 0xff) as int as byte
+    out[off + 46] = (m >> 16 & 0xff) as int as byte
+    out[off + 47] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 48) ^ st.wc1
+    out[off + 48] = (m & 0xff) as int as byte
+    out[off + 49] = (m >> 8 & 0xff) as int as byte
+    out[off + 50] = (m >> 16 & 0xff) as int as byte
+    out[off + 51] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 52) ^ st.wd1
+    out[off + 52] = (m & 0xff) as int as byte
+    out[off + 53] = (m >> 8 & 0xff) as int as byte
+    out[off + 54] = (m >> 16 & 0xff) as int as byte
+    out[off + 55] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 56) ^ st.we1
+    out[off + 56] = (m & 0xff) as int as byte
+    out[off + 57] = (m >> 8 & 0xff) as int as byte
+    out[off + 58] = (m >> 16 & 0xff) as int as byte
+    out[off + 59] = (m >> 24 & 0xff) as int as byte
+    st.wf1 = 0
+}
 
-    m = load32_le(out, off + 64) ^ st.w01
-    out[off + 64] = (m & 0xff) as int as byte
-    out[off + 65] = (m >> 8 & 0xff) as int as byte
-    out[off + 66] = (m >> 16 & 0xff) as int as byte
-    out[off + 67] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 68) ^ st.w11
-    out[off + 68] = (m & 0xff) as int as byte
-    out[off + 69] = (m >> 8 & 0xff) as int as byte
-    out[off + 70] = (m >> 16 & 0xff) as int as byte
-    out[off + 71] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 72) ^ st.w21
-    out[off + 72] = (m & 0xff) as int as byte
-    out[off + 73] = (m >> 8 & 0xff) as int as byte
-    out[off + 74] = (m >> 16 & 0xff) as int as byte
-    out[off + 75] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 76) ^ st.w31
-    out[off + 76] = (m & 0xff) as int as byte
-    out[off + 77] = (m >> 8 & 0xff) as int as byte
-    out[off + 78] = (m >> 16 & 0xff) as int as byte
-    out[off + 79] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 80) ^ st.w41
-    out[off + 80] = (m & 0xff) as int as byte
-    out[off + 81] = (m >> 8 & 0xff) as int as byte
-    out[off + 82] = (m >> 16 & 0xff) as int as byte
-    out[off + 83] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 84) ^ st.w51
-    out[off + 84] = (m & 0xff) as int as byte
-    out[off + 85] = (m >> 8 & 0xff) as int as byte
-    out[off + 86] = (m >> 16 & 0xff) as int as byte
-    out[off + 87] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 88) ^ st.w61
-    out[off + 88] = (m & 0xff) as int as byte
-    out[off + 89] = (m >> 8 & 0xff) as int as byte
-    out[off + 90] = (m >> 16 & 0xff) as int as byte
-    out[off + 91] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 92) ^ st.w71
-    out[off + 92] = (m & 0xff) as int as byte
-    out[off + 93] = (m >> 8 & 0xff) as int as byte
-    out[off + 94] = (m >> 16 & 0xff) as int as byte
-    out[off + 95] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 96) ^ st.w81
-    out[off + 96] = (m & 0xff) as int as byte
-    out[off + 97] = (m >> 8 & 0xff) as int as byte
-    out[off + 98] = (m >> 16 & 0xff) as int as byte
-    out[off + 99] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 100) ^ st.w91
-    out[off + 100] = (m & 0xff) as int as byte
-    out[off + 101] = (m >> 8 & 0xff) as int as byte
-    out[off + 102] = (m >> 16 & 0xff) as int as byte
-    out[off + 103] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 104) ^ st.wa1
-    out[off + 104] = (m & 0xff) as int as byte
-    out[off + 105] = (m >> 8 & 0xff) as int as byte
-    out[off + 106] = (m >> 16 & 0xff) as int as byte
-    out[off + 107] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 108) ^ st.wb1
-    out[off + 108] = (m & 0xff) as int as byte
-    out[off + 109] = (m >> 8 & 0xff) as int as byte
-    out[off + 110] = (m >> 16 & 0xff) as int as byte
-    out[off + 111] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 112) ^ st.wc1
-    out[off + 112] = (m & 0xff) as int as byte
-    out[off + 113] = (m >> 8 & 0xff) as int as byte
-    out[off + 114] = (m >> 16 & 0xff) as int as byte
-    out[off + 115] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 116) ^ st.wd1
-    out[off + 116] = (m & 0xff) as int as byte
-    out[off + 117] = (m >> 8 & 0xff) as int as byte
-    out[off + 118] = (m >> 16 & 0xff) as int as byte
-    out[off + 119] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 120) ^ st.we1
-    out[off + 120] = (m & 0xff) as int as byte
-    out[off + 121] = (m >> 8 & 0xff) as int as byte
-    out[off + 122] = (m >> 16 & 0xff) as int as byte
-    out[off + 123] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 124) ^ st.wf1
-    out[off + 124] = (m & 0xff) as int as byte
-    out[off + 125] = (m >> 8 & 0xff) as int as byte
-    out[off + 126] = (m >> 16 & 0xff) as int as byte
-    out[off + 127] = (m >> 24 & 0xff) as int as byte
+/// XOR block 2 of `st` into `out[off..off + 64]` and clear `st.wf2`.
+fn xor64_b2(mut st: State64, mut out: List[byte], off: int) {
+    if off < 0 || off + 64 > out.len {
+        return
+    }
+    var m = load32_le(out, off + 60) ^ st.wf2
+    out[off + 63] = (m >> 24 & 0xff) as int as byte
+    out[off + 62] = (m >> 16 & 0xff) as int as byte
+    out[off + 61] = (m >> 8 & 0xff) as int as byte
+    out[off + 60] = (m & 0xff) as int as byte
+    m = load32_le(out, off) ^ st.w02
+    out[off] = (m & 0xff) as int as byte
+    out[off + 1] = (m >> 8 & 0xff) as int as byte
+    out[off + 2] = (m >> 16 & 0xff) as int as byte
+    out[off + 3] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 4) ^ st.w12
+    out[off + 4] = (m & 0xff) as int as byte
+    out[off + 5] = (m >> 8 & 0xff) as int as byte
+    out[off + 6] = (m >> 16 & 0xff) as int as byte
+    out[off + 7] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 8) ^ st.w22
+    out[off + 8] = (m & 0xff) as int as byte
+    out[off + 9] = (m >> 8 & 0xff) as int as byte
+    out[off + 10] = (m >> 16 & 0xff) as int as byte
+    out[off + 11] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 12) ^ st.w32
+    out[off + 12] = (m & 0xff) as int as byte
+    out[off + 13] = (m >> 8 & 0xff) as int as byte
+    out[off + 14] = (m >> 16 & 0xff) as int as byte
+    out[off + 15] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 16) ^ st.w42
+    out[off + 16] = (m & 0xff) as int as byte
+    out[off + 17] = (m >> 8 & 0xff) as int as byte
+    out[off + 18] = (m >> 16 & 0xff) as int as byte
+    out[off + 19] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 20) ^ st.w52
+    out[off + 20] = (m & 0xff) as int as byte
+    out[off + 21] = (m >> 8 & 0xff) as int as byte
+    out[off + 22] = (m >> 16 & 0xff) as int as byte
+    out[off + 23] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 24) ^ st.w62
+    out[off + 24] = (m & 0xff) as int as byte
+    out[off + 25] = (m >> 8 & 0xff) as int as byte
+    out[off + 26] = (m >> 16 & 0xff) as int as byte
+    out[off + 27] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 28) ^ st.w72
+    out[off + 28] = (m & 0xff) as int as byte
+    out[off + 29] = (m >> 8 & 0xff) as int as byte
+    out[off + 30] = (m >> 16 & 0xff) as int as byte
+    out[off + 31] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 32) ^ st.w82
+    out[off + 32] = (m & 0xff) as int as byte
+    out[off + 33] = (m >> 8 & 0xff) as int as byte
+    out[off + 34] = (m >> 16 & 0xff) as int as byte
+    out[off + 35] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 36) ^ st.w92
+    out[off + 36] = (m & 0xff) as int as byte
+    out[off + 37] = (m >> 8 & 0xff) as int as byte
+    out[off + 38] = (m >> 16 & 0xff) as int as byte
+    out[off + 39] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 40) ^ st.wa2
+    out[off + 40] = (m & 0xff) as int as byte
+    out[off + 41] = (m >> 8 & 0xff) as int as byte
+    out[off + 42] = (m >> 16 & 0xff) as int as byte
+    out[off + 43] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 44) ^ st.wb2
+    out[off + 44] = (m & 0xff) as int as byte
+    out[off + 45] = (m >> 8 & 0xff) as int as byte
+    out[off + 46] = (m >> 16 & 0xff) as int as byte
+    out[off + 47] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 48) ^ st.wc2
+    out[off + 48] = (m & 0xff) as int as byte
+    out[off + 49] = (m >> 8 & 0xff) as int as byte
+    out[off + 50] = (m >> 16 & 0xff) as int as byte
+    out[off + 51] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 52) ^ st.wd2
+    out[off + 52] = (m & 0xff) as int as byte
+    out[off + 53] = (m >> 8 & 0xff) as int as byte
+    out[off + 54] = (m >> 16 & 0xff) as int as byte
+    out[off + 55] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 56) ^ st.we2
+    out[off + 56] = (m & 0xff) as int as byte
+    out[off + 57] = (m >> 8 & 0xff) as int as byte
+    out[off + 58] = (m >> 16 & 0xff) as int as byte
+    out[off + 59] = (m >> 24 & 0xff) as int as byte
+    st.wf2 = 0
+}
 
-    m = load32_le(out, off + 128) ^ st.w02
-    out[off + 128] = (m & 0xff) as int as byte
-    out[off + 129] = (m >> 8 & 0xff) as int as byte
-    out[off + 130] = (m >> 16 & 0xff) as int as byte
-    out[off + 131] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 132) ^ st.w12
-    out[off + 132] = (m & 0xff) as int as byte
-    out[off + 133] = (m >> 8 & 0xff) as int as byte
-    out[off + 134] = (m >> 16 & 0xff) as int as byte
-    out[off + 135] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 136) ^ st.w22
-    out[off + 136] = (m & 0xff) as int as byte
-    out[off + 137] = (m >> 8 & 0xff) as int as byte
-    out[off + 138] = (m >> 16 & 0xff) as int as byte
-    out[off + 139] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 140) ^ st.w32
-    out[off + 140] = (m & 0xff) as int as byte
-    out[off + 141] = (m >> 8 & 0xff) as int as byte
-    out[off + 142] = (m >> 16 & 0xff) as int as byte
-    out[off + 143] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 144) ^ st.w42
-    out[off + 144] = (m & 0xff) as int as byte
-    out[off + 145] = (m >> 8 & 0xff) as int as byte
-    out[off + 146] = (m >> 16 & 0xff) as int as byte
-    out[off + 147] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 148) ^ st.w52
-    out[off + 148] = (m & 0xff) as int as byte
-    out[off + 149] = (m >> 8 & 0xff) as int as byte
-    out[off + 150] = (m >> 16 & 0xff) as int as byte
-    out[off + 151] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 152) ^ st.w62
-    out[off + 152] = (m & 0xff) as int as byte
-    out[off + 153] = (m >> 8 & 0xff) as int as byte
-    out[off + 154] = (m >> 16 & 0xff) as int as byte
-    out[off + 155] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 156) ^ st.w72
-    out[off + 156] = (m & 0xff) as int as byte
-    out[off + 157] = (m >> 8 & 0xff) as int as byte
-    out[off + 158] = (m >> 16 & 0xff) as int as byte
-    out[off + 159] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 160) ^ st.w82
-    out[off + 160] = (m & 0xff) as int as byte
-    out[off + 161] = (m >> 8 & 0xff) as int as byte
-    out[off + 162] = (m >> 16 & 0xff) as int as byte
-    out[off + 163] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 164) ^ st.w92
-    out[off + 164] = (m & 0xff) as int as byte
-    out[off + 165] = (m >> 8 & 0xff) as int as byte
-    out[off + 166] = (m >> 16 & 0xff) as int as byte
-    out[off + 167] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 168) ^ st.wa2
-    out[off + 168] = (m & 0xff) as int as byte
-    out[off + 169] = (m >> 8 & 0xff) as int as byte
-    out[off + 170] = (m >> 16 & 0xff) as int as byte
-    out[off + 171] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 172) ^ st.wb2
-    out[off + 172] = (m & 0xff) as int as byte
-    out[off + 173] = (m >> 8 & 0xff) as int as byte
-    out[off + 174] = (m >> 16 & 0xff) as int as byte
-    out[off + 175] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 176) ^ st.wc2
-    out[off + 176] = (m & 0xff) as int as byte
-    out[off + 177] = (m >> 8 & 0xff) as int as byte
-    out[off + 178] = (m >> 16 & 0xff) as int as byte
-    out[off + 179] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 180) ^ st.wd2
-    out[off + 180] = (m & 0xff) as int as byte
-    out[off + 181] = (m >> 8 & 0xff) as int as byte
-    out[off + 182] = (m >> 16 & 0xff) as int as byte
-    out[off + 183] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 184) ^ st.we2
-    out[off + 184] = (m & 0xff) as int as byte
-    out[off + 185] = (m >> 8 & 0xff) as int as byte
-    out[off + 186] = (m >> 16 & 0xff) as int as byte
-    out[off + 187] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 188) ^ st.wf2
-    out[off + 188] = (m & 0xff) as int as byte
-    out[off + 189] = (m >> 8 & 0xff) as int as byte
-    out[off + 190] = (m >> 16 & 0xff) as int as byte
-    out[off + 191] = (m >> 24 & 0xff) as int as byte
-
-    m = load32_le(out, off + 192) ^ st.w03
-    out[off + 192] = (m & 0xff) as int as byte
-    out[off + 193] = (m >> 8 & 0xff) as int as byte
-    out[off + 194] = (m >> 16 & 0xff) as int as byte
-    out[off + 195] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 196) ^ st.w13
-    out[off + 196] = (m & 0xff) as int as byte
-    out[off + 197] = (m >> 8 & 0xff) as int as byte
-    out[off + 198] = (m >> 16 & 0xff) as int as byte
-    out[off + 199] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 200) ^ st.w23
-    out[off + 200] = (m & 0xff) as int as byte
-    out[off + 201] = (m >> 8 & 0xff) as int as byte
-    out[off + 202] = (m >> 16 & 0xff) as int as byte
-    out[off + 203] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 204) ^ st.w33
-    out[off + 204] = (m & 0xff) as int as byte
-    out[off + 205] = (m >> 8 & 0xff) as int as byte
-    out[off + 206] = (m >> 16 & 0xff) as int as byte
-    out[off + 207] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 208) ^ st.w43
-    out[off + 208] = (m & 0xff) as int as byte
-    out[off + 209] = (m >> 8 & 0xff) as int as byte
-    out[off + 210] = (m >> 16 & 0xff) as int as byte
-    out[off + 211] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 212) ^ st.w53
-    out[off + 212] = (m & 0xff) as int as byte
-    out[off + 213] = (m >> 8 & 0xff) as int as byte
-    out[off + 214] = (m >> 16 & 0xff) as int as byte
-    out[off + 215] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 216) ^ st.w63
-    out[off + 216] = (m & 0xff) as int as byte
-    out[off + 217] = (m >> 8 & 0xff) as int as byte
-    out[off + 218] = (m >> 16 & 0xff) as int as byte
-    out[off + 219] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 220) ^ st.w73
-    out[off + 220] = (m & 0xff) as int as byte
-    out[off + 221] = (m >> 8 & 0xff) as int as byte
-    out[off + 222] = (m >> 16 & 0xff) as int as byte
-    out[off + 223] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 224) ^ st.w83
-    out[off + 224] = (m & 0xff) as int as byte
-    out[off + 225] = (m >> 8 & 0xff) as int as byte
-    out[off + 226] = (m >> 16 & 0xff) as int as byte
-    out[off + 227] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 228) ^ st.w93
-    out[off + 228] = (m & 0xff) as int as byte
-    out[off + 229] = (m >> 8 & 0xff) as int as byte
-    out[off + 230] = (m >> 16 & 0xff) as int as byte
-    out[off + 231] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 232) ^ st.wa3
-    out[off + 232] = (m & 0xff) as int as byte
-    out[off + 233] = (m >> 8 & 0xff) as int as byte
-    out[off + 234] = (m >> 16 & 0xff) as int as byte
-    out[off + 235] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 236) ^ st.wb3
-    out[off + 236] = (m & 0xff) as int as byte
-    out[off + 237] = (m >> 8 & 0xff) as int as byte
-    out[off + 238] = (m >> 16 & 0xff) as int as byte
-    out[off + 239] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 240) ^ st.wc3
-    out[off + 240] = (m & 0xff) as int as byte
-    out[off + 241] = (m >> 8 & 0xff) as int as byte
-    out[off + 242] = (m >> 16 & 0xff) as int as byte
-    out[off + 243] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 244) ^ st.wd3
-    out[off + 244] = (m & 0xff) as int as byte
-    out[off + 245] = (m >> 8 & 0xff) as int as byte
-    out[off + 246] = (m >> 16 & 0xff) as int as byte
-    out[off + 247] = (m >> 24 & 0xff) as int as byte
-    m = load32_le(out, off + 248) ^ st.we3
-    out[off + 248] = (m & 0xff) as int as byte
-    out[off + 249] = (m >> 8 & 0xff) as int as byte
-    out[off + 250] = (m >> 16 & 0xff) as int as byte
-    out[off + 251] = (m >> 24 & 0xff) as int as byte
+/// XOR block 3 of `st` into `out[off..off + 64]` and clear `st.wf3`.
+fn xor64_b3(mut st: State64, mut out: List[byte], off: int) {
+    if off < 0 || off + 64 > out.len {
+        return
+    }
+    var m = load32_le(out, off + 60) ^ st.wf3
+    out[off + 63] = (m >> 24 & 0xff) as int as byte
+    out[off + 62] = (m >> 16 & 0xff) as int as byte
+    out[off + 61] = (m >> 8 & 0xff) as int as byte
+    out[off + 60] = (m & 0xff) as int as byte
+    m = load32_le(out, off) ^ st.w03
+    out[off] = (m & 0xff) as int as byte
+    out[off + 1] = (m >> 8 & 0xff) as int as byte
+    out[off + 2] = (m >> 16 & 0xff) as int as byte
+    out[off + 3] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 4) ^ st.w13
+    out[off + 4] = (m & 0xff) as int as byte
+    out[off + 5] = (m >> 8 & 0xff) as int as byte
+    out[off + 6] = (m >> 16 & 0xff) as int as byte
+    out[off + 7] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 8) ^ st.w23
+    out[off + 8] = (m & 0xff) as int as byte
+    out[off + 9] = (m >> 8 & 0xff) as int as byte
+    out[off + 10] = (m >> 16 & 0xff) as int as byte
+    out[off + 11] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 12) ^ st.w33
+    out[off + 12] = (m & 0xff) as int as byte
+    out[off + 13] = (m >> 8 & 0xff) as int as byte
+    out[off + 14] = (m >> 16 & 0xff) as int as byte
+    out[off + 15] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 16) ^ st.w43
+    out[off + 16] = (m & 0xff) as int as byte
+    out[off + 17] = (m >> 8 & 0xff) as int as byte
+    out[off + 18] = (m >> 16 & 0xff) as int as byte
+    out[off + 19] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 20) ^ st.w53
+    out[off + 20] = (m & 0xff) as int as byte
+    out[off + 21] = (m >> 8 & 0xff) as int as byte
+    out[off + 22] = (m >> 16 & 0xff) as int as byte
+    out[off + 23] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 24) ^ st.w63
+    out[off + 24] = (m & 0xff) as int as byte
+    out[off + 25] = (m >> 8 & 0xff) as int as byte
+    out[off + 26] = (m >> 16 & 0xff) as int as byte
+    out[off + 27] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 28) ^ st.w73
+    out[off + 28] = (m & 0xff) as int as byte
+    out[off + 29] = (m >> 8 & 0xff) as int as byte
+    out[off + 30] = (m >> 16 & 0xff) as int as byte
+    out[off + 31] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 32) ^ st.w83
+    out[off + 32] = (m & 0xff) as int as byte
+    out[off + 33] = (m >> 8 & 0xff) as int as byte
+    out[off + 34] = (m >> 16 & 0xff) as int as byte
+    out[off + 35] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 36) ^ st.w93
+    out[off + 36] = (m & 0xff) as int as byte
+    out[off + 37] = (m >> 8 & 0xff) as int as byte
+    out[off + 38] = (m >> 16 & 0xff) as int as byte
+    out[off + 39] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 40) ^ st.wa3
+    out[off + 40] = (m & 0xff) as int as byte
+    out[off + 41] = (m >> 8 & 0xff) as int as byte
+    out[off + 42] = (m >> 16 & 0xff) as int as byte
+    out[off + 43] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 44) ^ st.wb3
+    out[off + 44] = (m & 0xff) as int as byte
+    out[off + 45] = (m >> 8 & 0xff) as int as byte
+    out[off + 46] = (m >> 16 & 0xff) as int as byte
+    out[off + 47] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 48) ^ st.wc3
+    out[off + 48] = (m & 0xff) as int as byte
+    out[off + 49] = (m >> 8 & 0xff) as int as byte
+    out[off + 50] = (m >> 16 & 0xff) as int as byte
+    out[off + 51] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 52) ^ st.wd3
+    out[off + 52] = (m & 0xff) as int as byte
+    out[off + 53] = (m >> 8 & 0xff) as int as byte
+    out[off + 54] = (m >> 16 & 0xff) as int as byte
+    out[off + 55] = (m >> 24 & 0xff) as int as byte
+    m = load32_le(out, off + 56) ^ st.we3
+    out[off + 56] = (m & 0xff) as int as byte
+    out[off + 57] = (m >> 8 & 0xff) as int as byte
+    out[off + 58] = (m >> 16 & 0xff) as int as byte
+    out[off + 59] = (m >> 24 & 0xff) as int as byte
+    st.wf3 = 0
 }
 
 /// One 64-byte ChaCha20 block (RFC 8439 §2.3.1) as sixteen 32-bit
@@ -2121,7 +2143,11 @@ fn stream_xor_prefix(
         var st = zero_state64()
         let limit4 = total - 255
         while off < limit4 {
-            core4_and_xor(mut st, mut out, off, k0, k1, k2, k3, k4, k5, k6, k7, ctr, n0, n1, n2)
+            core4(mut st, k0, k1, k2, k3, k4, k5, k6, k7, ctr, n0, n1, n2)
+            xor64_b0(mut st, mut out, off)
+            xor64_b1(mut st, mut out, off + 64)
+            xor64_b2(mut st, mut out, off + 128)
+            xor64_b3(mut st, mut out, off + 192)
             ctr = ctr + 4
             off = off + 256
         }
