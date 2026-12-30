@@ -3374,9 +3374,10 @@ pub fn adopt(fd: int) -> File ! {invalid, io, unsupported} {
 }
 
 /// **#94: read up to `max` bytes from `f` INTO `buf`**, whose contents
-/// become the bytes read and whose storage is kept (`List.reset`, then a
-/// push per byte), and answer how many — C's `read(2)` shape, for a loop
-/// that must not grow: an editor's key reader, a pipe pump. **Nothing is
+/// become the bytes read and whose storage is kept, and answer how many.
+/// An equal-length chunk overwrites the existing bytes by index; a size
+/// change resets and refills the buffer. Repeated full-size reads avoid
+/// a push and its capacity check for each byte. **Nothing is
 /// kept per call**: the chunk the host answers (`read_chunk`'s fresh
 /// list) is made in a region this call opens and dropped with it, and
 /// `buf` grows in its own region only past its largest read so far, so a
@@ -3385,7 +3386,7 @@ pub fn adopt(fd: int) -> File ! {invalid, io, unsupported} {
 /// opens one region, and the bytes are copied once into `buf`.
 ///
 /// `buf`'s parameter is ambient-clean (`[mem.region.outer-write]`: it
-/// takes resets and byte pushes only), so a caller may call this inside a
+/// takes resets, byte pushes and byte stores only), so a caller may call this inside a
 /// per-turn `region` block of its own with `buf` declared outside it.
 ///
 /// Rows: `eof` when the file is already at its end and `io` when the
@@ -3413,11 +3414,20 @@ pub fn read_into(mut f: File, mut buf: List[byte], max: int) -> int ! {eof, io} 
     var n = 0
     region chunk {
         let got = fs_read_chunk(f.fd, max)?
-        (mut buf).reset()
-        for b in got {
-            (mut buf).push(b)
-        }
         n = got.len
+        let held = buf.len
+        if n == held {
+            var i = 0
+            while i < n && i < held {
+                buf[i] = got[i]
+                i += 1
+            }
+        } else {
+            (mut buf).reset()
+            for b in got {
+                (mut buf).push(b)
+            }
+        }
     }
     n
 }
