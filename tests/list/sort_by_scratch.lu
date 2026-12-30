@@ -3,9 +3,11 @@
 //! conforms: std.list, type.comb.eager, mem.region.account.2, mem.region.outer-write
 //!
 //! Sort records with a payload more expensive to copy than an index. The
-//! sort's charges must not dwarf the cost of building its input. Check the
-//! full permutation too: every pair of equal keys starts in a different
-//! merge run, and its payload and input order must survive the write-back.
+//! sort's charges must not dwarf building one other list via `push`. Use
+//! the same stores as the original merge so the control works with each
+//! execution lane's accounting. Check the full permutation too: equal
+//! keys start in different merge runs, and payloads and input order must
+//! survive write-back.
 
 use std.list
 use std.mem.budget
@@ -28,11 +30,20 @@ fn main() -> int {
     let ready = budget.live()
     var one_copy = 0
     region control {
-        let duplicate = copy xs
-        if duplicate.len != n { return 7 }
+        var duplicate = List[Row]()
+        for row in xs {
+            (mut duplicate).push(row)
+        }
+        if duplicate.len != n {
+            print("control push count {duplicate.len}, expected {n}")
+            return 7
+        }
         one_copy = budget.live() - ready
     }
-    if one_copy <= 0 { return 7 }
+    if one_copy <= 0 {
+        print("control push charge {one_copy}, expected positive")
+        return 7
+    }
     var scratch = 0
     region sorting {
         list.sort_by(mut xs, by_key)
