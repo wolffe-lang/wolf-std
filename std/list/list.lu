@@ -48,17 +48,17 @@
 //! `fill`, `pop` and `sort_by` change the caller's list through `mut` by
 //! the language's index store (`xs[i] = copy v`), its `push` and `pop`,
 //! and its `clear` — where through #95 each rebuilt its result into a
-//! fresh `List[T]()` and assigned it back. Two things follow. A call
-//! keeps nothing per call where it used to allocate a whole list (an
-//! element type that reaches no storage allocates nothing at all, and a
-//! `str` or a `List` element pays one `copy` per slot written, not one
-//! per element; `tests/list/in_place_allocates_nothing.lu`). And the
+//! fresh `List[T]()` and assigned it back. For the single-slot mutators,
+//! an element type that reaches no storage needs no element allocation;
+//! a `str` or a `List` element needs a copy for the slot written, not for
+//! every element (`tests/list/in_place_allocates_nothing.lu`). The
 //! `mut` parameter is AMBIENT-CLEAN under `[mem.region.outer-write]`
 //! (wolf 0.2.35; `wolf conform-run --dump=mut-clean` says `clean` for
 //! each): a program may call them inside a per-turn `region` block on a
 //! list declared outside it, which the rebuilds made E1010 by name. The
-//! signatures did not move. `sort_by` still merges over scratch lists in
-//! the ambient region and writes the order back. `push` and `extend`
+//! signatures did not move. `sort_by` merges two integer index buffers in
+//! the ambient region, then moves the elements around the original list.
+//! `push` and `extend`
 //! store the caller's value as given and stay unclean: a `copy` there
 //! would deep-copy every pushed `str`, and inside a block a caller writes
 //! `(mut xs).push(copy v)` itself. The helpers that RETURN a list
@@ -903,18 +903,18 @@ pub fn zip[T, U](xs: List[T], ys: List[U]) -> List[(T, U)] {
 /// keep their input order: the merge takes from the right run only when
 /// `less(right, left)` holds. `less` must be a strict weak order or the
 /// result is merely a permutation; std cannot check that and does not
-/// pretend to. Total: no error row, no traps beyond allocation and
-/// whatever `less` traps. `std.sort`'s bottom-up merge, line for line.
-/// The result satisfies `is_sorted_by(xs, fn(a, b) !less(b, a))`.
+/// pretend to. The comparator returns a plain `bool`; it cannot return
+/// an error row. Allocation can trap. A trap from the comparator
+/// propagates before the list changes. The result satisfies `is_sorted_by(xs, fn(a, b) !less(b, a))`.
 ///
 /// `[type.comb.set]` (wolf-lang `4c046f15`): the method
 /// `(mut xs).sort_by(less)` is this call, its receiver's `mut` spelled
 /// (`[type.method.resolve]`, X1). Cost, as the clause states it: stable,
-/// O(n log n) calls of `less`, O(n) scratch in the ambient region, and
-/// no `copy` at all: the receiver is `mut`, not `read`, so no element
-/// here is lent and the sorted elements go back to the caller's own list
-/// (`[mem.tier0.mode.read]`, wolf-lang#366). The returning twin
-/// `sorted_by` pays the copies instead, because its receiver is `read`.
+/// O(n log n) calls of `less` and O(n) integer scratch slots in the
+/// ambient region, independent of the element type. The merge borrows
+/// elements to compare them. Write-back reuses the caller's list and
+/// moves elements in cycles; it uses at most one spare element copy in
+/// the list's own region.
 ///
 /// **Why the relation is `bool` and why `std.sort` keeps its own.** The
 /// clause rules it: `std.sort.sort_by` takes a `cmp.Ordering`, and at
@@ -922,9 +922,8 @@ pub fn zip[T, U](xs: List[T], ys: List[U]) -> List[(T, U)] {
 /// function: lupin declines the enum's dynamics at resolve, the checked
 /// machine declines `std.cmp`'s module items, the native rung finds
 /// `.is_lt()` untyped; F-0029). `std.sort`'s `Ordering` pair keeps its
-/// qualified spelling; the method is this one. Same mode, same
-/// stability, same algorithm; the comparator's type is the one
-/// difference, and it is stated on both.
+/// qualified spelling. Both sorts use a stable bottom-up merge, but
+/// this one merges indices rather than accumulating element buffers.
 ///
 /// Call shape (a prose example, witnessed by `tests/list/sort_by_tier.lu`
 /// on all three lanes): `fn shorter(a: str, b: str) -> bool { a.len <
@@ -935,58 +934,130 @@ pub fn zip[T, U](xs: List[T], ys: List[U]) -> List[(T, U)] {
 /// that passes a different relation: the checked machine calls it
 /// instead of the argument (F-0134, wolf-lang#400).
 pub fn sort_by[T](mut xs: List[T], less: fn(T, T) -> bool) {
-    let n = len(xs)
+    let n = xs.len
     if n < 2 {
         return
     }
-    // The merge runs over scratch lists in the ambient region; the sorted
-    // order is written back into `xs` by index (#96, #92), so `xs` keeps
-    // its storage and its region and only the scratch is per call.
-    var src = List[T]()
-    for x in xs {
-        (mut src).push(x)
+    if n == 2 {
+        if less(xs[1], xs[0]) {
+            let first = xs[0]
+            let second = xs[1]
+            xs[0] = take second
+            xs[1] = take first
+        }
+        return
     }
-    var width = 1
+
+    // Sort indices, not elements. The first pass can build its ordered
+    // pairs directly, without first allocating the identity permutation.
+    var order = List[int]()
+    var i = 0
+    while n - i > 1 {
+        if less(xs[i + 1], xs[i]) {
+            (mut order).push(i + 1)
+            (mut order).push(i)
+        } else {
+            (mut order).push(i)
+            (mut order).push(i + 1)
+        }
+        i += 2
+    }
+    if i < n {
+        (mut order).push(i)
+    }
+    var spare = copy order
+    var width = 2
     while width < n {
-        var out = List[T]()
-        var i = 0
-        while i < n {
-            var mid = i + width
-            if mid > n {
-                mid = n
-            }
-            var end = mid + width
-            if end > n {
-                end = n
-            }
-            var a = i
-            var b = mid
-            while a < mid {
-                var take_right = false
-                if b < end {
-                    take_right = less(at(src, b), at(src, a))
+        var start = 0
+        while start < n {
+            let middle = if width < n - start then start + width else n
+            let end = if width < n - middle then middle + width else n
+            var a = start
+            var b = middle
+            var k = start
+            if b < end {
+                var left = order[a]
+                var right = order[b]
+                while true {
+                    // Keep the left run first on a tie.
+                    if less(xs[right], xs[left]) {
+                        spare[k] = right
+                        k += 1
+                        b += 1
+                        if b == end { break }
+                        right = order[b]
+                    } else {
+                        spare[k] = left
+                        k += 1
+                        a += 1
+                        if a == middle { break }
+                        left = order[a]
+                    }
                 }
-                if take_right {
-                    (mut out).push(at(src, b))
-                    b = b + 1
-                } else {
-                    (mut out).push(at(src, a))
-                    a = a + 1
-                }
+            }
+            while a < middle {
+                spare[k] = order[a]
+                k += 1
+                a += 1
             }
             while b < end {
-                (mut out).push(at(src, b))
-                b = b + 1
+                spare[k] = order[b]
+                k += 1
+                b += 1
             }
-            i = end
+            start = end
         }
-        src = out
-        width = width + width
+        let previous = order
+        order = spare
+        spare = previous
+        if width >= n - width { break }
+        width += width
     }
-    var k = 0
-    while k < n {
-        xs[k] = copy src[k]
-        k = k + 1
+
+    // No operation above writes into xs. After comparisons finish, turn
+    // the now-unused merge buffer into a map from source to destination.
+    var first = 0
+    while first < n && order[first] == first {
+        first += 1
+    }
+    if first == n { return }
+    for k in first..n {
+        spare[order[k]] = k
+    }
+    write_permutation(mut xs, mut spare, first)
+}
+
+// Move along each cycle, refilling each slot before accessing the next.
+// The checker cannot prove that two arbitrary subscripts are disjoint.
+// Leave a copy in the first slot while its original is carried, then
+// recover that copy and use it as the temporary occupant of every later
+// cycle's first slot. The spare lives in the list's own region, not in
+// the ambient region; no cycle allocates a separate element buffer.
+fn write_permutation[T](mut xs: List[T], mut destination: List[int], first: int) {
+    let n = xs.len
+    var carried = xs[first]
+    xs[first] = copy carried
+    for start in first..n {
+        var at = destination[start]
+        if at != start {
+            if start != first {
+                let old = xs[start]
+                xs[start] = take carried
+                carried = old
+            }
+            while at != start {
+                let old = xs[at]
+                xs[at] = take carried
+                carried = old
+                let next_slot = destination[at]
+                destination[at] = at
+                at = next_slot
+            }
+            let pad = xs[start]
+            xs[start] = take carried
+            carried = pad
+            destination[start] = start
+        }
     }
 }
 
@@ -1029,17 +1100,15 @@ pub fn sorted_by[T](xs: List[T], less: fn(T, T) -> bool) -> List[T] {
 /// the public spelling is `sorted`. It exists because a generic fn is
 /// not a fn VALUE at this pin — `sorted_by(xs, ord_less)` is "a generic
 /// function used as a value (comptime)" at resolve on both rungs, and
-/// eagerly, so it would darken every importer (F-0135) — which is also
-/// why `sort_ord` below repeats `sort_by`'s merge instead of calling it
-/// with this relation.
+/// eagerly, so it would darken every importer (F-0135). `sort_ord`
+/// still merges elements directly; it does not call `sort_by`.
 fn ord_less[T: cmp.Ord](a: T, b: T) -> bool {
     a < b
 }
 
-/// `sort_by` with `ord_less`, spelled out because the relation cannot
-/// travel as a value (see `ord_less`). Private: the public spelling is
-/// `sorted`. Stable, for the same reason its twin is — the merge takes
-/// from the right run only when the right element is strictly less.
+/// Stable merge with `ord_less`, whose relation cannot travel as a
+/// value (see `ord_less`). Private: the public spelling is `sorted`.
+/// This version still allocates a fresh element buffer per merge pass.
 fn sort_ord[T: cmp.Ord](mut xs: List[T]) {
     let n = len(xs)
     if n < 2 {
@@ -1092,10 +1161,9 @@ fn sort_ord[T: cmp.Ord](mut xs: List[T]) {
 /// no traps beyond allocation.
 ///
 /// `[type.comb.set]` (wolf-lang `4c046f15`): the method `xs.sorted()` is
-/// this call. Cost, as the clause states it: `sorted_by` with `<`
-/// (`[type.trait.op]`) — O(n log n) comparisons, O(n) scratch, plus
-/// `push`'s own copy per element (#385 option 3, as the other
-/// combinators).
+/// this call. It uses `<` (`[type.trait.op]`) for O(n log n) comparisons.
+/// The element buffers built by its merge remain charged to the ambient
+/// region until it ends.
 ///
 /// **Its lanes, and the two rows behind them** (F-0135). It ships at
 /// wolf-std `42d42b9` and not before: until #40 rewrote `std.cmp`'s
