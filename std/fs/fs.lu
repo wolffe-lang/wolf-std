@@ -3418,7 +3418,7 @@ pub fn read_into(mut f: File, mut buf: List[byte], max: int) -> int ! {eof, io} 
         let held = buf.len
         if n == held {
             var i = 0
-            while i < n && i < held {
+            while i + 1 < n && i < held {
                 buf[i] = got[i]
                 i += 1
             }
