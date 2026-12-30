@@ -24,7 +24,7 @@ fn main() -> int {
         for j in 0..128 {
             (mut values).push(i * 128 + j)
         }
-        (mut xs).push(Row { key: keys - (i % (keys + 1)), ordinal: i, values: values })
+        (mut xs).push(Row { key: keys - i % (keys + 1), ordinal: i, values: values })
     }
     let ready = budget.live()
     var scratch = 0
