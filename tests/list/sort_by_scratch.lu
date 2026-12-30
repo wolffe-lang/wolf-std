@@ -17,7 +17,6 @@ fn by_key(a: Row, b: Row) -> bool { a.key < b.key }
 fn main() -> int {
     let n = 129
     let keys = 64
-    let before = budget.live()
     var xs = List[Row]()
     for i in 0..n {
         var values = List[int]()
@@ -27,6 +26,13 @@ fn main() -> int {
         (mut xs).push(Row { key: keys - i % (keys + 1), ordinal: i, values: values })
     }
     let ready = budget.live()
+    var one_copy = 0
+    region control {
+        let duplicate = copy xs
+        if duplicate.len != n { return 7 }
+        one_copy = budget.live() - ready
+    }
+    if one_copy <= 0 { return 7 }
     var scratch = 0
     region sorting {
         list.sort_by(mut xs, by_key)
@@ -49,9 +55,8 @@ fn main() -> int {
             if row.values[j] != row.ordinal * 128 + j { return 5 }
         }
     }
-    let input = ready - before
-    if input <= 0 || scratch > 4 * input {
-        print("sort charge {scratch} exceeds four input charges ({input} each)")
+    if scratch > 2 * one_copy {
+        print("sort charge {scratch} exceeds two input-copy charges ({one_copy} each)")
         return 6
     }
     print("sort_by scratch stays bounded")
