@@ -858,6 +858,11 @@ lupin = "run"
 wolfc = "run"
 native = "run"
 
+[tests."list/sort_by_scratch.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 [tests."list/sorted_by_tier.lu"]
 # #43 item 2: `sorted_by`, `[type.comb.set]`'s returning sort. Predicted
 # run/run/run before the body existed (the findings register at `d651cf92`, #43 item 2).
