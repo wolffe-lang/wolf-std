@@ -5177,6 +5177,11 @@ native = "run"
 
 # `fs/read_into_rows.lu`: a read into a caller's list, 1,500 of them with
 # the live total flat, its rows, inside a caller's region block.
+[tests."fs/read_into_equal_rows.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 [tests."fs/read_into_rows.lu"]
 lupin = "run"  # #110 pin bump (lupin 0.1.58): 0.1.57's 0.2.35 mirror resolves `List.reset` (wolf-interp#289); measured, a second Linux host block B gate g0 at f7c1180
 wolfc = "run"

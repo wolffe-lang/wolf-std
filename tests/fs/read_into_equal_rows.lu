@@ -1,0 +1,28 @@
+//! check: run(exit=0, stdout="read_into equal overwrite holds\n")
+//! phase: run
+//! conforms: std.fs, os.fs, mem.region.outer-write
+//!
+//! Two equal reads overwrite every byte, including the last one. Then a
+//! short read replaces the longer contents instead of leaving its tail.
+
+use std.fs
+
+fn main() -> !int {
+    let path = "read-into-equal.tmp"
+    fs.write_text(path, "abcdefghABCDEFGH!")?
+    var f = fs.open(path)?
+    var buf = List[byte]()
+    let first = fs.read_into(mut f, mut buf, 8)?
+    if first != 8 || (str_from_utf8(buf) else "") != "abcdefgh" { return 1 }
+    var second = 0
+    region turn {
+        second = fs.read_into(mut f, mut buf, 8)?
+    }
+    if second != 8 || buf.len != 8 || (str_from_utf8(buf) else "") != "ABCDEFGH" { return 2 }
+    let tail = fs.read_into(mut f, mut buf, 8)?
+    if tail != 1 || buf.len != 1 || (str_from_utf8(buf) else "") != "!" { return 3 }
+    fs.close(take f)?
+    fs.remove(path)?
+    print("read_into equal overwrite holds")
+    0
+}
