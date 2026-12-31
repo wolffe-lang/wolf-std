@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**`str.join` and `str.replacen` are linear.** #262. Both made a new string
+for every part or match, copying everything built so far, so time and
+memory grew with the square of the count: joining 3,000 short rows peaked
+at hundreds of MiB, and 10,000 did not finish in 1 GiB. Each now sizes the
+result, reserves once and copies each byte into place once. The answers
+and signatures are unchanged.
+
 **A forged file of -1 is `io` when a command starts, like any other.**
 #250. `File { fd: -1 }` given to `set_fd`, `set_stdin`, `set_stdout` or
 `set_stderr` closed the descriptor in the child, and given to

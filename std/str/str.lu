@@ -673,6 +673,10 @@ pub fn replace(s: str, old: str, new: str) -> str {
 /// answer (`[mem.str.empty]`) — stated as a guard because this body walks
 /// `find`, and `find("")` is 0 forever. No traps.
 ///
+/// One pass over the bytes: the matches are counted first, so the result's
+/// size is known and reserved once. Time and memory are linear in the
+/// input and the result.
+///
 /// ```wolf-doc-example
 /// str.replacen("a,b,c", ",", ";", 1) == "a;b,c"
 /// str.replacen("a,b,c", ",", ";", 9) == "a;b;c"
@@ -680,24 +684,33 @@ pub fn replace(s: str, old: str, new: str) -> str {
 /// str.replacen("a,b", "", "-", 2) == "a,b"
 /// ```
 pub fn replacen(s: str, old: str, new: str, n: int) -> str {
-    if old.is_empty() {
+    if old.is_empty() || n <= 0 {
         return s
     }
-    var out = ""
+    let matches = s.count(old)
+    var left = if matches < n { matches } else { n }
+    if left == 0 {
+        return s
+    }
+    var out = List[byte]()
+    (mut out).reserve(s.len + left * (new.len - old.len))
     var rest = s
-    var left = n
     while left > 0 {
         let at = rest.find(old) else 0 - 1
-        if at < 0 {
-            left = 0
-        } else {
-            let head = rest[0..at]
-            out = "{out}{head}{new}"
-            rest = rest[at + old.len..]
-            left = left - 1
+        let head = rest[0..at]
+        for b in head.bytes() {
+            (mut out).push(b)
         }
+        for b in new.bytes() {
+            (mut out).push(b)
+        }
+        rest = rest[at + old.len..]
+        left = left - 1
     }
-    out + rest
+    for b in rest.bytes() {
+        (mut out).push(b)
+    }
+    text_of(out)
 }
 
 /// `s` with every code point lowercased, freshly allocated in the ambient
@@ -899,6 +912,10 @@ pub fn words_count(s: str) -> int {
 /// one-item list to that item. Allocates in the ambient region. Total: no
 /// error row, no traps beyond allocation.
 ///
+/// One pass over the parts: their lengths are added up first, so the
+/// result's size is reserved once and each part is copied once. Time and
+/// memory are linear in the bytes joined, for any number of parts.
+///
 /// `join` and `split` are inverses whenever no part contains `sep`:
 /// `join(sep, split(s, sep)) == s` for every `s` and every non-empty
 /// `sep`, which `tests/str/split_join_round_trip.lu` holds them to.
@@ -912,18 +929,45 @@ pub fn words_count(s: str) -> int {
 /// ```
 pub fn join(sep: str, parts: List[str]) -> str {
     let n = parts.len
-    var out = ""
+    if n == 0 {
+        return ""
+    }
+    var total = sep.len * (n - 1)
     var i = 0
     while i < n {
         let part = parts[i]
-        if i == 0 {
-            out = "{part}"
-        } else {
-            out = "{out}{sep}{part}"
-        }
+        total = total + part.len
         i = i + 1
     }
-    out
+    // The byte loops here and in `replacen` are written out where they run:
+    // lupin copies a list handed to a `mut` parameter, so a helper that took
+    // `out` would cost its length at every call.
+    var out = List[byte]()
+    (mut out).reserve(total)
+    var j = 0
+    while j < n {
+        if j > 0 {
+            for b in sep.bytes() {
+                (mut out).push(b)
+            }
+        }
+        let part = parts[j]
+        for b in part.bytes() {
+            (mut out).push(b)
+        }
+        j = j + 1
+    }
+    text_of(out)
+}
+
+/// The `str` holding `b`'s bytes, which are whole `str`s laid end to end
+/// and so are UTF-8. Private.
+fn text_of(b: List[byte]) -> str {
+    let s = str_from_utf8(b) else {
+        assert(false)
+        return ""
+    }
+    s
 }
 
 /// The number of CODE POINTS in `s` — the count `len` deliberately does
