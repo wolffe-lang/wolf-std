@@ -1,0 +1,59 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: std.str
+//!
+//! `replacen` answers byte for byte what the part-at-a-time spelling
+//! answers: `replaced_by_steps` below is that spelling, written out as the
+//! reference. Counts below zero, zero, short of the matches and past them;
+//! replacements shorter, longer, empty and multi-byte; an input that is
+//! all pattern, so the answer has no bytes.
+
+use std.str
+
+fn replaced_by_steps(s: str, old: str, new: str, n: int) -> str {
+    if old.is_empty() {
+        return s
+    }
+    var out = ""
+    var rest = s
+    var left = n
+    while left > 0 {
+        let at = rest.find(old) else 0 - 1
+        if at < 0 {
+            left = 0
+        } else {
+            let head = rest[0..at]
+            out = "{out}{head}{new}"
+            rest = rest[at + old.len..]
+            left = left - 1
+        }
+    }
+    out + rest
+}
+
+fn same(s: str, old: str, new: str) -> bool {
+    for n in [0 - 1, 0, 1, 2, 3, 999, 1000, 1001] {
+        if str.replacen(s, old, new, n) == replaced_by_steps(s, old, new, n) {} else {
+            return false
+        }
+    }
+    true
+}
+
+fn every_new(s: str, old: str) -> bool {
+    same(s, old, "") && same(s, old, ";") && same(s, old, "::::") && same(s, old, "é🐺")
+}
+
+fn main() -> !int {
+    if every_new("", ",") {} else { return 1 }
+    if every_new("wolf", ",") {} else { return 2 }
+    if every_new("a,b,c", ",") {} else { return 3 }
+    if every_new(",a,,b,", ",") {} else { return 4 }
+    if every_new("aaaaa", "aa") {} else { return 5 }
+    if every_new("é🐺é🐺é", "🐺") {} else { return 6 }
+    if every_new("abab", "ab") {} else { return 7 }
+    if every_new("wolf", "") {} else { return 8 }
+    if every_new("abcdefgh,".repeat(1000), ",") {} else { return 9 }
+    if str.replacen("abab", "ab", "", 2) == "" {} else { return 10 }
+    0
+}

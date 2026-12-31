@@ -1196,6 +1196,26 @@ lupin = "run"
 wolfc = "run"  # `6338fec` pin bump (13b811f)
 native = "run"  # `6338fec` pin bump (13b811f)
 
+[tests."str/join_equal.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."str/join_linear.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."str/replacen_equal.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
+[tests."str/replacen_linear.lu"]
+lupin = "run"
+wolfc = "run"
+native = "run"
+
 [tests."str/to_strbuf_round_trip.lu"]
 lupin = "run"
 wolfc = "run"  # `6338fec` pin bump (13b811f)

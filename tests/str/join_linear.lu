@@ -1,0 +1,39 @@
+//! check: run(exit=0, stdout="small=true\nlarge=true")
+//! phase: run
+//! conforms: std.str, std.mem.budget, mem.region.account.1
+//!
+//! `join` charges at most three times the bytes it returns, read off the
+//! ledger of a region that holds the call alone (`std.mem.budget`). The
+//! ledger never gives a byte back, so it bounds the peak. Two buffers of
+//! the result's size are expected, the bytes being collected and the `str`
+//! made from them; the third multiple is room for headers.
+//!
+//! 1,000 parts are measured first and end the run if they miss: a join
+//! that copies everything so far for every part would need tens of
+//! gigabytes for the 100,000 that follow.
+
+use std.mem.budget
+use std.str
+
+fn charge(n: int) -> int {
+    var parts = List[str]()
+    for i in 0..n { (mut parts).push("abcdefghij") }
+    let r = region()
+    var len = 0
+    in r {
+        let joined = str.join(",", parts)
+        len = joined.len
+    }
+    assert(len == n * 11 - 1, "ten bytes a part and a comma between")
+    budget.charged(r)
+}
+
+fn main() -> int {
+    let small = charge(1000) <= 3 * 10999
+    print("small={small}")
+    if !small { return 1 }
+    let large = charge(100000) <= 3 * 1099999
+    print("large={large}")
+    if !large { return 2 }
+    0
+}

@@ -1,0 +1,71 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: std.str
+//!
+//! `join` answers byte for byte what the part-at-a-time spelling answers:
+//! `joined_by_steps` below is that spelling, written out as the reference.
+//! Counts 0, 1, 2, 3 and 1,000; separators empty, one byte and multi-byte;
+//! parts that are empty, ASCII, multi-byte and all different. A list of
+//! empty parts with an empty separator is the case whose answer has no
+//! bytes at all.
+
+use std.str
+
+fn joined_by_steps(sep: str, parts: List[str]) -> str {
+    let n = parts.len
+    var out = ""
+    var i = 0
+    while i < n {
+        let part = parts[i]
+        if i == 0 {
+            out = "{part}"
+        } else {
+            out = "{out}{sep}{part}"
+        }
+        i = i + 1
+    }
+    out
+}
+
+fn piece(i: int) -> str {
+    let kind = i % 4
+    if kind == 0 { return "" }
+    if kind == 1 { return "wolf" }
+    if kind == 2 { return "é🐺" }
+    "{i}"
+}
+
+fn pieces(from: int, n: int) -> List[str] {
+    var out = List[str]()
+    for i in 0..n { (mut out).push(piece(from + i)) }
+    out
+}
+
+fn blanks(n: int) -> List[str] {
+    var out = List[str]()
+    for i in 0..n { (mut out).push("") }
+    out
+}
+
+fn same(sep: str, parts: List[str]) -> bool {
+    str.join(sep, parts) == joined_by_steps(sep, parts)
+}
+
+fn every_sep(parts: List[str]) -> bool {
+    same("", parts) && same(",", parts) && same("é🐺", parts)
+}
+
+fn main() -> !int {
+    if every_sep(List[str]()) {} else { return 1 }
+    for from in 0..4 {
+        if every_sep(pieces(from, 1)) {} else { return 2 }
+        if every_sep(pieces(from, 2)) {} else { return 3 }
+        if every_sep(pieces(from, 3)) {} else { return 4 }
+    }
+    if every_sep(pieces(0, 1000)) {} else { return 5 }
+    if every_sep(blanks(1)) {} else { return 6 }
+    if every_sep(blanks(3)) {} else { return 7 }
+    if str.join("", blanks(3)) == "" {} else { return 8 }
+    if str.join("-", pieces(0, 4)) == "-wolf-é🐺-3" {} else { return 9 }
+    0
+}

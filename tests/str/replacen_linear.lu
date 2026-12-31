@@ -1,0 +1,33 @@
+//! check: run(exit=0, stdout="small=true\nlarge=true")
+//! phase: run
+//! conforms: std.str, std.mem.budget, mem.region.account.1
+//!
+//! `replacen` charges at most three times the bytes it returns, read off
+//! the ledger of a region that holds the call alone (`std.mem.budget`), as
+//! `join_linear.lu` does for `join`. 1,000 replacements are measured first
+//! and end the run if they miss, before the 100,000 that follow.
+
+use std.mem.budget
+use std.str
+
+fn charge(n: int) -> int {
+    let s = "abcdefgh,".repeat(n)
+    let r = region()
+    var len = 0
+    in r {
+        let replaced = str.replacen(s, ",", ";;", n)
+        len = replaced.len
+    }
+    assert(len == n * 10, "one byte more for every match")
+    budget.charged(r)
+}
+
+fn main() -> int {
+    let small = charge(1000) <= 3 * 10000
+    print("small={small}")
+    if !small { return 1 }
+    let large = charge(100000) <= 3 * 1000000
+    print("large={large}")
+    if !large { return 2 }
+    0
+}
