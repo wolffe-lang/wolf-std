@@ -1,0 +1,97 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: std.x.crypto.sha2, arith.wrapping
+//!
+//! SHA-256 FIPS 180-4 multi-block examples, block-boundary lengths
+//! (0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 121, 127, 128, 129),
+//! uneven incremental chunk splits crossing 64-byte boundaries, and
+//! `to_hex` rendering across empty, single-byte and digest slices.
+
+use std.x.crypto.sha2
+
+fn pattern(n: int) -> List[byte] {
+    var out = List[byte]()
+    (mut out).reserve(n)
+    var i: int = 0
+    while i < n {
+        (mut out).push((i * 31 + 17 & 255) as byte)
+        i = i + 1
+    }
+    out
+}
+
+fn check_len(n: int, want: str) {
+    let msg = pattern(n)
+    let got = sha2.to_hex(sha2.sum256(msg))
+    assert(got == want, "sum256 boundary length mismatch")
+}
+
+fn feed_chunks(msg: List[byte], sizes: List[int]) -> str {
+    var st = sha2.new256()
+    var pos: int = 0
+    var si: int = 0
+    while pos < msg.len {
+        let step = sizes[si]
+        si = si + 1
+        if si == sizes.len { si = 0 }
+        var end = pos + step
+        if end > msg.len { end = msg.len }
+        sha2.update256(mut st, msg[pos..end])
+        pos = end
+    }
+    sha2.to_hex(sha2.final256(take st))
+}
+
+fn main() -> int {
+    // FIPS 180-4 448-bit (56 B) and 896-bit (112 B) multi-block vectors.
+    let msg448 = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".bytes()
+    assert(
+        sha2.to_hex(sha2.sum256(msg448)) ==
+            "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+        "sha256 448-bit",
+    )
+    let msg896 = "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu".
+        bytes()
+    assert(
+        sha2.to_hex(sha2.sum256(msg896)) ==
+            "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1",
+        "sha256 896-bit",
+    )
+
+    // Block-boundary lengths: 0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 121, 127, 128, 129.
+    check_len(0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+    check_len(1, "4a64a107f0cb32536e5bce6c98c393db21cca7f4ea187ba8c4dca8b51d4ea80a")
+    check_len(55, "c096925d8ee622ec75c396b1712bcb599952e05c2cd1f3e33032514893edbc83")
+    check_len(56, "4e3bd718369bf855312b6fae0e874c697a5c910c0270ebab390f15872a7878a5")
+    check_len(57, "a95f9745ff3e28365a048b4659b6e5fff8532d9afaa811ddb9af0abba41b8363")
+    check_len(63, "e5e8e5e7481532428a3d324d4163fe92fea5f52e85fbe33abfa5aa9235c5addf")
+    check_len(64, "f616afd08efb65e91c7fa856fff5e2b991980c5b3fbdffb81f1e4d9dbdb509d7")
+    check_len(65, "8ce44bf6e55d58f6f5fa326e9fa574cf8fd80adcaf299d4b2f93e9b7414a9821")
+    check_len(119, "c00e1cc2347e04aa6a068b6b5c23009fa561f4ef726da233b8b5f32794ae0332")
+    check_len(120, "d6fe8be9a4f9a257e2f833c02739fffb8dfe6ea0d5ff008a0782d3b00d246274")
+    check_len(121, "71dd969171fdb4d7cb6fafdd11c8729c08dadefaaa30176a5e808e93a1ab488f")
+    check_len(127, "45cfe66b76289d753ceee6558f70d82af6b8c590265cacb2d4aa11f3b0396fb0")
+    check_len(128, "fdb50d75cc2ca56537d86f78e871f423691c3822ad1ac9653e84ab9781328f9f")
+    check_len(129, "7b69204869f4800e543ca75165bbe5b2d5dab3379c9b5f6caacfd36888958834")
+
+    // Uneven incremental chunk splits crossing 64-byte boundaries.
+    let m199 = pattern(199)
+    let want199 = "ff4d347bbcf952a1f3f7076abaeaeaef5b0f333255e7acf905fcab667391ca81"
+    assert(sha2.to_hex(sha2.sum256(m199)) == want199, "199 one-shot")
+    assert(feed_chunks(m199, [1, 3, 7, 13, 31, 61]) == want199, "199 ragged primes")
+    assert(feed_chunks(m199, [63, 64, 65, 7]) == want199, "199 boundary strides")
+
+    let m257 = pattern(257)
+    let want257 = "0a720ab46d8213855e7e3229d64ac9b12694edcb30d6c5caa8a50fbc01c47ce8"
+    assert(sha2.to_hex(sha2.sum256(m257)) == want257, "257 one-shot")
+    assert(feed_chunks(m257, [127, 130]) == want257, "257 127+130")
+    assert(feed_chunks(m257, [131, 63, 63]) == want257, "257 131+63+63")
+    assert(feed_chunks(m257, [1, 128, 128]) == want257, "257 1+128+128")
+
+    // to_hex edge cases.
+    assert(sha2.to_hex(List[byte]()) == "", "to_hex empty")
+    var one = List[byte]()
+    (mut one).push(0x0a as byte)
+    assert(sha2.to_hex(one) == "0a", "to_hex 0x0a")
+    0
+}

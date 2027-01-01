@@ -1,0 +1,39 @@
+//! check: run(exit=0, stdout="whole true | tail true")
+//! phase: run
+//! conforms: std.x.crypto.sha2, mem.region.account.1
+//!
+//! `sum256` and `to_hex` stay under 768 region bytes for a 4 KiB
+//! message (whole-block 4,096 B and partial-tail 4,093 B): no per-state
+//! schedule/constant heap lists and no quadratic hex concatenation.
+
+use std.mem.budget
+use std.x.crypto.sha2
+
+fn message(len: int) -> List[byte] {
+    var m = List[byte]()
+    (mut m).reserve(len)
+    for i in 0..len {
+        (mut m).push((i * 11 + 5 & 255) as byte)
+    }
+    m
+}
+
+fn charge(msg: List[byte]) -> int {
+    let r = region()
+    var ok = false
+    in r {
+        let hex = sha2.to_hex(sha2.sum256(msg))
+        ok = hex.len == 64
+    }
+    assert(ok, "sha256 hex digest is 64 characters")
+    budget.charged(r)
+}
+
+fn main() -> int {
+    let whole = charge(message(4096)) <= 768
+    let tail = charge(message(4093)) <= 768
+    print("whole {whole} | tail {tail}")
+    if !whole { return 1 }
+    if !tail { return 2 }
+    0
+}
