@@ -2655,7 +2655,7 @@ wolfc = "run"
 native = "run"
 
 [tests."x/crypto/sha2/cavp_sha256_long.lu"]
-lupin = "unsupported"  # `6550ed6` re-measure (lupin 0.1.14): the machine's OWN word now — `unsupported: did not terminate within 50000000 evaluation steps` (the `c8c0c28` P-256 verdict arriving for this row); not `slow`, lupin actively refuses
+lupin = "run"  # wrapping[u32] direct-block SHA-256 finishes inside lupin's 50M-step budget (`exit(0)`)
 wolfc = "unsupported"
 native = "run"
 
