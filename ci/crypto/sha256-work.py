@@ -106,6 +106,24 @@ fn main() -> int {
 '''
 
 
+def source(_root=None):
+    return SUBJECT.lstrip()
+
+
+def check_long(text):
+    if text.splitlines() != ['PASS sha256-long']:
+        raise ValueError(('sha256-long', text))
+
+
+def check_ir(total_ir):
+    ir_per_byte = total_ir / (1024 * 1024)
+    if total_ir <= 0 or ir_per_byte > MAX_IR_PER_BYTE:
+        raise ValueError(
+            f'sha256-work total_ir={total_ir} ir_per_byte={ir_per_byte:.2f} (max {MAX_IR_PER_BYTE:.1f})'
+        )
+    return ir_per_byte
+
+
 def callgrind_ir(binary, arg, scratch):
     out = scratch / 'callgrind.out'
     p = subprocess.run(
@@ -121,6 +139,20 @@ def callgrind_ir(binary, arg, scratch):
     raise RuntimeError('callgrind summary line missing')
 
 
+def check_work(binary, scratch, release=True):
+    if release and sys.platform == 'linux' and shutil.which('valgrind'):
+        total_ir = callgrind_ir(binary, 'bench', scratch)
+        ir_per_byte = check_ir(total_ir)
+        print(
+            f'PASS sha256-work total_ir={total_ir} ir_per_byte={ir_per_byte:.2f} (max {MAX_IR_PER_BYTE:.1f})',
+            file=sys.stderr, flush=True,
+        )
+    else:
+        p = subprocess.run([str(binary), 'bench'], capture_output=True, text=True, timeout=120)
+        if p.returncode != 0:
+            raise ValueError(f'sha256-work-run exit={p.returncode}')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--wolf', type=Path, default=ROOT / '.wolf-bin/wolf')
@@ -134,7 +166,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='sha256-work-') as tmp:
         root = Path(tmp)
         src = root / 'main.lu'
-        src.write_text(SUBJECT.lstrip(), encoding='utf-8')
+        src.write_text(source(ROOT), encoding='utf-8')
         binary = root / 'subject'
         build = subprocess.run(
             [str(wolf), 'build', '--release', '--std-root', str(std_root),
@@ -147,24 +179,13 @@ def main():
 
         if not args.skip_1gib:
             p = subprocess.run([str(binary), 'long'], capture_output=True, text=True, timeout=300)
-            if p.returncode != 0 or 'PASS sha256-long' not in p.stdout:
+            if p.returncode != 0:
                 print(f'FAIL sha256-long exit={p.returncode} out={p.stdout!r} err={p.stderr!r}')
                 return 1
+            check_long(p.stdout)
             print('PASS sha256-long (1M a + 1 GiB)', flush=True)
 
-        if sys.platform == 'linux' and shutil.which('valgrind'):
-            total_ir = callgrind_ir(binary, 'bench', root)
-            ir_per_byte = total_ir / (1024 * 1024)
-            if ir_per_byte > MAX_IR_PER_BYTE:
-                print(f'FAIL sha256-work total_ir={total_ir} ir_per_byte={ir_per_byte:.2f} (max {MAX_IR_PER_BYTE:.1f})')
-                return 1
-            print(f'PASS sha256-work total_ir={total_ir} ir_per_byte={ir_per_byte:.2f} (max {MAX_IR_PER_BYTE:.1f})', flush=True)
-        else:
-            p = subprocess.run([str(binary), 'bench'], capture_output=True, text=True, timeout=120)
-            if p.returncode != 0:
-                print(f'FAIL sha256-work-run exit={p.returncode}')
-                return 1
-            print('SKIP sha256-work-ir (valgrind unavailable on this platform)', flush=True)
+        check_work(binary, root, release=True)
     return 0
 
 

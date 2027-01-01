@@ -13,6 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = 'ci/crypto/p256-public-verify-work.py'
+SHA256_WORK = 'ci/crypto/sha256-work.py'
 STREAM = ('ci/fs/stream/main.lu', 'ci/fs/stream/observe.py')
 # A package that declares one capability, and its manifest.
 CAPS = ('ci/caps/env/main.lu', 'ci/caps/env/wolf.pkg')
@@ -29,6 +30,7 @@ GROUPS = (
     ('ci/tls/alerts/main.lu', 'ci/tls/alerts/peer.py'),
     ('ci/term/main.lu', 'ci/term/observe.py'),
     (WORK,),
+    (SHA256_WORK,),
     STREAM,
     CAPS,
     HOST,
@@ -147,6 +149,9 @@ def run_group(wolf, group):
         if group == (WORK,):
             probe = runpy.run_path(str(ROOT / WORK))
             source.write_text(probe['source'](ROOT), encoding='utf-8')
+        elif group == (SHA256_WORK,):
+            probe = runpy.run_path(str(ROOT / SHA256_WORK))
+            source.write_text(probe['source'](ROOT), encoding='utf-8')
         else:
             shutil.copyfile(ROOT / group[0], source)
         binary = build / ('subject.exe' if os.name == 'nt' else 'subject')
@@ -161,13 +166,17 @@ def run_group(wolf, group):
             return result.stdout
 
         command = [wolf, 'build', source, '--std-root', ROOT / 'std', '--no-cache', '--deny-warnings', '-o', binary]
-        if group == STREAM and sys.platform not in UNSERVED:
+        use_release = group in (STREAM, (SHA256_WORK,)) and sys.platform not in UNSERVED
+        if use_release:
             command.append('--release')
         run(command)
         print('BUILT', group[0], 'sha256=' + hashlib.sha256(binary.read_bytes()).hexdigest(), file=sys.stderr)
         if group == (WORK,):
             probe['check'](run([binary]))
             probe['check_module'](ROOT / 'std/x/crypto/p256')
+        elif group == (SHA256_WORK,):
+            probe['check_long'](run([binary, 'long']))
+            probe['check_work'](binary, root, release=use_release)
         elif group == HOST:
             # Never printed: a runner's name is nobody's business.
             host_name(sys.platform, os.uname().nodename if hasattr(os, 'uname') else None, run([binary]))

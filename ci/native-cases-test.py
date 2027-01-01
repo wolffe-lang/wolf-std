@@ -114,7 +114,7 @@ class NativeCases(unittest.TestCase):
     def test_exact_registrations(self):
         gate = load()
         paths = gate['PROGRAMS']
-        self.assertEqual(len(paths), 13)
+        self.assertEqual(len(paths), 14)
         for host in ('linux', 'darwin', 'win32'):
             for omitted in (None, *paths):
                 seen = []
@@ -124,7 +124,7 @@ class NativeCases(unittest.TestCase):
                 with contextlib.redirect_stdout(capture):
                     result = gate['dispatch']([p for p in paths if p != omitted], host, run)
                 lines = capture.getvalue().splitlines()
-                self.assertEqual(len(lines), 13)
+                self.assertEqual(len(lines), 14)
                 self.assertEqual(result, int(omitted is not None))
                 self.assertEqual([s for s in lines if s.startswith('FAIL ')],
                                  ['FAIL native-case ' + omitted + ': not wired'] if omitted else [])
@@ -334,8 +334,19 @@ class NativeCases(unittest.TestCase):
         capture = io.StringIO()
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(gate['dispatch'](gate['PROGRAMS'], 'linux', run), 1)
-        self.assertEqual(capture.getvalue().count('PASS native-case '), 12)
+        self.assertEqual(capture.getvalue().count('PASS native-case '), 13)
         self.assertEqual(capture.getvalue().count('FAIL native-case '), 1)
+
+    def test_sha256_work_guards(self):
+        gate = runpy.run_path(str(Path(__file__).parent / 'crypto/sha256-work.py'))
+        gate['check_long']('PASS sha256-long\n')
+        for bad in ('', 'FAIL sha256-long\n', 'PASS sha256-long\nextra\n'):
+            with self.assertRaises(ValueError):
+                gate['check_long'](bad)
+        self.assertAlmostEqual(gate['check_ir'](60 * 1024 * 1024), 60.0)
+        for bad in (0, -1, 71 * 1024 * 1024):
+            with self.assertRaises(ValueError):
+                gate['check_ir'](bad)
 
 
 if __name__ == '__main__':

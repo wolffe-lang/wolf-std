@@ -14,6 +14,7 @@ const REQUIRED: &[&str] = &[
     "ci/term/main.lu",
     "ci/term/observe.py",
     "ci/crypto/p256-public-verify-work.py",
+    "ci/crypto/sha256-work.py",
     "ci/fs/stream/main.lu",
     "ci/fs/stream/observe.py",
     "ci/caps/env/main.lu",
@@ -81,6 +82,7 @@ pub fn native_cases() -> Result<(), String> {
     cmd.arg("ci/term/main.lu");
     cmd.arg("ci/term/observe.py");
     cmd.arg("ci/crypto/p256-public-verify-work.py");
+    cmd.arg("ci/crypto/sha256-work.py");
     cmd.arg("ci/fs/stream/main.lu");
     cmd.arg("ci/fs/stream/observe.py");
     cmd.arg("ci/caps/env/main.lu");
@@ -119,7 +121,7 @@ mod tests {
     #[test]
     fn missing_duplicate_failed_or_unfinished_cases_are_red() {
         let all = report("linux");
-        assert_eq!(all.lines().count(), 13);
+        assert_eq!(all.lines().count(), 14);
         for line in all.lines() {
             for substitute in [
                 String::new(),

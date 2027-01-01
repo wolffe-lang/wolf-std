@@ -2,10 +2,9 @@
 //! phase: run
 //! conforms: std.x.crypto.sha2, arith.wrapping
 //!
-//! SHA-256 FIPS 180-4 multi-block examples, block-boundary lengths
-//! (0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 121, 127, 128, 129),
-//! uneven incremental chunk splits crossing 64-byte boundaries, and
-//! `to_hex` rendering across empty, single-byte and digest slices.
+//! SHA-256 FIPS 180-4 multi-block examples, every message length from 0
+//! through 130 bytes (both one-shot and uneven incremental pieces),
+//! multi-block ragged chunk splits, and `to_hex` edge cases.
 
 use std.x.crypto.sha2
 
@@ -18,12 +17,6 @@ fn pattern(n: int) -> List[byte] {
         i = i + 1
     }
     out
-}
-
-fn check_len(n: int, want: str) {
-    let msg = pattern(n)
-    let got = sha2.to_hex(sha2.sum256(msg))
-    assert(got == want, "sum256 boundary length mismatch")
 }
 
 fn feed_chunks(msg: List[byte], sizes: List[int]) -> str {
@@ -42,6 +35,12 @@ fn feed_chunks(msg: List[byte], sizes: List[int]) -> str {
     sha2.to_hex(sha2.final256(take st))
 }
 
+fn check_len(n: int, want: str) {
+    let msg = pattern(n)
+    assert(sha2.to_hex(sha2.sum256(msg)) == want, "sum256 one-shot length mismatch")
+    assert(feed_chunks(msg, [1, 3, 7, 13, 31]) == want, "sum256 uneven pieces length mismatch")
+}
+
 fn main() -> int {
     // FIPS 180-4 448-bit (56 B) and 896-bit (112 B) multi-block vectors.
     let msg448 = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".bytes()
@@ -58,23 +57,140 @@ fn main() -> int {
         "sha256 896-bit",
     )
 
-    // Block-boundary lengths: 0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 121, 127, 128, 129.
+    // Every message length from 0 through 130 bytes (one-shot and uneven pieces).
     check_len(0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
     check_len(1, "4a64a107f0cb32536e5bce6c98c393db21cca7f4ea187ba8c4dca8b51d4ea80a")
+    check_len(2, "07c4e7db1aec11f4c0a1d8c6a85e0379bc365d2db2f106e448f78d9b7afe54ee")
+    check_len(3, "bbdddb4704a07e455b1f9d166f290abd5d037ea150df88df2a59a293da6ba176")
+    check_len(4, "064d1d7df379fe5d233c712c080081130a3235609ce75f83ec83d24ed6c0ce9e")
+    check_len(5, "cad776d2bdfe26ed50e64f75a1ae76016d8d9ca1f2a9172cfe3341da6b6c988c")
+    check_len(6, "681379a057c4c51a17b2ee2e7e69ae4f4a0f76067e6df8a50bc4b73798d4b098")
+    check_len(7, "847656311e4b95a51a2f4cdefc9e6ee75faff5a8565f2294ffedc96aa67aad1a")
+    check_len(8, "e811e106514b58ef6cda2525f4fbaff52f4ea99c9e24a0fd73a6e9880989d531")
+    check_len(9, "0bd01d9d2c889e060ebc16e14a8b50eb03ea1f14bb03365bfb4e0a3c60cf1c24")
+    check_len(10, "9ac649fa9ad007cde3e3c60da83f271fa1c51154c95ad1d83766d6e24aa917c0")
+    check_len(11, "a86f7ba6a4c85d14aca9d61babd0f3ca33f7231c86f57700ee337c7e5e85f62b")
+    check_len(12, "4ac54aa2b15e7fc08b96cc91ec0bbe1388857201e6c9cead9c9f289582dbf88e")
+    check_len(13, "82be48f32ff5210634d61940ae6403bd4fc0cee06add3ae671853aea4e0dce12")
+    check_len(14, "c47a3e32b66f677e8ec2379c3a85c3cfae5400854149ab0e82f55b76fc91c774")
+    check_len(15, "52e9f1f1985bfc6de29b35450f28a1d5731783df9c2356bb324207fc98fe6a75")
+    check_len(16, "f8f570b68e289c806ebd61ec595837203af6102732ebe37d26ebb396da325e69")
+    check_len(17, "9710e7c31c9be2ed83da26dd13dd59d7e40e2a811f67e0a81a93cdad936e3f6b")
+    check_len(18, "93ec2a1bb0b0f603d672331a6e8c5e1b6e05416bb90680bd4f8cf1425e42a5b3")
+    check_len(19, "e42c14889413b07aaf45cd6359856cb9888f686deed4e8e7fde56677f3c27141")
+    check_len(20, "4bc0990d9e7bb6dcc131438cf106353a7cae083379fef61ea1e4c7bd5482c007")
+    check_len(21, "a93051f81c87524492bd35f8900b344022e80e94d3d2cad4638edc8e738f7105")
+    check_len(22, "b98ded2b766908121204d3da43510e846340df9f0996bb58723636c856318205")
+    check_len(23, "9c3ddbd41a5f0429c242e6e35382364e8d445d38af2239ae0fee9d2541e2c4d5")
+    check_len(24, "27b437af4371e361558a1ce01cc9bc529b44b4a7db5a48653b2b50c912ef1c70")
+    check_len(25, "1f0560771da1f7dbdfe5fdfb05a8b0ba3e52a41cb0f81e0fb2bf9e24e3a80e8f")
+    check_len(26, "e5b48b52d676d38bcb53332e9fa4ea912db4c80413d81a75180b287206001d4c")
+    check_len(27, "045bbe735e93769395b04d36d0faf64f3350cc092504d01f047b3fb3cdaf53af")
+    check_len(28, "787a6f2d5e569939bc50f76178bd2d3556c62ce850059a231018597b7b8fb6ed")
+    check_len(29, "1b02091c587b96589fea6b4b0d665d3a705af464184268b8fdaa96aee863a5ee")
+    check_len(30, "3f78a883d2ce4d0fafb2b68e4cd9374dc47941489070d2d3450b271b89fc6a03")
+    check_len(31, "5656bdb54ab15ddc1934a5b75a9ad1dfd74fa3f2fff24a594f1dbfe6f1a20955")
+    check_len(32, "33ba8b438761d0a044af5be2706769045af9aa53f7ebaa3524b8e330524166a4")
+    check_len(33, "afce373b73be9b555a1a9f0c441a1272baa2c4220f400e0410acf53c82df33a8")
+    check_len(34, "c1724cef281c0a7a818ac690d1697394611d1441aae77520b1425776d2bb82ca")
+    check_len(35, "9db990d8a084a938eda8180ae71a4b11babcf2eee1b0d59276fd54ac0ebf1b7e")
+    check_len(36, "b4f073ef1fb6133bfb5b4fee2f4bb98bb863eefae4593ec54639f3cc8e1ed9c5")
+    check_len(37, "1c702760858297e79b1f1034dea273d7128068dfeaf3dc9defe50a51e7f67071")
+    check_len(38, "29deb5f6def83e7cb7da5cd45516c11147b53d22cd5137537f9cbfe55caba1d9")
+    check_len(39, "f04f81dbf33cb8fa7e576c8a5e54e7eaf42c570037d50a3de75e48b796520af7")
+    check_len(40, "c71a9288b1fc77c856522048500baf5691235f81d0155cd8aa5c6679154c4dec")
+    check_len(41, "61e7247acd4818447b278a4136c4d7aee76aea3d916c6c777f7fb94eff70ce44")
+    check_len(42, "44a1a171f7624e989c6c85687ce2ee654a486df79bfaab348f643f25e54a73c1")
+    check_len(43, "e426374e45489bb8b626d67f8913243c74644a65d7d823e96b750eec56ac5356")
+    check_len(44, "d64036d33ef67bda44734f173620d17fa9419efd725931397b95b025e86ce559")
+    check_len(45, "6e2e019708e13e1c3a4a7c76427cd27e37d3b09228a23d7c69422ebd17a243df")
+    check_len(46, "e6a2e58dd2441340f9215ec38bc2ddc721d611d3d44137952f5f1b8856aa0e5d")
+    check_len(47, "d88bbb7de96592fa9adbcfa0542b89e19995fd4cc95d5b81d2e7e496d0d01fa6")
+    check_len(48, "2fd1c4fca91fdeb6a1e6e872d28c168dc7dfc0f4d4c95781ada31fbab201e2b6")
+    check_len(49, "261897bd268fd1b16c36bb16d6ad7616a66d122fa4cd771ea2d67cd9512004ca")
+    check_len(50, "0917d202ad34c8d97036ad8f3b60615ce4dce1f7f9a87392b2abded18e462629")
+    check_len(51, "e37a1b096d3063f30063fb21b2dbe0ca76214140bd8731af5ca8680f192fc5b6")
+    check_len(52, "f9398141bce7ae5ada74a16b424ff227e049d4e3e6a58ea6e48ddf937933ac95")
+    check_len(53, "02f4bf61dcb0b14bd7b6e2ae9e2d9fa95acdf2f93cec4b3a7362e0f399cf69e3")
+    check_len(54, "e2d7e6a1c0a19f621887a54996cb9f2c30da5aa935499b3f519cbe0d8ecf65e6")
     check_len(55, "c096925d8ee622ec75c396b1712bcb599952e05c2cd1f3e33032514893edbc83")
     check_len(56, "4e3bd718369bf855312b6fae0e874c697a5c910c0270ebab390f15872a7878a5")
     check_len(57, "a95f9745ff3e28365a048b4659b6e5fff8532d9afaa811ddb9af0abba41b8363")
+    check_len(58, "c88067e4b136d7dd3ce79ead0bf7cdca96b3dac3a2a8c6e1d192920128f7f78a")
+    check_len(59, "ef0e375518be45bfff103e61d3d04a638e01ab9ef493a6da461b439d57e1f44c")
+    check_len(60, "0ca84af55d7571e9005d4c512a073868ffcfc0cfa0bc5604e955b9b26233ca6c")
+    check_len(61, "5c85182bd5ce5b90ae78d96117b46b54b4ea7cff154ec58e754116e2d508b002")
+    check_len(62, "a358fbbf99f300cf275599002c7a7a3ec38ff64d45befae5e55127be0a067fa8")
     check_len(63, "e5e8e5e7481532428a3d324d4163fe92fea5f52e85fbe33abfa5aa9235c5addf")
     check_len(64, "f616afd08efb65e91c7fa856fff5e2b991980c5b3fbdffb81f1e4d9dbdb509d7")
     check_len(65, "8ce44bf6e55d58f6f5fa326e9fa574cf8fd80adcaf299d4b2f93e9b7414a9821")
+    check_len(66, "d6ceb3c3d52bc7438b15ff9ee855132aff938901688f2fecb019bb14fd0d7810")
+    check_len(67, "145c7d7361a7c15751fe1ab703b75e27e3248a4685296a907fbd276f9fac2f98")
+    check_len(68, "8f9505a720c23b53fcc0666a4ac5aaec49fbd5b7752f9d77da855c9e484c4fdd")
+    check_len(69, "e84412260319b3b52d6af188323438ced2ad2f3777c629ef8366d4109596194a")
+    check_len(70, "24acbf3080e7b8bdea3c11681f7ec81c639ed7b0db68779ce601444a3271f37a")
+    check_len(71, "a0b5a2f9fe07fe75741b2d947a8ec1b6791794328eec71299fed63f480bf5e36")
+    check_len(72, "11487e73948704e9a70a84a6c22717b5dec0ae30f1338d009a01bfb7371b6366")
+    check_len(73, "e8d1bded769e530ce7754ce91355a7b44a3daaa7009cc3192d18facc1b359f73")
+    check_len(74, "5a8cc8b195a0ae3f637ad5a26b157e3b48dde0f457db42fb402e59e392210d0e")
+    check_len(75, "f239708060213491738e34d17dde188c5121bb53935378038f61c11cd2e0df9a")
+    check_len(76, "5c772284937a4f9f220966ada3233105dedb4ce5723791a688192fcc14031d16")
+    check_len(77, "40e559bf27a80359cfd189339bec74d2bca45a0e42152471e27ea3cb6eb24177")
+    check_len(78, "db69fef8fe52e4b5ca3243df4bf166e7950ce00fbd4b1b53f75c228dd24d23b5")
+    check_len(79, "e531c74116786dd49693fee5a3f9e21fa8b94d034ba106e4c9878f101bbb4bb4")
+    check_len(80, "4ed5b81de8287f8222a7e4cf94ed9f1463c55359e3ed2856b695b92511e7d373")
+    check_len(81, "0f722eeca23a8af86def4867357d92ccded5fd7ec2a31dedd91be24fe2288963")
+    check_len(82, "103d202d9e7709dd7f48bc2ac9449453bc48e927007c03255f2a4253caf8c9a3")
+    check_len(83, "b01bfa35c41d9993f7c0b8bcbd33006dd67b541f806108a39c85f1e6b020ea78")
+    check_len(84, "dac1583e60a3711dd5d43eef0ed42f4542593ecac556f375371e667c2804ac1c")
+    check_len(85, "a282ec46bb9abb606005771798e789ad91be6c6dd3564cc78a6ad52d59d14f9d")
+    check_len(86, "cd3e3ee7c76c05023b42d08295dfedbc58933b52e39cf5e7463d688d4a29a442")
+    check_len(87, "4b2af2ec25ebe8bbd1122e281bebb7c745da4e77ca95ec1f5adaeb3726bf213a")
+    check_len(88, "ce5c0b8f717fac3e49055e049417975be1939bf89002f313a86907cb36a53dd0")
+    check_len(89, "2cfe236c210960be240e296b78e5341af8050834fe0304cc513e14a77addfb7c")
+    check_len(90, "de315388e0bfa40e198f16b84c84f7d42f36cd1daf780d502f84d046631c1fd8")
+    check_len(91, "1d1616ec57c25421e66ed000916b0429dcb1ff4c767dd84e523b6da0d06d3eff")
+    check_len(92, "d7f086ef008c2ca0337478616b85ebdba07ec5585a43f3ed28afba74f0a44c7c")
+    check_len(93, "f2df1bab12a919a05732148dce6128f3861851a8ad47e5bbcc66fc15e5ad329e")
+    check_len(94, "85ac051e0a55c5ab9465d5ea3deee5b1174bf3ab23852b0d1782127fed2babce")
+    check_len(95, "d760a87f507deb7bed607396e456f9a37e18aecbaaede926c9bf768e2c2cac29")
+    check_len(96, "fa587eaff68c5ca1755add8342ea8032bef529f7e10381015965e3a36e6a8192")
+    check_len(97, "6abb84d9921142fa13d6622507092c29bb25e31708a2634cbfb2985552969d5d")
+    check_len(98, "1b4c4796b735f992a39d818b8b5529c695fd4f004aae04be6700bd2c60121125")
+    check_len(99, "29f953ed289cd6f5cffe038e8d290bacb32b806ec04396fb9bdc817bb389017e")
+    check_len(100, "dad90e3123688cb8e1b4da2f800aeba1fd697c22e6a27c2076a97cea7fcd46ae")
+    check_len(101, "76cc61b699f35730279d1c18d4f3ba76bca6211054569bd0496996c269a3ed9c")
+    check_len(102, "bbc2c675d4311d0023971fa836dedb8bfba9d6dc3b2e5e9c49f8a6ecc5b94d9f")
+    check_len(103, "8652e17d0505a271a7b195c7b0052bb05f759e089bbdccb02c6483580cc44e52")
+    check_len(104, "a462972322ca3abd72c95b144b3096362b173da55e8bd8379f3b22a797cc658c")
+    check_len(105, "13a0429d50f40e5c743aa05563ead29feba57878a1987491982f590110487b3c")
+    check_len(106, "34f41d8a1f0bd3f27a329485d7237a35e03ce80c315d3c9083de205ffc7c3389")
+    check_len(107, "8261e0b8400d08ce67623cfc28f242764b1cb4db48ed639e6dbdb09cc4c59d08")
+    check_len(108, "f0fb35bcf812199e7015a932a2e84024abb553ccb79bc3e77748f2cf37943b85")
+    check_len(109, "17709dd2a1f708a3481d79669a6ac5965b97d7b6a7db298b54201173ce6a3409")
+    check_len(110, "f7c72f794135963c0e5fd956d482fbe11b0cc95ae6dc1c23b594d8ee74cfe6a8")
+    check_len(111, "303f75cd8117d19fa91cdee51f6284df7051f2845eb5e4164c860376f184a9c3")
+    check_len(112, "0c27e67ed1ff3acb4c1c895998320898c3ae0a00292619abd28fa7229a4b56d0")
+    check_len(113, "dfa117bae485f2adf102cd68aa42a09fdc425523993f4f1af6a7657d1d7d573a")
+    check_len(114, "3502ec6c3aef332b17c0437251d25b562e6dfddf9d2bf94c374767732a359993")
+    check_len(115, "315a0add3e0e5c61fdddb100107a5b43db26225e442799cc3173d90b810a8512")
+    check_len(116, "f7752a4b2ee13a7a98346be81b1e87e02f934fcc33f459711be0f4e7b7dcad7b")
+    check_len(117, "fab96ce088fab4efe9e7d1d2331da4f703896957dd41060a7103475aa71aaf7f")
+    check_len(118, "6681c3e7e5e47fd428dcb077f8d7bc5b997272ddb00c70dffe4b708d9e199653")
     check_len(119, "c00e1cc2347e04aa6a068b6b5c23009fa561f4ef726da233b8b5f32794ae0332")
     check_len(120, "d6fe8be9a4f9a257e2f833c02739fffb8dfe6ea0d5ff008a0782d3b00d246274")
     check_len(121, "71dd969171fdb4d7cb6fafdd11c8729c08dadefaaa30176a5e808e93a1ab488f")
+    check_len(122, "a34ccf53d53e425c78c04f4145113d9be3e5ca7a02f12bbe0d51f15312dc7ee6")
+    check_len(123, "0ffad39db2218f89dd3c5ebb741e29d8057235c02783f8842877f09a030a1772")
+    check_len(124, "2d2df55eab5e7002acd03f4e0e599bccd66df752085995fe891e00fbf249c271")
+    check_len(125, "4eca265612817ff358e18980fced232fc8c40dc04233139365d4fdaa2e2ec9d4")
+    check_len(126, "d154296780b3b4b3619d310d37c8fc844c909795f7cff6089fcbd53880cfbd5f")
     check_len(127, "45cfe66b76289d753ceee6558f70d82af6b8c590265cacb2d4aa11f3b0396fb0")
     check_len(128, "fdb50d75cc2ca56537d86f78e871f423691c3822ad1ac9653e84ab9781328f9f")
     check_len(129, "7b69204869f4800e543ca75165bbe5b2d5dab3379c9b5f6caacfd36888958834")
+    check_len(130, "b8bc73c34ceffe62d7f0c5ef0dcd17dd02206d8d97832e9091bacdbd57dfdf4f")
 
-    // Uneven incremental chunk splits crossing 64-byte boundaries.
+    // Additional multi-block ragged chunk splits crossing 64-byte boundaries.
     let m199 = pattern(199)
     let want199 = "ff4d347bbcf952a1f3f7076abaeaeaef5b0f333255e7acf905fcab667391ca81"
     assert(sha2.to_hex(sha2.sum256(m199)) == want199, "199 one-shot")

@@ -863,6 +863,7 @@ case_paths = ["ci/crypto/retention.lu", "ci/term/main.lu", "ci/term/observe.py",
               "ci/native-cases-test.py", "ci/tls/alerts/main.lu", "ci/tls/alerts/peer.py",
               "ci/tls/closure/main.lu", "ci/tls/closure/peer.py",
               "ci/crypto/p256-public-verify-work.py", "ci/crypto/p256-public.json",
+              "ci/crypto/sha256-work.py",
               "ci/fs/stream/main.lu", "ci/fs/stream/observe.py", "ci/fs/stream/peak.c",
               "ci/caps/env/main.lu", "ci/caps/env/wolf.pkg", "ci/os/host_name.lu"]
 case_classes = classes(case_paths)

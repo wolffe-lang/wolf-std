@@ -9,6 +9,13 @@ at hundreds of MiB, and 10,000 did not finish in 1 GiB. Each now sizes the
 result, reserves once and copies each byte into place once. The answers
 and signatures are unchanged.
 
+**SHA-256 uses half the instructions or fewer.** `std.x.crypto.sha2`
+keeps the SHA-256 chaining state and rolling 16-word schedule in native
+`wrapping[u32]` scalars, hashes whole 64-byte blocks directly from caller
+slices without copying or allocating per block, and renders hex digests
+in one pass. SHA-256, and what is built on it, takes about half the
+instructions or fewer on whole messages; no name or result changes.
+
 **A forged file of -1 is `io` when a command starts, like any other.**
 #250. `File { fd: -1 }` given to `set_fd`, `set_stdin`, `set_stdout` or
 `set_stderr` closed the descriptor in the child, and given to
